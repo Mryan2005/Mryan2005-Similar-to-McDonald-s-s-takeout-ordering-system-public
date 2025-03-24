@@ -14,10 +14,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v3
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v2
+        uses: actions/setup-java@v3
         with:
           distribution: 'adopt'
           java-version: '17'
@@ -38,8 +38,20 @@ jobs:
       - name: Build with Gradle
         run: ./gradlew assembleRelease
 
+      - name: Generate build provenance
+        run: |
+          echo "Generating build provenance..."
+          ./gradlew :app:signReleaseBundle
+          ./gradlew :app:bundleRelease --output-dir=build/output --build-provenance --metadata-output=build/output/metadata.json
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
           path: app/build/outputs/apk/release/*.apk
+
+      - name: Upload build provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-provenance
+          path: build/output/metadata.json
