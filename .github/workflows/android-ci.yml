@@ -42,7 +42,7 @@ jobs:
 
       - name: Build release APK
         working-directory: ./Android App
-        run: ./gradlew assembleRelease
+        run: ./gradlew assemble
 
       - name: sign APK
         working-directory: ./Android App
