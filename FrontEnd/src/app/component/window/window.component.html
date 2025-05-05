@@ -1,0 +1,68 @@
+<div class="columns-body" *ngIf="type === 'Columns'">
+    <div class="columns-settings-window" (mousedown)="onMouseDown($event)" #columnsBody>
+        <ng-content></ng-content>
+        <aside class="columns-sidebar">
+            <!-- 窗口关闭、最小化、最大化按钮 -->
+            <div class="macos-controls">
+                <div class="control close" (click)="onCloseClicked()"></div>
+                <div class="control minimize" (click)="onMinimizeClicked()"></div>
+                <div class="control maximize" (click)="onMaximizeClicked()"></div>
+            </div>
+            <!-- 在需要的地方渲染模板 -->
+            <ng-container *ngTemplateOutlet="sidebarMenu!"></ng-container>
+        </aside>
+        <ng-container *ngTemplateOutlet="contentArea!"></ng-container>
+    </div>
+</div>
+<div class="normal-finder-window-body" #normalFinderWindowBody *ngIf="type === 'normal'">
+    <div class="normal-finder-window">
+        <div class="normal-title-bar">
+            <div class="normal-controls">
+                <div class="normal-control normal-red" (click)="onCloseClicked()"></div>
+                <div class="normal-control normal-yellow" (click)="onMinimizeClicked()"></div>
+                <div class="normal-control normal-green" (click)="onMaximizeClicked()"></div>
+            </div>
+            <div class="normal-window-title">{{ windowTitle }}</div>
+        </div>
+
+        <ng-content></ng-content>
+
+        <div class="normal-toolbar">
+            <button class="normal-toolbar-button" (click)="goBack()">
+                <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <button class="normal-toolbar-button" (click)="goForward()">
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+
+            <div class="bg-gray-700" style="height: 1.25rem; width: 1.1px"></div>
+
+            <div class="normal-view-options flex items-center rounded-md">
+                <!-- 收起侧边栏 -->
+                <button class="normal-toolbar-button normal-view-option-button rounded-md" *ngIf="isSidebarVisible === true" (click)="toggleSidebar()">
+                    <i class="fa-solid fa-expand"></i>
+                </button>
+                <!-- 展开侧边栏 -->
+                <button class="normal-toolbar-button normal-view-option-button active rounded-md" *ngIf="isSidebarVisible === false" (click)="toggleSidebar()">
+                    <i class="fa-solid fa-compress"></i>
+                </button>
+            </div>
+
+            <div class="bg-gray-700" style="height: 1.25rem; width: 1.1px"></div>
+
+            <button class="normal-toolbar-button">
+                <i class="fas fa-cog"></i>
+            </button>
+            <button class="normal-toolbar-button"><i class="fas fa-share"></i></button>
+            <button class="normal-toolbar-button"><i class="fas fa-tag"></i></button>
+        </div>
+
+        <div class="normal-main-content-wrapper">
+            <div class="normal-sidebar" *ngIf="isSidebarVisible">
+                <ng-container *ngTemplateOutlet="sidebarMenu!"></ng-container>
+            </div>
+
+            <ng-container *ngTemplateOutlet="contentArea!"></ng-container>
+        </div>
+    </div>
+</div>

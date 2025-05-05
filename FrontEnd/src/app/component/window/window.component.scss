@@ -1,0 +1,12 @@
+:host {
+    -webkit-app-region: no-drag !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+img {
+    -webkit-app-region: no-drag !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    pointer-events: none !important; /* 防止图片捕获点击事件 */
+}
