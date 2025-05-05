@@ -15,11 +15,10 @@
 
 ### 运行环境
 
-- Android API 34
+- Android API 35
 - Java 17
 - Spring Boot
 - MySQL
 - Angular
 - Node.js
 - Maven
-
