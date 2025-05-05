@@ -4,12 +4,12 @@ plugins {
 
 android {
     namespace 'top.mryan2005.takeoutorderingsystem'
-    compileSdk 35
+    compileSdk 34
 
     defaultConfig {
         applicationId "top.mryan2005.takeoutorderingsystem"
         minSdk 30
-        targetSdk 35
+        targetSdk 34
         versionCode 1
         versionName "1.0"
 
