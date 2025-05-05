@@ -34,6 +34,11 @@ jobs:
           ./gradlew :app:signReleaseBundle
           ./gradlew :app:bundleRelease -PbuildProvenance=true
 
+      - name: sign APK
+        working-directory: ./Android App
+        run: |
+        jarsigner -verbose -keystore ./app/android.keystore -signedjar ./app/build/outputs/apk/release/app-release-signed.apk ./app/build/outputs/apk/release/app-release-unsigned.apk ./app/android.keystore
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
