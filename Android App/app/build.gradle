@@ -33,6 +33,12 @@ android {
             storePassword System.getenv("ANDROID_STORE_PASSWORD") // 密钥库密码
             keyAlias System.getenv("ANDROID_KEY_ALIAS") // 密钥别名
             keyPassword System.getenv("ANDROID_KEY_PASSWORD") // 密钥密码
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
+        debug {
+            v1SigningEnabled true
+            v2SigningEnabled true
         }
     }
 }
