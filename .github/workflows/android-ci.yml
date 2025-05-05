@@ -23,19 +23,9 @@ jobs:
         working-directory: ./Android App
         run: chmod +x ./gradlew
 
-      - name: Cache Gradle packages
-        uses: actions/cache@v3
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-
-
       - name: Build with Gradle
         working-directory: ./Android App
-        run: ./gradlew assembleRelease
+        run: ./gradlew build
 
       - name: Generate build provenance
         working-directory: ./Android App
