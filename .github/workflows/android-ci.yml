@@ -38,6 +38,10 @@ jobs:
         working-directory: ./Android App
         run: jarsigner -verbose -keystore app/android.keystore -storetype PKCS12 -storepass "$ANDROID_STORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -signedjar app/build/outputs/apk/release/app-release-sign.apk app/build/outputs/apk/release/app-release-unsigned.apk "$ANDROID_KEY_ALIAS" 
 
+      - name: verify APK
+        working-directory: ./Android App
+        run: jarsigner -verify app/build/outputs/apk/release/app-release-sign.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
