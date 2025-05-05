@@ -36,8 +36,7 @@ jobs:
 
       - name: sign APK
         working-directory: ./Android App
-        run: |
-        jarsigner -verbose -keystore ./app/android.keystore -signedjar ./app/build/outputs/apk/release/app-release-signed.apk ./app/build/outputs/apk/release/app-release-unsigned.apk ./app/android.keystore
+        run: jarsigner -verbose -keystore myApp.keystore -signedjar sign.apk ./app/build/outputs/apk/release/app-release-unsigned.apk ./app/android.keystore
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
