@@ -25,14 +25,24 @@ jobs:
 
       - name: Build with Gradle
         working-directory: ./Android App
-        run: ./gradlew assembleRelease
+        run: ./gradlew build
 
-      - name: Generate build provenance
+      - name: sign APK
         working-directory: ./Android App
-        run: |
-          echo "Generating build provenance..."
-          ./gradlew :app:signReleaseBundle
-          ./gradlew :app:bundleRelease -PbuildProvenance=true
+        run: jarsigner -verbose -keystore app/android.keystore -storetype PKCS12 -storepass "$ANDROID_STORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -signedjar app/build/outputs/apk/release/app-release-sign.apk app/build/outputs/apk/release/app-release-unsigned.apk "$ANDROID_KEY_ALIAS" 
+
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: |
+            ./Android App/app/build/outputs/apk/release/*.apk
+            ./Android App/app/build/outputs/apk/debug/*.apk
+
+      - name: Build release APK
+        working-directory: ./Android App
+        run: ./gradlew assembleRelease
 
       - name: sign APK
         working-directory: ./Android App
@@ -46,10 +56,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
-          path: ./Android App/app/build/outputs/apk/release/*.apk
-
-      - name: Upload build provenance
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-provenance
-          path: ./Android App/app/build/outputs/bundle/release/*.json
+          path: |
+            ./Android App/app/release/*.apk
