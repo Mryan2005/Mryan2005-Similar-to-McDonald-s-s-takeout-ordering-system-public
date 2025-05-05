@@ -25,7 +25,7 @@ jobs:
 
       - name: Build with Gradle
         working-directory: ./Android App
-        run: ./gradlew build
+        run: ./gradlew assembleRelease
 
       - name: Generate build provenance
         working-directory: ./Android App
