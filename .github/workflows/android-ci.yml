@@ -6,7 +6,7 @@ on:
       - main
 
 jobs:
-  build:
+  build_APK:
     runs-on: ubuntu-latest
 
     steps:
@@ -18,8 +18,9 @@ jobs:
         with:
           distribution: 'adopt'
           java-version: '17'
-
+          
       - name: Grant execute permission for gradlew
+        working-directory: ./Android App
         run: chmod +x ./gradlew
 
       - name: Cache Gradle packages
@@ -33,9 +34,11 @@ jobs:
             gradle-${{ runner.os }}-
 
       - name: Build with Gradle
+        working-directory: ./Android App
         run: ./gradlew assembleRelease
 
       - name: Generate build provenance
+        working-directory: ./Android App
         run: |
           echo "Generating build provenance..."
           ./gradlew :app:signReleaseBundle
@@ -45,10 +48,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: ./Android App/app/build/outputs/apk/release/*.apk
 
       - name: Upload build provenance
         uses: actions/upload-artifact@v4
         with:
           name: build-provenance
-          path: app/build/outputs/bundle/release/*.json
+          path: ./Android App/app/build/outputs/bundle/release/*.json
