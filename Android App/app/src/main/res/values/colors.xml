@@ -2,4 +2,6 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="your_selected_background_color">#E0E0E0</color> <!-- 举例：浅灰色 -->
+    <color name="your_default_background_color">@android:color/transparent</color> <!-- 举例：透明 -->
 </resources>

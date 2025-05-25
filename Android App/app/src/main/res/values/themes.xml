@@ -4,6 +4,9 @@
         <!-- Customize your light theme here. -->
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
     </style>
-
+    <style name="footButton" parent="Theme.AppCompat.Light">
+        <item name="colorPrimary">@color/your_default_background_color</item>
+        <item name="android:textColorSecondary">@color/your_selected_background_color</item>
+    </style>
     <style name="Theme.TakeoutOrderingSystem" parent="Base.Theme.TakeoutOrderingSystem" />
 </resources>
