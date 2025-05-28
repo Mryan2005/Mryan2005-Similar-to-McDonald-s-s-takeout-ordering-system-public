@@ -1,5 +1,6 @@
 package top.mryan2005.takeoutorderingsystem;
 
+import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.activity.EdgeToEdge;
@@ -25,6 +26,25 @@ public class login extends AppCompatActivity {
         BottomNavigationView bottomNavigationView = findViewById(R.id.nav_rent_view);
         if (bottomNavigationView != null) {
             bottomNavigationView.setSelectedItemId(R.id.nav_profile);
+            bottomNavigationView.setOnItemSelectedListener(item -> {
+                int itemId = item.getItemId();
+                // 使用 if-else if 或者 switch 来处理不同的菜单项点击事件
+                if (itemId == R.id.nav_home) {
+                    // 处理首页点击事件
+                    // 例如：getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, new HomeFragment()).commit();
+                    return true;
+                } else if (itemId == R.id.nav_order) {
+                    // 处理订单页点击事件
+
+                    return true;
+                } else if (itemId == R.id.nav_profile) {
+                    // 跳转到登录页面
+                    Intent intent = new Intent(login.this, MineActivity.class);
+                    startActivity(intent);
+                    return true;
+                }
+                return false;
+            });
         }
     }
 }
