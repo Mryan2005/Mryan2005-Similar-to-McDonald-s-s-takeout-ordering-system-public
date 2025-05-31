@@ -1,0 +1,216 @@
+<div class="flex flex-col gap-4 w-full h-full">
+  <h3 class="text-xl font-bold">头像（有框）</h3>
+  <app-avatar
+    [avatarUrl]="'https://example.invalid/avatar.png'"
+    [frameUrl]="'https://example.invalid/avatar.png'">
+  </app-avatar>
+  <h3 class="text-xl font-bold fo">头像（无框）</h3>
+    <app-avatar
+    [avatarUrl]="'https://example.invalid/avatar.png'">
+  </app-avatar>
+    <h3 class="text-xl font-bold">Docker Bar</h3>
+    <button class="btn btn-primary" (click)="showDockbar = !showDockbar" [style]="{ width: '10rem' }">
+        {{ showDockbar ? '隐藏' : '显示' }} Docker Bar
+    </button>
+    <app-dockbar *ngIf="showDockbar">
+        <p></p>
+    </app-dockbar>
+    <h3 class="text-xl font-bold">Top Bar</h3>
+    <button class="btn btn-primary" (click)="showTopbar = !showTopbar" [style]="{ width: '10rem' }">
+        {{ showTopbar ? '隐藏' : '显示' }} Top Bar
+    </button>
+    <app-topbar *ngIf="showTopbar"></app-topbar>
+    <h3 class="text-xl font-bold">Browser Window</h3>
+    <button class="btn btn-primary" (click)="showBrowserWindow = !showBrowserWindow" [style]="{ width: '10rem' }">
+        {{ showBrowserWindow ? '隐藏' : '显示' }} Browser Window
+    </button>
+    <app-window *ngIf="showBrowserWindow" [type]="'normal'" [windowTitle]="'Browser'"
+                [contentArea]="contentArea" [sidebarMenu]="sidebarMenu">
+        <!-- 将内容区域包裹在 ng-template 中 -->
+        <ng-template #contentArea>
+            <main class="columns-content-area">
+                <div class="columns-content-header">
+                    <button class="columns-back-button">&lt;</button>
+                    <h1 class="columns-content-title">完全磁盘访问权限</h1>
+                </div>
+                <p class="columns-content-description">
+                    允许下面的应用程序访问诸如“邮件”、“信息”、Safari浏览器、“家庭”、时间机器备份，以及此 Mac 上所有用户的部分管理设置等数据。
+                </p>
+
+                <div class="columns-app-list" id="appList">
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-solid fa-cloud"></i></div>
+                        <span class="columns-app-name">百度网盘</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox">
+                            <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
+                        <span class="columns-app-name">沙漏验机</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox">
+                            <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-solid fa-music"></i></div>
+                        <span class="columns-app-name">网易云音乐</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox">
+                            <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-brands fa-weixin"></i></div>
+                        <span class="columns-app-name">微信</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox">
+                            <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-solid fa-bolt"></i></div>
+                        <span class="columns-app-name">迅雷</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox">
+                            <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-solid fa-terminal"></i></div>
+                        <span class="columns-app-name">终端</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox">
+                            <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-solid fa-camera-retro"></i></div> <span class="columns-app-name">Capture One 22</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox">
+                            <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-solid fa-link"></i></div> <span class="columns-app-name">ClashX</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox">
+                            <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-solid fa-folder"></i></div> <span class="columns-app-name">com.adobe.acc.installer</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox">
+                            <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-solid fa-folder"></i></div> <span class="columns-app-name">com.paragon-software</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox" checked> <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-solid fa-folder"></i></div> <span class="columns-app-name">com.paragon-software.ntfs</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox">
+                            <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                    <div class="columns-app-item">
+                        <div class="columns-app-icon"><i class="fa-solid fa-film"></i></div> <span class="columns-app-name">DaVinci Resolve</span>
+                        <label class="columns-toggle-switch">
+                            <input type="checkbox" class="columns-toggle-checkbox" checked> <span class="columns-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="columns-content-footer">
+                    <button class="columns-action-button" id="addButton">+</button>
+                    <button class="columns-action-button" id="removeButton" disabled>-</button>
+                </div>
+            </main>
+        </ng-template>
+        <!-- 在需要的地方渲染模板 -->
+        <!-- 将侧边栏菜单包裹在 ng-template 中 -->
+        <ng-template #sidebarMenu>
+            <div class="columns-sidebar-search">
+                <input type="text" placeholder="搜索">
+            </div>
+            <nav class="columns-sidebar-menu">
+                <ul>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-globe"></i>
+                        <span>网络</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>VPN</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-bell"></i>
+                        <span>通知</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-volume-high"></i>
+                        <span>声音</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-moon"></i>
+                        <span>专注模式</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-hourglass-half"></i>
+                        <span>屏幕使用时间</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-gear"></i>
+                        <span>通用</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-palette"></i>
+                        <span>外观</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-universal-access"></i>
+                        <span>辅助功能</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>控制中心</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-brands fa-searchengin"></i> <span>Siri 与聚焦</span>
+                    </li>
+                    <li class="columns-sidebar-item columns-active">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>隐私与安全性</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-desktop"></i>
+                        <span>桌面与程序坞</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-display"></i>
+                        <span>显示器</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-image"></i>
+                        <span>墙纸</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-photo-film"></i>
+                        <span>屏幕保护程序</span>
+                    </li>
+                    <li class="columns-sidebar-item">
+                        <i class="fa-solid fa-battery-full"></i>
+                        <span>电池</span>
+                    </li>
+                </ul>
+            </nav>
+        </ng-template>
+    </app-window>
+</div>

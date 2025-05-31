@@ -1,0 +1,1145 @@
+    /* --- 全局设定 & 窗口 (保持不变) --- */
+    .columns-body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 0;
+        height: 0;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1), 0 5px 10px rgba(0, 0, 0, 0.04); /* 窗口阴影 */
+    }
+
+    .columns-settings-window {
+        position: absolute;
+        top: 50px;
+        left: 50px;
+        width: 900px;
+        height: 600px;
+        background-color: #ececec;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        display: flex;
+        overflow: hidden;
+    }
+
+    /* --- 侧边栏 - 蒙德的小巷 (保持不变) --- */
+    .columns-sidebar {
+        width: 220px;
+        background-color: #e0e0e0;
+        padding: 10px 0;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid #c7c7c7;
+        flex-shrink: 0;
+    }
+
+    /* --- 蒙德窗棂小调 - 按钮样式 (风的魔法！) --- */
+    .macos-controls {
+        display: flex;
+        padding: 10px 0 10px 18px;
+        margin-bottom: 5px;
+        cursor: grab; /* 添加抓取光标 */
+    }
+
+    .macos-controls .control {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 8px;
+        position: relative;
+        cursor: pointer;
+        flex-shrink: 0;
+        /* ★★★ 平时还是安静的灰色 ★★★ */
+        background-color: #bbb;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        /* ★★★ 让颜色变化柔和些 ★★★ */
+        transition: background-color 100ms ease-in-out, border-color 100ms ease-in-out;
+    }
+
+    /* (移除了之前的 :hover 规则，准备施展新魔法！) */
+
+    /* ★★★ 风的魔法：:has() - 当【任何一个按钮】被悬停时... ★★★ */
+    .macos-controls:has(.control.close:hover),
+    .macos-controls:has(.control.minimize:hover),
+    .macos-controls:has(.control.maximize:hover),
+    .macos-controls:has(.control.fullscreen:hover) {
+
+    }
+
+    /* ...具体怎么亮呢？这样！*/
+    .macos-controls:has(.control.close:hover) .control.close,
+    .macos-controls:has(.control.minimize:hover) .control.close,
+    .macos-controls:has(.control.maximize:hover) .control.close,
+    .macos-controls:has(.control.fullscreen:hover) .control.close {
+        background-color: #ff5f57; /* 落落莓红 */
+        border-color: #e14a40;
+    }
+
+    .macos-controls:has(.control.close:hover) .control.minimize,
+    .macos-controls:has(.control.minimize:hover) .control.minimize,
+    .macos-controls:has(.control.maximize:hover) .control.minimize,
+    .macos-controls:has(.control.fullscreen:hover) .control.minimize {
+        background-color: #ffbd2e; /* 甜甜花蜜黄 */
+        border-color: #dea123;
+    }
+
+    .macos-controls:has(.control.close:hover) .control.maximize,
+    .macos-controls:has(.control.minimize:hover) .control.maximize,
+    .macos-controls:has(.control.maximize:hover) .control.maximize,
+    .macos-controls:has(.control.fullscreen:hover) .control.maximize {
+        background-color: #28c940; /* 风车菊绿 */
+        border-color: #1aab29;
+    }
+
+    .macos-controls:has(.control.close:hover) .control.fullscreen,
+    .macos-controls:has(.control.minimize:hover) .control.fullscreen,
+    .macos-controls:has(.control.maximize:hover) .control.fullscreen,
+    .macos-controls:has(.control.fullscreen:hover) .control.fullscreen {
+        background-color: #007aff; /* 蒙德蓝 */
+        border-color: #005bb5;
+    }
+
+
+    /* 偷偷加上悬停的小标记，像风精灵的恶作剧~ */
+    .macos-controls .control::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 6px;
+        height: 6px;
+        opacity: 0; /* 平时藏起来！ */
+        /* ★★★ 让标记出现也响应【任何一个按钮】的悬停 ★★★ */
+        transition: opacity 100ms ease-in-out;
+        font-weight: bold;
+        text-align: center;
+        line-height: 6px;
+        color: rgba(0, 0, 0, 0.6);
+    }
+
+
+    /* --- 侧边栏 - 搜索与菜单 (这部分保持不变) --- */
+    .columns-sidebar-search {
+        padding: 0 15px 8px 15px;
+    }
+
+    .columns-userCard {
+        padding: 0 15px 8px 15px;
+    }
+
+    .columns-sidebar-search input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 5px 10px;
+        border-radius: 6px;
+        border: 1px solid #c7c7c7;
+        background-color: #f0f0f0;
+        font-size: 13px;
+        outline: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .columns-sidebar-search input:focus {
+        border-color: #8cb7ff;
+        box-shadow: 0 0 0 3px rgba(140, 183, 255, 0.5);
+    }
+
+    .columns-sidebar-menu {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 0 10px;
+    }
+    .columns-sidebar-menu::-webkit-scrollbar {
+        width: 5px;
+    }
+    .columns-sidebar-menu::-webkit-scrollbar-thumb {
+        background-color: #bbb;
+        border-radius: 3px;
+    }
+    .columns-sidebar-menu::-webkit-scrollbar-track {
+        background-color: transparent;
+    }
+
+    .columns-sidebar-item {
+        display: flex;
+        align-items: center;
+        padding: 8px 10px;
+        margin-bottom: 2px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 13px;
+        color: #333;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .columns-sidebar-item i {
+        width: 20px;
+        margin-right: 10px;
+        text-align: center;
+        color: #555;
+        transition: color 0.15s ease;
+    }
+
+    .columns-sidebar-item:hover {
+        background-color: #d6d6d6;
+    }
+
+    .columns-sidebar-item.columns-active {
+        background-color: #007aff;
+        color: white;
+    }
+
+    .columns-sidebar-item.columns-active i {
+        color: white;
+    }
+
+    .columns-edit-button {
+        background-color: #f7f7f7; /* 按钮背景色 */
+        color: #171717; /* 图标颜色 */
+        border: none; /* 去掉边框 */
+        border-radius: 8px; /* 圆角 */
+        padding: 8px 12px; /* 内边距 */
+        cursor: pointer; /* 鼠标悬停时显示手型 */
+        display: flex; /* 使用 flex 布局 */
+        align-items: center; /* 垂直居中 */
+        justify-content: center; /* 水平居中 */
+        transition: background-color 0.3s, box-shadow 0.3s; /* 添加过渡效果 */
+        margin-left: auto;
+        position: relative;
+        right: 0.5rem;
+    }
+
+    .columns-edit-button i {
+        font-size: 16px; /* 图标大小 */
+    }
+
+    /* --- 内容区域 - 广阔的平原 (这部分也保持不变) --- */
+    .columns-content-area {
+        flex-grow: 1;
+        padding: 20px 30px;
+        display: flex;
+        flex-direction: column;
+        background-color: #f7f7f7;
+        overflow-y: auto;
+        overflow-x: auto;
+    }
+
+    .columns-content-area::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    .columns-content-area::-webkit-scrollbar-thumb {
+        background-color: #ccc;
+        border-radius: 3px;
+    }
+    .columns-content-area::-webkit-scrollbar-track {
+        background-color: transparent;
+    }
+
+    .columns-content-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+        flex-shrink: 0;
+        border-bottom: 1px solid #e0e0e0;
+        padding-bottom: 10px;
+        cursor: grab; /* 添加抓取光标 */
+    }
+
+    .wiki-content-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+        flex-shrink: 0;
+        border-bottom: 1px solid #e0e0e0;
+        padding-bottom: 10px;
+    }
+
+    .columns-back-button {
+        background: none;
+        border: none;
+        font-size: 20px;
+        font-weight: normal;
+        color: #555;
+        cursor: pointer;
+        margin-right: 5px;
+        padding: 0px 5px 5px 5px;
+        line-height: 1;
+    }
+    .columns-back-button:hover {
+        color: #007aff;
+    }
+
+    .columns-content-title {
+        font-size: 16px;
+        font-weight: 500;
+        color: #1d1d1f;
+        margin: 0;
+    }
+
+    .columns-content-description {
+        font-size: 12px;
+        color: #666;
+        margin-bottom: 20px;
+        line-height: 1.5;
+    }
+
+    .columns-content-subtitle {
+        font-size: 16px;
+        font-weight: 500;
+        color: #1d1d1f;
+        margin: 0;
+    }
+
+    /* --- 应用列表 - 风中的蒲公英 (不变) --- */
+    .columns-app-list {
+        flex-grow: 1;
+        margin-bottom: 20px;
+    }
+
+    .columns-app-sublist {
+        display: flex;
+        background: #f0f0f0;
+        flex-direction: column;
+        margin-bottom: 20px;
+        border-radius: 11.12px;
+    }
+
+    .columns-app-sublist-item-top {
+        display: flex;
+        align-items: center;
+        padding: 8px;
+        border-radius: 11.12px 11.12px 0 0;
+
+        p {
+            color: #333;
+            margin-left: 10px; /* 将选择框推到右侧 */
+        }
+    }
+
+    .columns-app-sublist-item-top-text {
+        margin-left: auto !important; /* 将选择框推到右侧 */
+        margin-right: 14px;
+        width: auto;
+    }
+
+    .columns-app-sublist-item-center {
+        display: flex;
+        align-items: center;
+        padding: 8px 8px;
+        border-radius: 0;
+    }
+
+    .columns-app-sublist-item-single {
+        display: flex;
+        align-items: center;
+        padding: 8px 8px;
+        border-radius: 11.12px;
+    }
+
+    .columns-app-sublist-item-bottom {
+        display: flex;
+        align-items: center;
+        padding: 8px 8px;
+        border-radius: 0 0 11.12px 11.12px;
+    }
+
+    .columns-app-sublist-item-top:hover,
+    .columns-app-sublist-item-center:hover,
+    .columns-app-sublist-item-single:hover,
+    .columns-app-sublist-item-bottom:hover {
+        background-color: #e0e0e0;
+    }
+
+    .columns-app-item {
+        display: flex;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #e8e8e8;
+    }
+    .columns-app-item:last-child {
+        border-bottom: none;
+    }
+
+    .columns-app-icon {
+        width: 28px;
+        margin-left: 8px;
+        height: 28px;
+        margin-right: 15px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 18px;
+        color: #007aff;
+        background-color: #eef5ff;
+        border-radius: 6px;
+    }
+
+    .columns-app-icon i {
+        font-size: 14px;
+        color: #007aff;
+    }
+
+
+    .columns-app-name {
+        flex-grow: 1;
+        font-size: 14px !important;
+        color: #333;
+    }
+
+    /* --- 开关 - 风元素的开关？ (不变) --- */
+    .columns-toggle-switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 22px;
+        margin-left: 15px;
+    }
+
+    .columns-toggle-checkbox {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .columns-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        transition: .4s;
+        border-radius: 22px;
+    }
+
+    .columns-slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 2px;
+        bottom: 2px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .columns-toggle-checkbox:checked + .columns-slider {
+        background-color: #34c759;
+    }
+
+    .columns-toggle-checkbox:focus + .columns-slider {
+        box-shadow: 0 0 1px #34c759;
+    }
+
+    .columns-toggle-checkbox:checked + .columns-slider:before {
+        transform: translateX(18px);
+    }
+
+    /* --- 底部按钮 - 结束的音符 (不变) --- */
+    .columns-content-footer {
+        display: flex;
+        justify-content: flex-start;
+        padding-top: 15px;
+        border-top: 1px solid #e0e0e0;
+        flex-shrink: 0;
+    }
+
+    .columns-action-button {
+        background-color: #f0f0f0;
+        border: 1px solid #c7c7c7;
+        color: #333;
+        font-size: 16px;
+        font-weight: bold;
+        width: 28px;
+        height: 24px;
+        border-radius: 5px;
+        cursor: pointer;
+        margin-right: 8px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: background-color 0.2s ease;
+    }
+
+    .columns-action-button:hover:not(:disabled) {
+        background-color: #e0e0e0;
+    }
+
+    .columns-action-button:active:not(:disabled) {
+        background-color: #d0d0d0;
+    }
+
+    .columns-action-button:disabled {
+        color: #aaa;
+        cursor: default;
+        background-color: #f8f8f8;
+    }
+
+    .blue-text-hover-underline {
+        color: #3366cc; /* Blue text */
+        text-decoration: none;
+    }
+
+    .blue-text-hover-underline:hover {
+        text-decoration: underline; /* Underline on hover */
+    }
+
+    .wallpapers-container {
+        width: 100%; /* 容器宽度 */
+        height: calc(100% - 50px); /* 100% 减去上下间距 */
+        overflow-x: hidden; /* 禁用水平滚动 */
+        overflow-y: auto; /* 启用垂直滚动 */
+        white-space: normal; /* 允许子元素换行 */
+        padding-bottom: 8px; /* 避免滚动条遮挡内容 */
+
+        &::-webkit-scrollbar {
+            width: 4px; /* 滚动条宽度 */
+        }
+
+        &::-webkit-scrollbar-thumb {
+            background-color: #888; /* 滚动条滑块颜色 */
+            border-radius: 4px; /* 滚动条滑块圆角 */
+        }
+
+        &::-webkit-scrollbar-track {
+            background-color: #f1f1f1; /* 滚动条轨道颜色 */
+        }
+
+        &::-webkit-scrollbar-thumb:hover {
+            background-color: #555; /* 滚动条滑块悬停颜色 */
+        }
+    }
+
+    .avatarAccessory-grid, .wallpapers-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); /* 水平排列，每列最小150px */
+        grid-auto-rows: 150px; /* 垂直方向自动调整行高 */
+        gap: 6px; /* 网格间距 */
+        align-items: center;
+        align-content: center;
+    }
+
+    .avatarAccessory-item, .wallpaper-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        padding: 8px;
+        cursor: pointer;
+        width: 150px; /* 设置每个墙纸项的宽度 */
+        height: 150px; /* 设置每个墙纸项的高度 */
+        box-sizing: border-box; /* 确保padding和border不增加元素尺寸 */
+
+        &:hover {
+            background-color: #f0f0f0;
+        }
+    }
+
+    .avatarAccessory-item.active-wallpaper, .wallpaper-item.active-wallpaper {
+        background-color: #007bff; /* 激活状态的背景颜色 */
+        color: white; /* 激活状态的文字颜色 */
+    }
+
+    .wallpaper-image {
+        width: 100%;
+        height: 100%;
+        border-radius: 8px;
+        margin-bottom: 8px;
+    }
+
+    .avatarAccessory-image {
+        width: 7rem;
+        height: 7rem;
+        border-radius: 8px;
+        margin-bottom: 4px;
+    }
+
+    .avatarAccessory-name, .wallpaper-name {
+        font-size: 14px;
+    }
+
+    .login-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background-color: #f0f2f5;
+        z-index: 1000; /* 确保在其他元素之上 */
+    }
+
+    .login-box {
+        background-color: white;
+        padding: 2rem;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        width: 300px;
+        position: relative; /* 确保 z-index 生效 */
+        z-index: 1001; /* 确保在 .login-container 之上 */
+        text-align: center;
+
+        h2 {
+            margin-bottom: 1.5rem;
+            color: #283149;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+            text-align: left;
+            width: 100%;
+
+            label {
+                display: block;
+                margin-bottom: 0.5rem;
+                color: #777;
+            }
+
+            input {
+                width: 100%;
+                padding: 0.75rem;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+                box-sizing: border-box;
+                font-size: 1rem;
+
+                &:focus {
+                    border-color: #007bff;
+                    outline: none;
+                    box-shadow: 0 0 5px rgba(0, 123, 255, 0.25);
+                }
+            }
+        }
+
+        .links {
+            display: flex;
+            justify-content: space-between; /* 两端对齐 */
+            align-items: center; /* 垂直居中 */
+            margin-bottom: 1rem;
+
+            .forgot-password {
+                text-align: left; /* 确保居左 */
+            }
+
+            .register {
+                text-align: right; /* 确保居右 */
+                margin-right: 8px;
+            }
+        }
+
+        .error-message {
+            color: #dc3545;
+            margin-bottom: 1rem;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            width: 100%;
+
+            &:hover {
+                background-color: #0056b3;
+            }
+        }
+    }
+
+    /* 样式 */
+    .search-container {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .search-input {
+        width: 200px;
+        height: 25px;
+        box-sizing: border-box;
+        padding: 5px 10px;
+        border-radius: 6px;
+        margin-left: auto;
+        border: 1px solid #c7c7c7;
+        background-color: #f0f0f0;
+        font-size: 13px;
+        outline: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .search-button {
+        padding: 8px 16px;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    .search-button:hover {
+        background-color: #0056b3;
+    }
+
+    .dict-searchBtn {
+        margin-left: auto;
+        margin-right: 8px;
+
+        &:hover {
+            color: #007bff !important; /* 强制设置背景色 */
+        }
+    }
+
+    .before-search, .after-search {
+        margin-top: 16px;
+    }
+
+    .before-search h3, .after-search h3 {
+        font-size: 16px;
+        margin-bottom: 8px;
+    }
+
+    .before-search ul, .after-search ul {
+        list-style: none;
+        padding: 0;
+    }
+
+    .before-search li, .after-search li {
+        padding: 4px;
+        border-bottom: 1px solid #ccc;
+        &:hover {
+            background-color: #f0f0f0;
+            cursor: pointer;
+        }
+    }
+
+    .user-info-container {
+        display: flex;
+        align-items: center; /* 垂直居中头像和详细信息 */
+        padding: 8px;
+        gap: 16px;
+        background-color: #f0f0f0; /* 背景颜色 */
+        border-radius: 11.12px;
+    }
+
+    .user-details {
+        display: flex;
+        flex-direction: column; /* 垂直排列用户名和电子邮件 */
+    }
+
+    .user-name {
+        font-weight: bold;
+    }
+
+    .user-email {
+        font-size: 0.8em; /* 缩小电子邮件字体大小 */
+        color: #555; /* 使电子邮件颜色更柔和 */
+    }
+
+    .normal-finder-window-body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    }
+
+    .normal-finder-window { /* 更新 */
+        background-color: #ececec; /* 窗口背景色 */
+        border-radius: 0.75rem; /* 圆角 */
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1), 0 5px 10px rgba(0, 0, 0, 0.04); /* 窗口阴影 */
+        overflow: hidden; /* 隐藏溢出内容 */
+        display: flex;
+        flex-direction: column;
+        position: absolute;
+        top: 50px;
+        left: 50px;
+        width: 900px;
+        height: 600px;
+    }
+    .normal-title-bar { /* 更新 */
+        background-color: #e0e0e0; /* 标题栏背景色 */
+        padding: 0.5rem 0.75rem;
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid #c7c7c7; /* 底部边框 */
+        height: 34px; /* 标题栏高度 */
+        cursor: grab; /* 添加抓取光标 */
+        flex-shrink: 0; /* 防止被挤压 */
+    }
+    .normal-controls { /* 更新 */
+        display: flex;
+        margin-left: 8px;
+        gap: 0.5rem; /* 按钮间距 */
+        margin-right: auto; /* 将按钮推到左侧 */
+    }
+    .normal-control { /* 更新 */
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        cursor: default; /* 恢复默认光标 */
+    }
+
+    .normal-window-title { /* 更新 */
+        font-weight: 500;
+        color: #333;
+        font-size: 0.875rem; /* 字体大小 */
+        position: absolute; /* 绝对定位居中 */
+        left: 50%;
+        transform: translateX(-50%);
+        pointer-events: none; /* 防止标题干扰拖动 */
+    }
+
+    .normal-controls:hover .normal-control.normal-red {
+        background-color: #ff5f57; /* 红色 */
+        border-color: #e14a40;
+    }
+
+    .normal-controls:hover .normal-control.normal-yellow {
+        background-color: #ffbd2e; /* 黄色 */
+        border-color: #dea123;
+    }
+
+    .normal-controls:hover .normal-control.normal-green {
+        background-color: #28c940; /* 绿色 */
+        border-color: #1aab29;
+    }
+
+    .normal-controls .normal-control {
+        background-color: #bbb; /* 默认颜色 */
+        transition: background-color 100ms ease-in-out, border-color 100ms ease-in-out;
+    }
+
+    .normal-toolbar { /* 更新 */
+        background-color: #e8e8e8; /* 工具栏背景色 */
+        padding: 0.5rem 0.75rem;
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid #c7c7c7; /* 底部边框 */
+        height: 43px; /* 工具栏高度 */
+        gap: 0.5rem; /* 元素间距 */
+        flex-shrink: 0; /* 防止被挤压 */
+    }
+    .normal-toolbar-button { /* 更新 */
+        background-color: transparent;
+        border: none;
+        padding: 0.25rem;
+        border-radius: 0.25rem;
+        color: #555;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    .normal-toolbar-button:hover { /* 更新 */
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+    .normal-toolbar-button:disabled { /* 更新 */
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    /* 注意：.view-options 内部按钮的样式是基于 .normal-toolbar-button 的，无需单独加前缀 */
+    .normal-view-options button { /* 更新 */
+        padding: 0.3rem 0.5rem;
+    }
+    .normal-search-bar { /* 更新 */
+        margin-left: auto; /* 推到右侧 */
+        display: flex;
+        align-items: center;
+        background-color: #fff;
+        border: 1px solid #c7c7c7;
+        border-radius: 0.375rem; /* 圆角 */
+        padding: 0.25rem 0.5rem;
+    }
+    .normal-search-bar input { /* 更新 */
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 0.875rem;
+        padding-left: 0.25rem;
+        width: 150px; /* 搜索框宽度 */
+    }
+    .normal-main-content-wrapper { /* 更新 */
+        display: flex;
+        flex-grow: 1; /* 占据剩余空间 */
+        overflow: hidden; /* 隐藏内容溢出 */
+    }
+    .normal-sidebar { /* 更新 */
+        width: 180px; /* 侧边栏宽度 */
+        background-color: #e0e0e0; /* 侧边栏背景色 */
+        padding: 0.75rem 0;
+        border-right: 1px solid #c7c7c7; /* 右边框 */
+        overflow-y: auto; /* 内容过多时滚动 */
+        flex-shrink: 0; /* 防止侧边栏收缩 */
+    }
+
+
+    .normal-view-option-button {
+        background-color: transparent; /* 背景色 */
+        border: none; /* 边框 */
+        color: #333; /* 字体颜色 */
+        padding: 0.25rem 0.5rem; /* 内边距 */
+        border-radius: 0.25rem; /* 圆角 */
+        cursor: pointer; /* 指针样式 */
+    }
+
+    // active
+    .normal-view-option-button.active { /* 更新 */
+        background-color: #c8c8c8; /* 激活状态背景色 */
+    }
+
+    .normal-sidebar-section-title { /* 更新 */
+        font-size: 0.6875rem; /* 字体大小 */
+        color: #666; /* 字体颜色 */
+        font-weight: 500;
+        padding: 0.25rem 1rem;
+        text-transform: uppercase; /* 大写 */
+        margin-top: 0.75rem;
+    }
+
+    .normal-sidebar-item { /* 更新 */
+        display: flex;
+        align-items: center;
+        gap: 0.5rem; /* 图标和文字间距 */
+        padding: 0.3rem 1rem;
+        font-size: 0.8125rem; /* 字体大小 */
+        color: #333;
+        cursor: pointer;
+        border-radius: 0.25rem;
+        margin: 0 0.5rem; /* 左右边距 */
+    }
+
+    .normal-sidebar-item:hover {
+        background-color: rgb(239, 238, 238); /* 悬停背景色 */
+    }
+
+    .normal-sidebar-item.active { /* 更新 */
+        background-color: rgba(128, 128, 128, 0.3); /* 悬停/选中背景色 */
+    }
+
+    .normal-sidebar-item i { /* 更新 */ /* 图标样式 */
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        padding-top: 2px;
+        padding-left: 4px;
+    }
+    .normal-content-area { /* 更新 */
+        flex-grow: 1; /* 占据剩余空间 */
+        padding: 1.5rem; /* 内边距 */
+        overflow-y: auto; /* 内容过多时滚动 */
+        display: grid; /* 使用网格布局 */
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); /* 自适应列 */
+        gap: 1.5rem; /* 网格间距 */
+        align-content: start; /* 从顶部开始对齐 */
+    }
+    .normal-folder-item { /* 更新 */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        cursor: pointer;
+    }
+    .normal-folder-icon { /* 更新 */
+        width: 64px; /* 图标宽度 */
+        height: 52px; /* 图标高度 */
+        margin-bottom: 0.5rem; /* 图标和文字间距 */
+        /* 简单的蓝色文件夹 SVG */
+        background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80" fill="%234a90e2"><path d="M10 10 H 40 L 50 20 H 90 V 70 H 10 Z" /></svg>');
+        background-repeat: no-repeat;
+        background-size: contain; /* 保持比例 */
+        background-position: center;
+    }
+    .normal-folder-name { /* 更新 */
+        font-size: 0.8125rem; /* 字体大小 */
+        color: #333;
+        /* 防止文字过长换行 */
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 80px; /* 最大宽度 */
+    }
+
+    .search-box {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .search-box input {
+        flex: 1;
+        padding: 0.5rem;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        font-size: 1rem;
+    }
+
+    .search-box button {
+        padding: 0.5rem 1rem;
+        background-color: #007bff;
+        color: #fff;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    .search-box button:hover {
+        background-color: #0056b3;
+    }
+
+    .wiki-section {
+        border: 1px solid #a2a9b1;
+        border-radius: 0.375rem; /* rounded-md */
+        margin-bottom: 1.5rem; /* mb-6 */
+        background-color: #f8f9fa; /* Light background for sections */
+    }
+
+    .wiki-section-header {
+        border-bottom: 1px solid #a2a9b1;
+        padding: 0.75rem 1rem; /* p-3 px-4 */
+        font-size: 1.125rem; /* text-lg */
+        font-weight: 600; /* font-semibold */
+        background-color: #eaecf0; /* Slightly darker header */
+        border-top-left-radius: 0.375rem;
+        border-top-right-radius: 0.375rem;
+    }
+
+    .wiki-section-content {
+        padding: 1rem; /* p-4 */
+    }
+
+    .wiki-footer {
+        position: relative;
+        bottom: 2rem;
+    }
+
+    .wiki-footer p {
+        a {
+            color: #3366cc;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+    }
+
+    .wiki-search-result-item {
+        border-bottom: 1px solid #eaecf0;
+        padding-bottom: 1rem; /* pb-4 */
+        margin-bottom: 1rem; /* mb-4 */
+    }
+    .wiki-search-result-item:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+    }
+    .wiki-search-result-title {
+        font-size: 1.125rem; /* text-lg */
+        font-weight: 500; /* font-medium */
+        margin-bottom: 0.25rem; /* mb-1 */
+    }
+    .wiki-search-result-snippet {
+        font-size: 0.875rem; /* text-sm */
+        color: #54595d; /* Slightly darker gray for snippet */
+        line-height: 1.4; /* Adjust line spacing */
+    }
+    .wiki-search-result-meta {
+        font-size: 0.75rem; /* text-xs */
+        color: #72777d; /* Lighter gray for metadata */
+        margin-top: 0.25rem; /* mt-1 */
+    }
+    /* Highlight search terms (example) */
+    .wiki-search-highlight {
+        background-color: #ffff7e; /* Yellow highlight */
+        font-weight: bold;
+    }
+
+    .wiki-pagination a, .wiki-pagination span {
+        display: inline-block;
+        padding: 0.25rem 0.75rem; /* py-1 px-3 */
+        margin: 0 0.125rem; /* mx-0.5 */
+        border: 1px solid #a2a9b1;
+        border-radius: 0.25rem; /* rounded-sm */
+        background-color: white;
+    }
+    .wiki-pagination a:hover {
+        background-color: #e9ecef;
+        text-decoration: none;
+    }
+    .wiki-pagination .current {
+        font-weight: bold;
+        background-color: #e9ecef;
+        border-color: #72777d;
+    }
+
+    .wiki-custom-input {
+        border: 1px solid #bfc8d6;
+        border-radius: 6px;
+        padding: 5px 10px;
+        font-size: 15px;
+        margin-right: 8px;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        background: #f8fafc;
+    }
+
+    .wiki-custom-input:focus {
+        border-color: #409eff;
+        box-shadow: 0 0 0 2px rgba(64,158,255,0.15);
+        background: #fff;
+    }
+
+    .wiki-custom-input option {
+        padding: 8px;
+        font-size: 14px;
+        color: #333;
+    }
+
+    .dictManager-table-container {
+        width: 100%;
+        overflow-x: auto; /* 允许水平滚动 */
+        overflow-y: auto;
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 600px; /* 设置表格的最小宽度 */
+
+            th, td {
+                min-width: 6rem;
+                border: 1.5px solid #ddd;
+                padding: 8px;
+                text-align: left;
+            }
+
+            th {
+                background-color: #f4f4f4;
+            }
+
+            /* 固定左侧第一列 */
+            .sticky-col {
+                position: sticky;
+                left: 0;
+                min-width: 4rem !important;
+                background-color: #fff; /* 背景色与表格一致 */
+                z-index: 1; /* 确保固定列在其他列之上 */
+            }
+        }
+
+        &::-webkit-scrollbar {
+            width: 9px; /* 滚动条宽度 */
+            height: 9px; /* 滚动条高度 */
+        }
+
+        &::-webkit-scrollbar-thumb {
+            background-color: #888; /* 滚动条滑块颜色 */
+            border-radius: 2.5px; /* 滚动条滑块圆角 */
+        }
+    }
