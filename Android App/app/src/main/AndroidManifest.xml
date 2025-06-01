@@ -19,7 +19,7 @@
             android:name=".resetPassword"
             android:exported="false" />
         <activity
-            android:name=".inputPhoneNumber"
+            android:name=".InputPhoneNumber"
             android:exported="false" />
         <activity
             android:name=".ForgetPassword"
