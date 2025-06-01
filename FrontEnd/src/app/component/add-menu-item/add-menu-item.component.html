@@ -1,0 +1,30 @@
+<form (ngSubmit)="addMenuItem()" #menuItemForm="ngForm">
+    <div class="form-group">
+        <label for="dishName">菜品名：</label>
+        <input type="text" id="dishName" name="dishName" [(ngModel)]="newMenuItem.name" required>
+    </div>
+    <div class="form-group">
+        <label for="dishDesc">菜品介绍：</label>
+        <textarea id="dishDesc" name="dishDesc" [(ngModel)]="newMenuItem.description" required></textarea>
+    </div>
+    <div class="form-group">
+        <label for="dishImage">菜品图片：</label>
+        <input type="file" id="dishImage" (change)="onMenuItemImageSelected($event)">
+    </div>
+    <div class="form-group">
+        <label for="dishPrice">菜品价格：</label>
+        <input type="number" id="dishPrice" name="dishPrice" [(ngModel)]="newMenuItem.price" required>
+    </div>
+    <div class="form-group">
+        <label for="dishCategory">菜品分类：</label>
+        <input type="text" id="dishCategory" name="dishCategory" [(ngModel)]="newMenuItem.category" required>
+        <!-- 或者用下拉框
+        <select id="dishCategory" name="dishCategory" [(ngModel)]="newMenuItem.category" required>
+            <option value="热菜">热菜</option>
+            <option value="凉菜">凉菜</option>
+            <option value="饮品">饮品</option>
+        </select>
+        -->
+    </div>
+    <button type="submit">添加菜品</button>
+</form>

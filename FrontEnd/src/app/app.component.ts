@@ -6,40 +6,34 @@
  */
 
 import {ChangeDetectorRef, Component, ElementRef, Inject, PLATFORM_ID, ViewChild} from '@angular/core';
-import { NgxEchartsDirective, provideEchartsCore, ThemeOption } from 'ngx-echarts';
+import {provideEchartsCore} from 'ngx-echarts';
 import {DockbarComponent} from './component/dockbar/dockbar.component';
 import {TopbarComponent} from './component/topbar/topbar.component';
-import LinearGradient from 'zrender/lib/graphic/LinearGradient';
 import {WindowComponent} from "./component/window/window.component";
 import {DataService} from './Service/DataService';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import {CommonModule, isPlatformBrowser} from '@angular/common';
 import {AvatarComponent} from './component/avatar/avatar.component';
-import { FormsModule } from '@angular/forms';
+import {FormsModule} from '@angular/forms';
 import {AuthService} from './Service/AuthService';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {EmulationStack} from './util/EmulationStack';
 import {WindowStatusService} from './Service/WindowStatusService';
-import { QuillModule } from 'ngx-quill';
-import Quill from 'quill';
-import {TranslateModule, TranslateService } from '@ngx-translate/core';
+import {QuillModule} from 'ngx-quill';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import * as echarts from 'echarts/core';
-import { BarChart } from 'echarts/charts';
-import { GridComponent } from 'echarts/components';
-import { CanvasRenderer } from 'echarts/renderers';
-import type { ECElementEvent, ECharts, EChartsCoreOption } from 'echarts/core';
+import {BarChart} from 'echarts/charts';
+import {GridComponent} from 'echarts/components';
+import {CanvasRenderer} from 'echarts/renderers';
 import {CharacterService} from './Service/CharacterService';
-import {OverlayComponent} from './component/overlay/overlay.component';
-import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
-import { EChartsOption } from 'echarts/types/dist/echarts';
-import {Literature} from './class/Literatures';
+import {provideCharts, withDefaultRegisterables} from 'ng2-charts';
 import {TTSService} from './Service/TTSService';
+import {AddMenuItemComponent} from './component/add-menu-item/add-menu-item.component';
 
 echarts.use([BarChart, GridComponent, CanvasRenderer]);
 
 @Component({
     selector: 'app-root',
-    imports: [DockbarComponent, TopbarComponent, WindowComponent, CommonModule, AvatarComponent, FormsModule, OverlayComponent,
-        QuillModule, TranslateModule, NgxEchartsDirective, BaseChartDirective ],
+    imports: [DockbarComponent, TopbarComponent, WindowComponent, CommonModule, AvatarComponent, FormsModule, QuillModule, TranslateModule, AddMenuItemComponent],
     templateUrl: './app.component.html',
     styleUrl: './app.component.scss',
     providers: [
@@ -55,22 +49,13 @@ export class AppComponent {
     @ViewChild('searchInput') searchInputElement!: ElementRef;
 
     currentUserSettingPage: 'Login' | 'register' | 'forgetPassword' = 'Login';
+    showMenuItemManagerWindow: boolean = false;
     isDictSiderbarVisible: boolean = true;
-    isDataStatusSiderbarVisible: boolean = true;
     editor: any;
-    options!: EChartsCoreOption;
-    options1!: EChartsOption;
-    CharWhichUsingInSentenceTop20DataAxis: any[] = [];
-    CharWhichUsingInSentenceTop20Data: any[] = []
     quill: any;
-    viewer: any;
     selectedFile: File | null = null;
     currentTime: string = "";
-    isClickGlassInDictManager: boolean = false;
-    searchWordInDictManager: string = '';
     usersInUserManage: any[] = [];
-    userGroups: string[] = ['系统管理员', '普通用户', '教授', '社区管理员', '词条管理员']; // 用户组列表
-    selectedUserGroup: string = ''; // 保存选中的用户组
     newUser: any = {
         username: '',
         password: '',
@@ -118,45 +103,9 @@ export class AppComponent {
             this.translate.use('zh-CN');
         }
     }
-
-    quillConfig = {
-        toolbar: [
-            ['bold', 'italic', 'underline', 'strike'], // toggled buttons
-            ['blockquote', 'code-block'],
-            [{ 'header': 1 }, { 'header': 2 }, { 'header': 3 }], // custom button values
-            [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-            [{ 'script': 'sub'}, { 'script': 'super' }], // superscript/subscript
-            [{ 'indent': '-1'}, { 'indent': '+1' }], // outdent/indent
-            [{ 'size': ['small', false, 'large', 'huge'] }], // custom dropdown
-            [{ 'color': [] }, { 'background': [] }], // dropdown with defaults from theme
-            [{ 'font': [] }],
-            [{ 'align': [] }],
-            ['clean'], // remove formatting button
-            ['link', 'image', 'video'] // link and image, video
-        ],
-        keyboard: {
-            bindings: {
-                handleEnter: {
-                    key: 13,
-                    handler: (range: any, context: any) => {
-                        const quill = this.quill;
-                        const currentFormat = quill.getFormat(range.index);
-                        quill.insertText(range.index, '\n', currentFormat);
-                        quill.setSelection(range.index + 1);
-                        return false;
-                    }
-                }
-            }
-        },
-        cursors: true
-    };
-
-    quillConfigBubble: any;
     isDockDisable: boolean = false;
     username = '';
     password = '';
-    selectedEntryNeedEdit: any;
 
     currentUser: {
         id: number,
@@ -195,25 +144,15 @@ export class AppComponent {
     }
     originAvatar: string = "https://example.invalid/avatar.png";
     systemInfo: any;
-    CharaterCount: number = 0;
-    ExampleSentenceCount: number = 0;
     overlays: {
         title: string,
         message: string,
         icon: string
     }[] = [];
 
-    // create a stack
-    SystemPanelStack = new EmulationStack();
-    DictWindowStack = new EmulationStack();
-    DictWindowStackTmp = new EmulationStack();
+    MenuItemManagerStack: EmulationStack = new EmulationStack();
     SettingsWindowStack = new EmulationStack();
     UserManageWindowStack = new EmulationStack();
-    DataStatusStack = new EmulationStack();
-    DataStatusStackTmp = new EmulationStack();
-    DictManagerStack = new EmulationStack();
-
-    HaveSearched: boolean = false;
     topWindow: string = 'Desktop';
 
     token: string = ''; // 初始为空字符串
@@ -221,26 +160,10 @@ export class AppComponent {
         'Content-Type': 'application/json'
     });
 
-    isNotSearchResult: boolean = false;
-
-    searchText: any;
-    currentSearchText: string = '';
-    // 普通检索，偏旁，字音
-    selectedTagOnDict: 'CommonSearch' | 'Radical' | 'Pinyin' | 'she' | 'class' | 'tone' | 'rhyme' | 'deng' | 'hoo' | 'acoustical' = 'CommonSearch';
-
     title = 'FrontEnd';
-    showBrowserWindow: boolean = false;
     showSettingWindow: boolean = false;
-    showDictManageWindow: boolean = false;
-    showDictWindow: boolean = false;
     showUserManageWindow: boolean = false;
-    showDataStatusWindow: boolean = false;
-    isDictMaximized: boolean = false;
     showSourceCodeWindow: boolean = false;
-    showSystemPanelWindow: boolean = false;
-
-    newLiteratureTitle = "";
-
     selectedTag: 'userSetting' | 'Appearance' | 'Accessibility' | 'wallpaper' | 'General' | 'Language' |
         'desktopAndDock' | 'PrivacyAndSecurity' | 'controlCenter' | 'SiriAndSpotlight' | '' = 'General';
 
@@ -250,39 +173,9 @@ export class AppComponent {
     errorMessage: string = '';
 
     selectedTagOnUserManage: 'userManage' | 'userGroup' = 'userManage';
-    selectedTagOnDataStatus: "WordFrequencyTable" | "ExampleAndLiteratureInclusionStatisticsTable" | "StatisticsChartOfCantoneseRecordedInThe1782Edition" | "StatisticsChartOfCantoneseWrittenFormInclusion" | "StatisticsChartOfCantoneseSpokenFormInclusion" = "WordFrequencyTable";
-    selectedTagOnSystemPanel: 'Overview' | 'AvatarAccessoryManager' | 'SystemSetting' = 'Overview';
-
-    SelectedWord: any = '';
-    selectedLiterature: any = '';
 
     passwordConfirm: any;
 
-    searchHistory: any[] = [];
-
-    searchResults: any[] = [];
-
-    newCharacters: any[] = [];
-    currentCharactersOnDictManager: any[] = [];
-    newExampleSentences: any[] = [];
-    newExampleSentencesOnDictManager: any[] = [];
-
-    exampleSentencesOfSelectedWord: any;
-    phrasesOfSelectedWord: any;
-    additionalPronunciationNew: { id: number, region: string; pronunciation1: string }[] = [];
-    additionalPronunciationNewId: number = 0;
-    additionalPronunciation: { id: number, region: string; pronunciation1: string }[] = [];
-    additionalPhrasesNew: { id: number, phrase: string; meaning: string }[] = [];
-    additionalPhrasesNewId: number = 0;
-    additionalExampleSentencesNew: { id: number, exampleSentence: string; source: string }[] = [];
-    additionalLiteraturesOfSelectChar: Literature[] = [];
-    additionalExampleSentencesNewId: number = 0;
-    additionalPhrases: any;
-    LiteraturesOfSelectChar: Literature[] = [];
-    contributorsOfSelectedWord: any;
-    isAddPhrases: boolean = false;
-    isAddPronunciation: boolean = false;
-    isAddExampleSentence: boolean = false;
 
     ngOnInit() {
         this.updateTime();
@@ -326,17 +219,7 @@ export class AppComponent {
             });
         }
         this.dataService.message$.subscribe(message => {
-            if (message === 'dictionary') {
-                this.topWindow = 'Dictionary';
-                this.showDictWindow = !this.showDictWindow;
-                this.windowsStatus.dictionaryAlive = this.showDictWindow;
-                this.loadSearchHistory();
-                this.loadNewCharacters();
-                this.loadNewExampleSentences();
-                if(this.DictWindowStack.size() === 0) {
-                    this.DictWindowStack.push('CommonSearch')
-                }
-            } else if (message === 'setting') {
+            if (message === 'setting') {
                 this.topWindow = 'Settings';
                 this.showSettingWindow = !this.showSettingWindow;
                 this.windowsStatus.settingsAlive = this.showSettingWindow;
@@ -352,33 +235,10 @@ export class AppComponent {
                     this.UserManageWindowStack.push('userManage');
                     this.loadAllUsers();
                 }
-            } else if (message === 'dictionaryManage') {
-                this.topWindow = 'DictManage';
-                this.showDictManageWindow = !this.showDictManageWindow;
-                this.windowsStatus.dictManageAlive = this.showDictManageWindow;
-                if (this.DictManagerStack.size() === 0) {
-                    this.DictManagerStack.push('EntriesManagement');
-                }
-                this.loadNewCharacters();
-            } else if (message === 'dataStatus') {
-                this.topWindow = 'DataStatus';
-                this.showDataStatusWindow = !this.showDataStatusWindow;
-                this.windowsStatus.DataStatusAlive = this.showDataStatusWindow;
-                if (this.DataStatusStack.size() === 0) {
-                    this.selectedTagOnDataStatus = 'WordFrequencyTable';
-                    this.DataStatusStack.push('WordFrequencyTable');
-                }
-                this.loadCharWhichUsingInSentenceTop20();
             } else if (message == 'SourceCode') {
                 this.topWindow = 'SourceCode';
                 this.showSourceCodeWindow = !this.showSourceCodeWindow;
                 this.windowsStatus.sourceCodeAlive = this.showSourceCodeWindow;
-            } else if (message == 'SystemPanel') {
-                this.topWindow = 'SystemPanel';
-                this.SystemPanelStack.push('Overview');
-                this.getSystemInfo();
-                this.showSystemPanelWindow = !this.showSystemPanelWindow;
-                this.windowsStatus.systemPanelAlive = this.showSystemPanelWindow;
             }
         });
         if(this.currentUser.id === -1) {
@@ -409,10 +269,8 @@ export class AppComponent {
         }
 
         this.SettingsWindowStack.clear();
-        this.DictWindowStack.clear();
         this.UserManageWindowStack.clear();
         this.loadAllImages();
-        this.translateZHCNToZHTW("统");
     }
 
     loadAllImages() {
@@ -431,222 +289,11 @@ export class AppComponent {
             });
     }
 
-    loadDataCount() {
-        this.http.get('http://localhost:8080/character/countCharacter', { headers: this.headers })
-            .subscribe({
-                next: (response: any) => {
-                    if (response) {
-                        this.CharaterCount = response.data;
-                    } else {
-                        console.error('获取数据失败:', response);
-                    }
-                },
-                error: (error) => {
-                    console.error('获取数据失败:', error);
-                }
-            });
-        this.http.get('http://localhost:8080/ExampleSentence/countExampleSentence', { headers: this.headers })
-            .subscribe({
-                next: (response: any) => {
-                    if (response) {
-                        this.ExampleSentenceCount = response.data;
-                    } else {
-                        console.error('获取数据失败:', response);
-                    }
-                },
-                error: (error) => {
-                    console.error('获取数据失败:', error);
-                }
-            });
-    }
-
     saveWallpaperToLocal() {
         if (isPlatformBrowser(this.platformId)) {
             localStorage.setItem("DesktopWallpaper", this.currentUser.wallpaperPath);
             localStorage.setItem("DesktopWallpaperName", this.currentUser.wallpaper);
         }
-    }
-
-    loadNewCharacters() {
-        this.http.get('http://localhost:8080/character/NewCharacter', { headers: this.headers })
-            .subscribe({
-                next: (response: any) => {
-                    if (response) {
-                        this.newCharacters = response.data;
-                        // this.newCharacters前5个
-                        this.newCharacters = this.newCharacters.slice(0, 5);
-                        this.currentCharactersOnDictManager = response.data
-                    } else {
-                        console.error('获取新词失败:', response);
-                    }
-                },
-                error: (error) => {
-                    console.error('获取新词失败:', error);
-                }
-            });
-    }
-
-    translateZHCNToZHTW(char: string) {
-
-    }
-
-    loadCharWhichUsingInSentenceTop20() {
-        this.http.get('http://localhost:8080/character/CharWhichUsingInSentenceTop20', { headers: this.headers })
-            .subscribe({
-                next: (response: any) => {
-                    if (response) {
-                        this.CharWhichUsingInSentenceTop20Data = [];
-                        this.CharWhichUsingInSentenceTop20DataAxis = [];
-                        let yMax = 0;
-                        // @ts-ignore
-                        for(let i = 0; i < response.data.length; i++) {
-                            this.CharWhichUsingInSentenceTop20DataAxis.push(response.data.at(i).at(0));
-                            this.CharWhichUsingInSentenceTop20Data.push(response.data.at(i).at(1));
-                            if (response.data.at(i).at(1) > yMax) {
-                                yMax = response.data.at(i).at(1);
-                            }
-                        }
-                        yMax += 100;
-                        const dataShadow = [];
-                        const data = this.CharWhichUsingInSentenceTop20Data;
-
-                        for (let i = 0; i < this.CharWhichUsingInSentenceTop20Data.length; i++) {
-                            dataShadow.push(yMax);
-                        }
-
-                        this.options = {
-                            title: {
-                                text: 'Check Console for Events',
-                            },
-                            xAxis: {
-                                data: this.CharWhichUsingInSentenceTop20DataAxis,
-                                axisLabel: {
-                                    inside: true,
-                                    color: '#fff',
-                                },
-                                axisTick: {
-                                    show: false,
-                                },
-                                axisLine: {
-                                    show: false,
-                                },
-                                z: 10,
-                            },
-                            yAxis: {
-                                axisLine: {
-                                    show: false,
-                                },
-                                axisTick: {
-                                    show: false,
-                                },
-                                axisLabel: {
-                                    color: '#999',
-                                },
-                            },
-                            dataZoom: [
-                                {
-                                    type: 'inside',
-                                },
-                            ],
-                            series: [
-                                {
-                                    // For shadow
-                                    type: 'bar',
-                                    itemStyle: {
-                                        color: 'rgba(0,0,0,0.05)',
-                                    },
-                                    barGap: '-100%',
-                                    barCategoryGap: '40%',
-                                    data: dataShadow,
-                                    animation: false,
-                                },
-                                {
-                                    type: 'bar',
-                                    itemStyle: {
-                                        color: new LinearGradient(0, 0, 0, 1, [
-                                            {offset: 0, color: '#83bff6'},
-                                            {offset: 0.5, color: '#188df0'},
-                                            {offset: 1, color: '#188df0'},
-                                        ]),
-                                    },
-                                    emphasis: {
-                                        itemStyle: {
-                                            color: new LinearGradient(0, 0, 0, 1, [
-                                                {offset: 0, color: '#2378f7'},
-                                                {offset: 0.7, color: '#2378f7'},
-                                                {offset: 1, color: '#83bff6'},
-                                            ]),
-                                        },
-                                    },
-                                    data,
-                                },
-                            ],
-                        };
-                    } else {
-                        console.error('获取新词失败:', response);
-                    }
-                },
-                error: (error) => {
-                    console.error('获取新词失败:', error);
-                }
-            });
-    }
-
-    loadNewExampleSentences() {
-        this.http.get('http://localhost:8080/ExampleSentence/NewExampleSentence', { headers: this.headers })
-            .subscribe({
-                next: (response: any) => {
-                    if (response) {
-                        this.newExampleSentencesOnDictManager = response.data;
-                        this.newExampleSentences = this.newExampleSentencesOnDictManager.slice(0, 5);
-                        console.debug(this.newExampleSentences);
-                    } else {
-                        console.error('获取新句子失败:', response);
-                    }
-                },
-                error: (error) => {
-                    console.error('获取新句子失败:', error);
-                }
-            });
-    }
-
-    loadStatisticsChartOfCantoneseRecordedInThe1782Edition() {
-        this.options1 = {
-            title: {
-                text: 'Referer of a Website',
-                subtext: 'Fake Data',
-                left: 'center'
-            },
-            tooltip: {
-                trigger: 'item'
-            },
-            legend: {
-                orient: 'vertical',
-                left: 'left'
-            },
-            series: [
-                {
-                    name: 'Access From',
-                    type: 'pie',
-                    radius: '50%',
-                    data: [
-                        { value: 1048, name: 'Search Engine' },
-                        { value: 735, name: 'Direct' },
-                        { value: 580, name: 'Email' },
-                        { value: 484, name: 'Union Ads' },
-                        { value: 300, name: 'Video Ads' }
-                    ],
-                    emphasis: {
-                        itemStyle: {
-                            shadowBlur: 10,
-                            shadowOffsetX: 0,
-                            shadowColor: 'rgba(0, 0, 0, 0.5)'
-                        }
-                    }
-                }
-            ]
-        };
-
     }
 
     loadUserInfo() {
@@ -681,20 +328,6 @@ export class AppComponent {
         } else {
         }
     }
-
-    onBrowserWindowClose() {
-        this.showBrowserWindow = false;
-        if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
-            this.isDockDisable = false;
-        }
-    }
-    onBrowserWindowMinimize() {
-        this.showBrowserWindow = false;
-        if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
-            this.isDockDisable = false;
-        }
-    }
-
     openRegionLanguagePart() {
         this.SettingsWindowStack.push('地区与语言');
     }
@@ -730,12 +363,6 @@ export class AppComponent {
         }
     }
 
-    selectTagOnDict(selectedItem: string) {
-        this.DictWindowStack.clear();
-        this.selectedTagOnDict = selectedItem as 'CommonSearch' | 'Radical' | 'Pinyin' | 'she' | 'class' | 'tone' | 'rhyme' | 'deng' | 'hoo' | 'acoustical';
-        this.DictWindowStack.push(this.selectedTagOnDict);
-        this.HaveSearched = false;
-    }
 
     selectTagOnUserManage(selectedItem: string) {
         if(selectedItem === 'userManage' || selectedItem === 'userGroup') {
@@ -761,39 +388,12 @@ export class AppComponent {
         }
     }
 
-    selectTagOnDataStatus(selectedItem: string) {
-        this.DataStatusStack.clear();
-        this.selectedTagOnDataStatus = selectedItem as "WordFrequencyTable" | "ExampleAndLiteratureInclusionStatisticsTable" | "StatisticsChartOfCantoneseRecordedInThe1782Edition" | "StatisticsChartOfCantoneseWrittenFormInclusion" | "StatisticsChartOfCantoneseSpokenFormInclusion";
-        this.DataStatusStack.push(this.selectedTagOnDataStatus);
-        if (this.selectedTagOnDataStatus === 'WordFrequencyTable') {
-            this.loadCharWhichUsingInSentenceTop20();
-        } else if (this.selectedTagOnDataStatus === 'ExampleAndLiteratureInclusionStatisticsTable') {
-            this.loadDataCount();
-        } else if (this.selectedTagOnDataStatus === 'StatisticsChartOfCantoneseRecordedInThe1782Edition') {
-            this.loadStatisticsChartOfCantoneseRecordedInThe1782Edition();
-        }
-        console.debug(this.selectedTagOnDataStatus);
-    }
-
     login() {
 
     }
 
     onWindowClose(windowName: string) {
         switch (windowName) {
-            case 'Dict':
-            case 'Dictionary':
-                this.DictWindowStack.clear();
-                this.showDictWindow = false;
-                this.windowsStatus.dictionaryAlive = this.showDictWindow;
-                this.topWindow = 'Desktop';
-                this.HaveSearched = false;
-                this.searchText = '';
-                this.isDictSiderbarVisible = true;
-                if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
-                    this.isDockDisable = false;
-                }
-                break;
             case 'Setting':
             case 'Settings':
                 this.showSettingWindow = false;
@@ -815,41 +415,10 @@ export class AppComponent {
                     this.isDockDisable = false;
                 }
                 break;
-            case 'DictManage':
-                this.showDictManageWindow = false;
-                this.windowsStatus.dictManageAlive = this.showDictManageWindow;
-                this.windowsStatus.dictionaryManageMaximized = false;
-                this.topWindow = 'Desktop';
-                if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
-                    this.isDockDisable = false;
-                }
-                break;
             case 'SourceCode':
                 this.showSourceCodeWindow = false;
                 this.windowsStatus.sourceCodeAlive = this.showSourceCodeWindow;
                 this.windowsStatus.sourceCodeMaximized = false;
-                this.topWindow = 'Desktop';
-                if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
-                    this.isDockDisable = false;
-                }
-                break;
-            case 'DataStatus':
-                this.showDataStatusWindow = false;
-                this.windowsStatus.DataStatusAlive = this.showDataStatusWindow;
-                this.windowsStatus.DataStatusMaximized = false;
-                this.DataStatusStack.clear();
-                this.selectedTagOnDataStatus = 'WordFrequencyTable';
-                this.topWindow = 'Desktop';
-                if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
-                    this.isDockDisable = false;
-                }
-                break;
-            case 'SystemPanel':
-                this.showSystemPanelWindow = false;
-                this.windowsStatus.systemPanelAlive = this.showSystemPanelWindow;
-                this.windowsStatus.systemPanelMaximized = false;
-                this.SystemPanelStack.clear();
-                this.selectedTagOnSystemPanel = 'Overview';
                 this.topWindow = 'Desktop';
                 if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
                     this.isDockDisable = false;
@@ -860,22 +429,6 @@ export class AppComponent {
 
     onWindowMinimize(windowName: string) {
         switch (windowName) {
-            case 'Dict':
-            case 'Dictionary':
-                this.showDictWindow = false;
-                this.windowsStatus.dictionaryAlive = this.showDictWindow;
-                if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
-                    this.isDockDisable = false;
-                }
-                break;
-            case 'DictManage':
-                this.showDictManageWindow = false;
-                this.windowsStatus.dictManageAlive = this.showDictManageWindow;
-                this.topWindow = 'Desktop';
-                if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
-                    this.isDockDisable = false;
-                }
-                break;
             case 'UserManage':
                 this.showUserManageWindow = false;
                 this.topWindow = 'Desktop';
@@ -893,25 +446,9 @@ export class AppComponent {
                     this.isDockDisable = false;
                 }
                 break;
-            case 'DataStatus':
-                this.showDataStatusWindow = false;
-                this.windowsStatus.DataStatusAlive = this.showDataStatusWindow;
-                this.topWindow = 'Desktop';
-                if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
-                    this.isDockDisable = false;
-                }
-                break;
             case 'SourceCode':
                 this.showSourceCodeWindow = false;
                 this.windowsStatus.sourceCodeAlive = this.showSourceCodeWindow;
-                this.topWindow = 'Desktop';
-                if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
-                    this.isDockDisable = false;
-                }
-                break;
-            case 'SystemPanel':
-                this.showSystemPanelWindow = false;
-                this.windowsStatus.systemPanelAlive = this.showSystemPanelWindow;
                 this.topWindow = 'Desktop';
                 if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
                     this.isDockDisable = false;
@@ -1122,89 +659,6 @@ export class AppComponent {
                 }
             });
     }
-
-    onSearch() {
-        this.HaveSearched = true;
-        this.currentSearchText = this.searchText;
-        this.DictWindowStack.push("SearchResult");
-        if(this.authService.hasValidToken()) {
-            this.http.post('http://localhost:8080/api/search-history',
-                {
-                    keyword: this.searchText,
-                    searchTime: new Date(),
-                    user: this.currentUser.username
-                }, {observe: 'response'})
-                .subscribe({
-                    next: (response) => {
-                        console.info('搜索历史记录添加成功', response);
-                    },
-                    error: (error) => {
-                        if (this.authService.hasValidToken())
-                            console.error('添加搜索历史记录失败', error);
-                    }
-                });
-        }
-        this.searchResults = [];
-        for(let ch of this.searchText) {
-            const url = "http://localhost:8080/character/getByKeyword?keyword=";
-            this.http.get(url + ch, {headers: this.headers})
-                .subscribe({
-                    next: (response: any) => {
-                        if (response.code === 200) {
-                            for(let i = 0; i < response.data.length; i++) {
-                                this.searchResults.push(response.data.at(i));
-                            }
-                            console.debug('搜索结果:', response.data);
-                        } else {
-                            console.error('获取搜索结果失败:', response.message);
-                        }
-                    },
-                    error: (error) => {
-                        console.error('获取搜索结果失败:', error);
-                    }
-                });
-            this.http.post('http://localhost:8080/character/toTraditional?character='+ch, {observe: 'response'})
-                .subscribe({
-                    next: (response: any) => {
-                        if (response.code === 200) {
-                            this.http.get(url + response.data, {headers: this.headers})
-                                .subscribe({
-                                    next: (response: any) => {
-                                        if (response.code === 200) {
-                                            for(let i = 0; i < response.data.length; i++) {
-                                                if(this.searchResults.findIndex((item: any) => item.id === response.data.at(i).id) === -1)
-                                                    this.searchResults.push(response.data.at(i));
-                                            }
-                                            console.debug('搜索结果:', response.data);
-                                        } else {
-                                            console.error('获取搜索结果失败:', response.message);
-                                        }
-                                    },
-                                    error: (error) => {
-                                        console.error('获取搜索结果失败:', error);
-                                    }
-                                });
-                        } else {
-                            console.error("翻译失败，服务器返回错误");
-                        }
-                    },
-                    error: (error) => {
-                        console.error('翻译失败', error);
-                        if (error.error instanceof Error) {
-                            console.error(`客户端错误: ${error.error.message}`);
-                        } else {
-                            try {
-                                const errorObj = error.error;
-                                console.error(errorObj.message || "服务器错误");
-                            } catch (e) {
-                                console.error("无法解析错误信息");
-                            }
-                        }
-                    }
-                });
-        }
-    }
-
     logout() {
         this.authService.logout();
         this.currentUser = {
@@ -1230,11 +684,6 @@ export class AppComponent {
         this.currentUserSettingPage = 'Login';
         this.SettingsWindowStack.push('userSetting');
         this.fetchWallpaperImage();
-    }
-
-    openAboutPart() {
-        this.SettingsWindowStack.push("关于服务器");
-        this.getSystemInfo();
     }
 
     editUserInfo() {
@@ -1286,137 +735,14 @@ export class AppComponent {
             });
     }
 
-    loadSearchHistory() {
-        if(this.authService.hasValidToken()) {
-            this.http.get('http://localhost:8080/api/search-history?user=' + this.currentUser.username, { headers: this.headers })
-                .subscribe({
-                    next: (response) => {
-                        if (response && Array.isArray(response)) {
-                            this.searchHistory = [];
-                            for(let i = 0; i < response.length; i++) {
-                                this.searchHistory.push(response[i].keyword);
-                            }
-                        } else {
-                            console.error('获取搜索历史失败:', response);
-                        }
-                    },
-                    error: (error) => {
-                        console.error('获取搜索历史失败:', error);
-                    }
-                });
-        }
-    }
-
-    onUserManageWindowMaximize(e: any) {
-        this.isDockDisable = e;
-        this.windowsStatus.dictionaryManageMaximized = true;
-    }
-
-    onSiderBarToggle(windowName: string) {
-        switch (windowName) {
-            case 'Dict':
-                this.isDictSiderbarVisible = !this.isDictSiderbarVisible;
-                console.debug("侧边栏状态:", this.isDictSiderbarVisible);
-                break;
-            case 'DataStatus':
-                this.isDataStatusSiderbarVisible = !this.isDataStatusSiderbarVisible;
-                console.debug("侧边栏状态:", this.isDataStatusSiderbarVisible);
-                break;
-        }
-    }
-
-    onDictGoBack() {
-        if (this.DictWindowStack.size() > 1) {
-            this.DictWindowStackTmp.push(this.DictWindowStack.top());
-            this.DictWindowStack.pop();
-        }
-    }
-
-    onDictGoForward() {
-        if(this.DictWindowStackTmp.size() > 1) {
-            this.DictWindowStack.push(this.DictWindowStackTmp.top());
-            this.DictWindowStackTmp.pop();
-        }
-    }
-
-    onDataStatusGoBack() {
-        if (this.DataStatusStack.size() > 1) {
-            this.DataStatusStackTmp.push(this.DataStatusStack.top());
-            this.DataStatusStack.pop();
-        }
-    }
-
-    onDataStatusGoForward() {
-        if(this.DataStatusStackTmp.size() > 1) {
-            this.DataStatusStack.push(this.DataStatusStackTmp.top());
-            this.DataStatusStackTmp.pop();
-        }
-    }
-
-    SelectedThisWord(character: any) {
-        this.SelectedWord = character;
-        this.DictWindowStack.push(this.SelectedWord.character);
-        this.DictWindowStackTmp.clear();
-        this.isAddPhrases = false;
-        this.isAddPronunciation = false;
-        this.additionalPhrasesNew = [];
-        this.additionalPronunciationNew = [];
-        this.additionalPhrasesNewId = 0;
-        this.additionalPronunciationNewId = 0;
-        this.http.get('http://localhost:8080/ExampleSentence/getByCharHashId?charHashId=' + this.SelectedWord.charHashId, { headers: this.headers })
-            .subscribe({
-                next: (response: any) => {
-                    if (response.code === 200) {
-                        this.exampleSentencesOfSelectedWord = response.data;
-                        console.debug('例句:', this.exampleSentencesOfSelectedWord);
-                    } else {
-                        console.error('获取例句失败:', response.message);
-                    }
-                },
-                error: (error) => {
-                    console.error('获取例句失败:', error);
-                }
-            });
-        this.http.get('http://localhost:8080/Phrase/getByCharHashId?charHashId=' + this.SelectedWord.charHashId, { headers: this.headers })
-            .subscribe({
-                next: (response: any) => {
-                    if (response.code === 200) {
-                        this.phrasesOfSelectedWord = response.data;
-                        console.debug('例句:', this.phrasesOfSelectedWord);
-                    } else {
-                        console.error('获取例句失败:', response.message);
-                    }
-                },
-                error: (error) => {
-                    console.error('获取例句失败:', error);
-                }
-            });
-    }
-
     onDockVisibilityChange(isVisible: boolean) {
         if(!this.windowsStatus.anyWindowIsMaximizedAndAlive()) {
             this.isDockDisable = isVisible;
         }
     }
 
-    editorCreated($event: any) {
-        this.editor = $event;
-    }
-
-    ViewCreated($event: any) {
-        this.viewer = $event;
-    }
-
-    onSaveLiterature() {
-        console.debug(this.editor.root.innerHTML);
-    }
-
     switchLanguage(lang: string) {
         this.translate.use(lang);
-    }
-
-    onChartEvent(event: ECElementEvent | ECharts, type: string) {
-        console.debug('chart event:', type, event);
     }
 
     refreshSourceCodeiFrame() {
@@ -1425,79 +751,6 @@ export class AppComponent {
         iframe.src = "";
         iframe.src = tmp;
         console.debug('iframe 已尝试刷新');
-    }
-
-    addEmptyPhrase() {
-        this.isAddPhrases = true;
-        this.additionalPhrasesNew.push({ id: this.additionalPhrasesNewId, phrase: '', meaning: '' });
-        this.additionalPhrasesNewId += 1;
-    }
-
-    deleteTmpPhrase(id: number) {
-        const index = this.additionalPhrasesNew.findIndex((phrase) => phrase.id === id);
-        if (index !== -1) {
-            this.additionalPhrasesNew.splice(index, 1);
-        }
-        if (this.additionalPhrasesNew.length === 0) {
-            this.isAddPhrases = false;
-            this.additionalPhrasesNewId = 0;
-        }
-    }
-
-    deleteTmpPronunciation(id: number) {
-        const index = this.additionalPronunciation.findIndex((pronunciation) => pronunciation.id === id);
-        if (index !== -1) {
-            this.additionalPronunciation.splice(index, 1);
-        }
-        if (this.additionalPronunciation.length === 0) {
-            this.isAddPronunciation = false;
-            this.additionalPronunciationNewId = 0;
-        }
-    }
-
-    addEmptyPronunciation() {
-        this.isAddPronunciation = true;
-        this.additionalPronunciation.push({ id: this.additionalPronunciationNewId, region: '', pronunciation1: '' });
-        this.additionalPronunciationNewId += 1;
-    }
-
-    saveNewPronunciation() {
-
-    }
-
-    saveNewPhrase() {
-
-    }
-
-    deleteTmpExampleSentence(id: number) {
-        const index = this.additionalExampleSentencesNew.findIndex((exampleSentence) => exampleSentence.id === id);
-        if (index !== -1) {
-            this.additionalExampleSentencesNew.splice(index, 1);
-        }
-        if (this.additionalExampleSentencesNew.length === 0) {
-            this.isAddExampleSentence = false;
-            this.additionalExampleSentencesNewId = 0;
-        }
-    }
-
-    addEmptyExampleSentence() {
-        this.isAddExampleSentence = true;
-        this.additionalExampleSentencesNew.push({ id: this.additionalExampleSentencesNewId, exampleSentence: '', source: '' });
-        this.additionalExampleSentencesNewId += 1;
-    }
-
-    saveNewExampleSentence() {
-
-    }
-
-    addNewLiterature() {
-        this.DictWindowStack.push("AddNewLiterature");
-    }
-
-    editThisEntry() {
-        this.DictWindowStack.push(this.SelectedWord.character +  " - edit");
-        console.debug("编辑词条:", this.SelectedWord);
-        console.debug(this.DictWindowStack);
     }
 
     GoToAvatarPart() {
@@ -1550,84 +803,6 @@ export class AppComponent {
                     }
                 }
             )
-    }
-
-    selectTagOnSystemPanel(item: string) {
-        this.SystemPanelStack.clear();
-        this.selectedTagOnSystemPanel = item as 'Overview' | 'AvatarAccessoryManager' | 'SystemSetting';
-        this.SystemPanelStack.push(this.selectedTagOnSystemPanel);
-        switch (this.selectedTagOnSystemPanel) {
-            case 'Overview':
-                this.getSystemInfo();
-                break;
-            case "AvatarAccessoryManager":
-                this.loadAvatarAccessory();
-                break;
-        }
-    }
-
-    onDictManagerButtonClick(itemType: 'SearchButton' | 'EntriesManagementContent', item: any) {
-        console.debug('DictManagerButton clicked:', itemType, item);
-        if (itemType === 'SearchButton') {
-            if(item === 'EnterSearch') {
-                if (this.isClickGlassInDictManager && this.searchInputElement) {
-                    let searchInput1 = (this.searchInputElement.nativeElement as HTMLInputElement).getAttribute('ng-reflect-model');
-                    console.debug('Search input value:', searchInput1);
-                    this.http.get("http://localhost:8080/character/getByKeyword?keyword=" + searchInput1, {headers: this.headers})
-                        .subscribe({
-                            next: (response: any) => {
-                                if (response.code === 200) {
-                                    this.currentCharactersOnDictManager = response.data;
-                                } else {
-                                    console.error('获取搜索结果失败:', response.message);
-                                }
-                            },
-                            error: (error) => {
-                                console.error('获取搜索结果失败:', error);
-                                this.currentCharactersOnDictManager = [];
-                            }
-                        });
-                }
-            }
-            this.isClickGlassInDictManager = !this.isClickGlassInDictManager;
-            this.cdr.detectChanges(); // 手动触发变更检测
-            if (this.isClickGlassInDictManager && this.searchInputElement) {
-                const searchInput = this.searchInputElement.nativeElement as HTMLInputElement;
-                searchInput.focus();
-            }
-        } else if (itemType === 'EntriesManagementContent') {
-            this.selectedEntryNeedEdit = item;
-            this.DictManagerStack.push('EditEntry');
-        }
-    }
-
-    selectTagOnDictManage(item: string) {
-        this.DictManagerStack.clear();
-        let selectedItem = item as 'EntriesManagement' | 'PhrasesManagement' | 'LiteraturesManagement' | 'ExampleSentencesManagement' | 'CharactersManagement';
-        this.DictManagerStack.push(selectedItem);
-        if (selectedItem === 'CharactersManagement') {
-            this.loadNewCharacters();
-        } else if (selectedItem === 'EntriesManagement') {
-            this.loadCharWhichUsingInSentenceTop20();
-        } else if (selectedItem === 'PhrasesManagement') {
-            this.loadPhraseTop20();
-        } else if (selectedItem === 'LiteraturesManagement') {
-            this.loadLiteratureTop20();
-        } else if (selectedItem === 'ExampleSentencesManagement') {
-            this.loadNewExampleSentences();
-        }
-    }
-
-    private loadPhraseTop20() {
-
-    }
-
-    private loadLiteratureTop20() {
-
-    }
-
-    onOverlayClose(overlay: any) {
-
     }
 
     loadAllUsers() {
@@ -1688,29 +863,6 @@ export class AppComponent {
                 }
             });
     }
-
-    onUserGroupChange($event: Event, currentUser: any) {
-        const selectElement = $event.target as HTMLSelectElement;
-        this.selectedUserGroup = selectElement.value;
-        currentUser.role = this.selectedUserGroup;
-        this.http.put(`http://localhost:8080/editUser`, currentUser, { headers: this.headers })
-            .subscribe(
-                {
-                    next: (response: any) => {
-                        if (response.code === 200) {
-                            this.loadAllUsers();
-                        } else {
-                            this.errorMessage = response.message || "修改用户组失败";
-                        }
-                    },
-                    error: (error) => {
-                        console.error('修改用户组失败:', error);
-                        this.errorMessage = "网络异常，修改失败";
-                    }
-                }
-            );
-    }
-
     addUser() {
         if (this.newUser.password.length < 6 || this.newUser.password.length > 16) {
             alert("密码长度必须在6到16个字符之间");
@@ -1754,24 +906,7 @@ export class AppComponent {
             });
     }
 
-    deleteLiterature(id: number) {
-        this.additionalLiteraturesOfSelectChar.splice(this.additionalLiteraturesOfSelectChar.findIndex((item) => item.id === id), 1);
-    }
-
-    addEmptyLiterature1() {
-        this.additionalLiteraturesOfSelectChar.push({
-            id: this.additionalLiteraturesOfSelectChar.length + 1,
-            PrimaryResponsiblePerson: '',
-            paperTitle: '',
-            type: '',
-            publishLocation: '',
-            publisher: '',
-            yearOfPublication: '',
-            url: ''
-        });
-    }
-
-    saveNewLiterature1() {
+    selectTagOnMenuItemManagerStack(overview: string) {
 
     }
 }
