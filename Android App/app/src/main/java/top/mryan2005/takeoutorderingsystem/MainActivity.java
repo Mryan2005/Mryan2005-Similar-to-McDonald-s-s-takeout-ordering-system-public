@@ -26,8 +26,8 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
-        BottomNavigationView bottomNavigationView = findViewById(R.id.nav_rent_view);
 
+        BottomNavigationView bottomNavigationView = findViewById(R.id.nav_rent_view);
         // 设置项目选中监听器
         if (bottomNavigationView != null) {
             // 设置默认选中项
@@ -42,10 +42,20 @@ public class MainActivity extends AppCompatActivity {
                 } else if (itemId == R.id.nav_order) {
                     // 处理订单页点击事件
                     return true;
+                } else if (itemId == R.id.nav_robot) {
+                    // 跳转到机器人页面
+                    // MainActivity.java 片段
+                    getSupportFragmentManager()
+                            .beginTransaction()
+                            .replace(R.id.fragment_container, new RobotFragment()) // 替换为你的 Fragment
+                            .commit();
+                    return true;
                 } else if (itemId == R.id.nav_profile) {
                     // 跳转到登录页面
-                    Intent intent = new Intent(MainActivity.this, login.class);
-                    startActivity(intent);
+                    getSupportFragmentManager()
+                            .beginTransaction()
+                            .replace(R.id.fragment_container, new LoginFragment()) // 替换为你的 Fragment
+                            .commit();
                     return true;
                 }
                 return false;
