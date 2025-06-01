@@ -27,12 +27,9 @@ public class Register extends AppCompatActivity {
         setSupportActionBar(toolbar);
 
         // 为导航按钮（返回键）设置点击监听器
-        toolbar.setNavigationOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                // 在这里处理返回按钮的点击事件
-                finish();
-            }
+        toolbar.setNavigationOnClickListener(v -> {
+            // 在这里处理返回按钮的点击事件
+            finish();
         });
     }
 }
