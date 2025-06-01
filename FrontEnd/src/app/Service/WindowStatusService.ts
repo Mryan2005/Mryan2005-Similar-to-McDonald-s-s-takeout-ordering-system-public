@@ -1,0 +1,42 @@
+import { Injectable } from "@angular/core";
+
+@Injectable({
+    providedIn: 'root' // 表示该服务在整个应用程序中可用
+})
+
+export class WindowStatusService {
+    dictionaryMaximized: boolean = false;
+    settingsMaximized: boolean = false;
+    userManageMaximized: boolean = false;
+    dictionaryManageMaximized: boolean = false;
+    DataStatusMaximized: boolean = false;
+    dictionaryAlive: boolean = false;
+    settingsAlive: boolean = false;
+    userManageAlive: boolean = false;
+    dictionaryManageAlive: boolean = false;
+    DataStatusAlive: boolean = false;
+
+    dictionaryIsMaximizedAndAlive(): boolean {
+        return this.dictionaryMaximized && this.dictionaryAlive;
+    }
+
+    settingsIsMaximizedAndAlive(): boolean {
+        return this.settingsMaximized && this.settingsAlive;
+    }
+
+    userManageIsMaximizedAndAlive(): boolean {
+        return this.userManageMaximized && this.userManageAlive;
+    }
+
+    dictionaryManageIsMaximizedAndAlive(): boolean {
+        return this.dictionaryManageMaximized && this.dictionaryManageAlive;
+    }
+
+    DataStatusIsMaximizedAndAlive(): boolean {
+        return this.DataStatusMaximized && this.DataStatusAlive;
+    }
+
+    anyWindowIsMaximizedAndAlive(): boolean {
+        return this.dictionaryIsMaximizedAndAlive() || this.settingsIsMaximizedAndAlive() || this.userManageIsMaximizedAndAlive() || this.dictionaryManageIsMaximizedAndAlive() || this.DataStatusIsMaximizedAndAlive();
+    }
+}

@@ -1,10 +1,11 @@
-import { createApp } from 'vue'
-import './style.css'
-import App from './App.vue'
+import { bootstrapApplication } from '@angular/platform-browser';
+import { appConfig } from './app/app.config';
+import { AppComponent } from './app/app.component';
+import { importProvidersFrom } from '@angular/core';
+import { AppModule } from './app/app.module';
 
-createApp(App).mount('#app').$nextTick(() => {
-  // Use contextBridge
-  window.ipcRenderer.on('main-process-message', (_event, message) => {
-    console.log(message)
-  })
-})
+bootstrapApplication(AppComponent, {
+    providers: [
+        importProvidersFrom(AppModule)
+    ]
+});

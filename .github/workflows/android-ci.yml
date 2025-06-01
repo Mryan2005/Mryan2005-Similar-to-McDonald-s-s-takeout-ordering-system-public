@@ -70,15 +70,15 @@ jobs:
       - name: 设置Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '18'
           cache: 'npm'
           cache-dependency-path: '**/package-lock.json'
 
       - name: 安装依赖
         run: |
           cd FrontEnd  # 假设前端代码在frontend目录
-          npm install
-          npm audit fix
+          npm install --force
+          npm audit fix --force
       - name: 构建前端
         run: |
           cd FrontEnd
