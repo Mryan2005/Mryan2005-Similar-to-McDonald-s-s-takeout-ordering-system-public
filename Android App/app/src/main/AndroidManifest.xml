@@ -29,7 +29,7 @@
             android:name=".Register"
             android:exported="false" />
         <activity
-            android:name=".index"
+            android:name=".Index"
             android:exported="false" />
         <activity
             android:name=".RobotFragment"
@@ -39,7 +39,7 @@
             android:exported="false" />
         <activity android:name=".MineActivity"
             android:exported="false"/>
-        <activity android:name=".OrderFormActivity"
+        <activity android:name=".OrderformActivity"
             android:exported="false"/>
         <activity
             android:name=".MainActivity"

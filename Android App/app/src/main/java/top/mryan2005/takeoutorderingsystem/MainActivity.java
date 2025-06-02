@@ -105,6 +105,7 @@ public class MainActivity extends AppCompatActivity {
                 } else if (itemId == R.id.nav_order) {
                     // 处理订单页点击事件
                     currentFragmentId = itemId;
+                    loadFragment(new OrderformFragment());
                     return true;
                 } else if (itemId == R.id.nav_robot) {
                     // 跳转到机器人页面
