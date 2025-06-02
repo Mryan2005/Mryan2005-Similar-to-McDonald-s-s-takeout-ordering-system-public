@@ -46,11 +46,13 @@
             android:layout_height="wrap_content">
 
             <!-- Logo -->
+
+            <!-- 注册标题 -->
             <ImageView
                 android:id="@+id/logo"
                 android:layout_width="100dp"
                 android:layout_height="100dp"
-                android:layout_marginTop="32dp"
+                android:layout_marginTop="56dp"
                 android:contentDescription="@string/app_logo"
                 android:src="@drawable/app_logo"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -58,7 +60,6 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <!-- 注册标题 -->
             <TextView
                 android:id="@+id/registerTitleText"
                 android:layout_width="wrap_content"
@@ -146,40 +147,8 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- 验证码输入框 -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/verificationCodeLayout"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="16dp"
-                android:layout_marginEnd="8dp"
-                android:hint="请输入验证码"
-                app:boxStrokeColor="@color/primary_color"
-                app:layout_constraintEnd_toStartOf="@+id/sendCodeButton"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/phoneNumberLayout">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/verificationCodeInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="number"
-                    android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
 
             <!-- 发送验证码按钮 -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/sendCodeButton"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="24dp"
-                android:text="发送验证码"
-                android:textColor="@color/primary_color"
-                app:layout_constraintBottom_toBottomOf="@+id/verificationCodeLayout"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@+id/verificationCodeLayout" />
 
             <!-- 注册按钮 -->
             <com.google.android.material.button.MaterialButton
@@ -187,9 +156,8 @@
                 android:layout_width="0dp"
                 android:layout_height="56dp"
                 android:layout_marginStart="24dp"
-                android:layout_marginTop="32dp"
                 android:layout_marginEnd="24dp"
-                android:layout_marginBottom="32dp"
+                android:layout_marginBottom="96dp"
                 android:backgroundTint="@color/primary_color"
                 android:text="注册"
                 android:textAllCaps="false"
@@ -198,8 +166,10 @@
                 app:cornerRadius="8dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintHorizontal_bias="0.0"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/verificationCodeLayout" />
+                app:layout_constraintTop_toBottomOf="@+id/phoneNumberLayout"
+                app:layout_constraintVertical_bias="0.476" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>

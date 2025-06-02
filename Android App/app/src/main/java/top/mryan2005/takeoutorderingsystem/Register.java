@@ -20,6 +20,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.textfield.TextInputEditText;
 
 import top.mryan2005.takeoutorderingsystem.Mods.LoginAndRegister;
+import android.content.Intent;
 
 public class Register extends AppCompatActivity {
 
@@ -54,6 +55,13 @@ public class Register extends AppCompatActivity {
                 public void onSuccess(String message) {
                     // 注册成功的处理逻辑
                     Log.i("Register", "注册成功: " + message);
+
+                    // 创建 Intent 并传出数据
+                    Intent resultIntent = new Intent();
+                    resultIntent.putExtra("username", username.getText().toString());
+                    resultIntent.putExtra("password", password.getText().toString());
+                    setResult(RESULT_OK, resultIntent);
+
                     finish();
                 }
 
