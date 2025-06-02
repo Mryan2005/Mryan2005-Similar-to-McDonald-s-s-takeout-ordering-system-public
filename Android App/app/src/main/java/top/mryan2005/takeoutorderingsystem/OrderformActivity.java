@@ -6,9 +6,12 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
-public class OrderFormActivity extends AppCompatActivity {
+public class OrderformActivity extends AppCompatActivity {
 
     // 订单信息区域
     private TextView orderStatusText;
@@ -22,10 +25,18 @@ public class OrderFormActivity extends AppCompatActivity {
     private Button reorderButton;
 
     // 底部导航
-    private BottomNavigationView bottomNavigationView;
+    private int currentFragmentId = R.id.nav_home;
+
+    private void loadFragment(Fragment fragment) {
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        fragmentManager.beginTransaction()
+                .replace(R.id.fragment_container, fragment)
+                .commit();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        loadFragment(new RobotFragment());
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_order_form); // 对应您的XML布局文件
 
@@ -52,8 +63,6 @@ public class OrderFormActivity extends AppCompatActivity {
         invoiceButton = findViewById(R.id.invoice_button); // 需要给开发票按钮添加id
         reorderButton = findViewById(R.id.reorder_button); // 需要给再来一单按钮添加id
 
-        // 底部导航
-        bottomNavigationView = findViewById(R.id.nav_rent_view);
     }
 
     private void setupClickListeners() {
@@ -81,25 +90,38 @@ public class OrderFormActivity extends AppCompatActivity {
             // showItemDetail(2);
         });
 
-        // 底部导航项选择
-        bottomNavigationView.setOnItemSelectedListener(item -> {
-            switch (item.getItemId()) {
-                case R.id.nav_home:
-                    // 处理首页导航
-                    // finish(); // 结束当前Activity返回首页
+        BottomNavigationView bottomNavigationView = findViewById(R.id.nav_rent_view);
+        // 设置项目选中监听器
+        if (bottomNavigationView != null) {
+            // 设置默认选中项
+            bottomNavigationView.setSelectedItemId(currentFragmentId);
+            bottomNavigationView.setOnItemSelectedListener(item -> {
+                int itemId = item.getItemId();
+                // 使用 if-else if 或者 switch 来处理不同的菜单项点击事件
+                if (itemId == R.id.nav_home) {
+                    // 处理首页点击事件
+                    currentFragmentId = itemId;
+                    loadFragment(new Index());
                     return true;
-                case R.id.nav_orders:
-                    // 已经在订单页面
+                } else if (itemId == R.id.nav_order) {
+                    // 处理订单页点击事件
+                    currentFragmentId = itemId;
                     return true;
-                case R.id.nav_mine:
-                    // 跳转到个人中心
-                    // Intent intent = new Intent(this, MineActivity.class);
-                    // startActivity(intent);
-                    // finish();
+                } else if (itemId == R.id.nav_robot) {
+                    // 跳转到机器人页面
+                    // MainActivity.java 片段
+                    currentFragmentId = itemId;
+                    loadFragment(new RobotFragment());
                     return true;
-            }
-            return false;
-        });
+                } else if (itemId == R.id.nav_profile) {
+                    // 跳转到登录页面
+                    currentFragmentId = itemId;
+                    loadFragment(new LoginFragment());
+                    return true;
+                }
+                return false;
+            });
+        }
     }
 
     private void loadOrderData() {
