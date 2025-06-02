@@ -15,9 +15,6 @@ public class LoginAndRegister {
 
 
     private static final String TAG = "LoginAndRegister";
-    // 注意: 如果在 Android 模拟器上运行，并且服务器在宿主机上，
-// 通常应使用 http://10.0.2.2:8081 而不是 http://127.0.0.1:8081
-// 这里根据你的要求使用 127.0.0.1
     private static final String BASE_URL = "http://127.0.0.1:8081/auth/"; // 假设 API 路径前缀
     private final OkHttpClient client = new OkHttpClient();
     public static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
