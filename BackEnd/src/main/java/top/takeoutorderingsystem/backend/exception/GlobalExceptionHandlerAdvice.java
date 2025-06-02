@@ -13,15 +13,15 @@ import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
 public class GlobalExceptionHandlerAdvice {
     Logger log = LoggerFactory.getLogger(GlobalExceptionHandlerAdvice.class);
 
-    @ExceptionHandler({UsernameAlreadyExistsException.class})
+    @ExceptionHandler({UsernameAlreadyExistsException.class, UserNotFound.class})
     public ResponseMessage handleUsernameAlreadyExistsException(UsernameAlreadyExistsException e, HttpServletRequest request, HttpServletResponse response) {
         log.error("用户名已存在：", e);
-        return new ResponseMessage(9394, "error", e.getMessage());
+        return new ResponseMessage(9394, "error", "用户名已存在");
     }
 
     @ExceptionHandler({Exception.class})     // 设定什么异常统一处理
     public ResponseMessage handleException(Exception e, HttpServletRequest request, HttpServletResponse response) {
         log.error("统一异常处理：", e);
-        return new ResponseMessage(500, "error", e.getMessage());
+        return new ResponseMessage(500, "error", "统一异常处理");
     }
 }

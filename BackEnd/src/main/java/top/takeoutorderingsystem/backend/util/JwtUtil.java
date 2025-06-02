@@ -2,6 +2,7 @@ package top.takeoutorderingsystem.backend.util;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import lombok.Data;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -9,6 +10,7 @@ import java.security.Key;
 import java.util.Date;
 
 @Component
+@Data
 public class JwtUtil {
 
     @Value("${app.jwt.secret}")
@@ -29,17 +31,24 @@ public class JwtUtil {
 
     public String generateToken(String username) {
         return Jwts.builder()
-                .setSubject(username)
+                .setSubject(username) // 将用户名存储在 subject 字段
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION))
                 .signWith(currentKey)
                 .compact();
     }
 
     public String getUsername(String token) {
-        return Jwts.parserBuilder().setSigningKey(currentKey).build()
-                .parseClaimsJws(token)
-                .getBody()
-                .getSubject();
+        try {
+            return Jwts.parserBuilder()
+                    .setSigningKey(currentKey)
+                    .build()
+                    .parseClaimsJws(token)
+                    .getBody()
+                    .getSubject();
+        } catch (JwtException e) {
+            System.out.println("解析用户名失败: " + e.getMessage());
+            return null;
+        }
     }
 
     public static boolean validateToken(String token) {

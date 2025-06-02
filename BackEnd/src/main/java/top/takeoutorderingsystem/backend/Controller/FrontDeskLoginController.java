@@ -3,25 +3,33 @@ package top.takeoutorderingsystem.backend.Controller;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import top.mryan2005.simplifiedjava.Hash;
 import top.mryan2005.simplifiedjava.MD5;
+import top.takeoutorderingsystem.backend.exception.UserNotFound;
 import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
 import top.takeoutorderingsystem.backend.pojo.User;
 import top.takeoutorderingsystem.backend.pojo.dto.UserDto;
+import top.takeoutorderingsystem.backend.pojo.dto.UserDtoForLogin;
 import top.takeoutorderingsystem.backend.service.IUserService;
+import top.takeoutorderingsystem.backend.util.JwtUtil;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 
 @RestController
 public class FrontDeskLoginController {
     @Autowired
     IUserService userService;
+
+    @Autowired
+    JwtUtil jwtUtil;
 
     @PostMapping("/auth/register")
     public ResponseMessage<User> register(@Validated @RequestBody UserDto userDto) {
@@ -34,5 +42,46 @@ public class FrontDeskLoginController {
         userNew.setCreatedAt(Date.from(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant()));
         userNew.setName(userDto.getUsername());
         return userService.add(userNew);
+    }
+
+    @PostMapping("/auth/login")
+    public ResponseMessage<?> login(@Validated @RequestBody UserDtoForLogin userDto) {
+        User user = userService.find(userDto.getUsername());
+        if (user == null) {
+            return new ResponseMessage<>(401, "用户名或密码错误", null);
+        }
+        // 生成 JWT
+        MD5 md5 = new MD5();
+        if (!user.getPassword().equals(md5.generateMd5Hash(userDto.getPassword()+user.getPassSalt()).hash)) {
+            return new ResponseMessage<>(401, "用户名或密码错误", null);
+        }
+        String jwtToken = jwtUtil.generateToken(user.getUsername());
+        Map<String, Object> data = new HashMap<>();
+        data.put("UserClass", user);
+        data.put("token", jwtToken);
+        data.put("expiration", jwtUtil.getEXPIRATION());
+        return new ResponseMessage<>(200, "登录成功", data);
+    }
+
+    @GetMapping("/auth/refreshToken")
+    public ResponseMessage<?> refreshToken(@RequestBody Map<String, String> requestBody) {
+        String token = requestBody.get("token");
+        if (token == null || token.isEmpty()) {
+            return new ResponseMessage<>(401, "Token不能为空", null);
+        }
+        String username = jwtUtil.getUsername(token);
+        if (username == null) {
+            return new ResponseMessage<>(401, "无效的Token", null);
+        } else if (!JwtUtil.validateToken(token)) {
+            return new ResponseMessage<>(401, "Token验证失败", null);
+        } else if (userService.find(username) == null) {
+            throw new UserNotFound("用户不存在");
+        }
+        String newToken = jwtUtil.generateToken(username);
+        Map<String, Object> data = new HashMap<>();
+        data.put("token", newToken);
+        data.put("expiration", jwtUtil.getEXPIRATION());
+        data.put("username", username);
+        return new ResponseMessage<>(200, "Token刷新成功", data);
     }
 }
