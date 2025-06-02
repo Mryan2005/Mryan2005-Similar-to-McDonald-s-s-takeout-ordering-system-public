@@ -1,9 +1,11 @@
 package top.mryan2005.takeoutorderingsystem;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -14,6 +16,10 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
+
+import com.google.android.material.textfield.TextInputEditText;
+
+import top.mryan2005.takeoutorderingsystem.Mods.LoginAndRegister;
 
 public class Register extends AppCompatActivity {
 
@@ -30,6 +36,33 @@ public class Register extends AppCompatActivity {
         toolbar.setNavigationOnClickListener(v -> {
             // 在这里处理返回按钮的点击事件
             finish();
+        });
+
+        TextInputEditText username = findViewById(R.id.accountInput);
+        TextInputEditText password = findViewById(R.id.passwordInput);
+        TextInputEditText phoneNumber = findViewById(R.id.phoneNumberInput);
+        Button registerButton = findViewById(R.id.registerButton);
+
+        registerButton.setOnClickListener(v -> {
+            LoginAndRegister loginAndRegister = new LoginAndRegister();
+
+            loginAndRegister.register(username.getText().toString(),
+                                      password.getText().toString(),
+                                      phoneNumber.getText().toString(),
+                    new LoginAndRegister.AuthCallback() {
+                @Override
+                public void onSuccess(String message) {
+                    // 注册成功的处理逻辑
+                    Log.i("Register", "注册成功: " + message);
+                    finish();
+                }
+
+                @Override
+                public void onFailure(String error) {
+                    // 注册失败的处理逻辑
+                    Log.e("Register", "注册失败: " + error);
+                }
+            });
         });
     }
 }

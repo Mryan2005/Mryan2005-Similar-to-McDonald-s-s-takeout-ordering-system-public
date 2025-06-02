@@ -101,8 +101,7 @@ public class LoginAndRegister {
         });
     }
 
-    public void register(String username, String password, String email, AuthCallback callback) {
-        // 假设注册需要用户名、密码和邮箱。根据你的 API 调整参数。
+    public void register(String username, String password, String phone, AuthCallback callback) {
         if (JWT.context == null) {
             Log.e(TAG, "JWT Context not initialized. Call JWT.context = getApplicationContext() first.");
             callback.onFailure("内部错误：JWT Context 未初始化");
@@ -113,7 +112,7 @@ public class LoginAndRegister {
         try {
             jsonBody.put("username", username);
             jsonBody.put("password", password);
-            jsonBody.put("email", email); // 示例字段，根据你的 API 调整
+            jsonBody.put("phone", phone);
         } catch (JSONException e) {
             Log.e(TAG, "创建注册请求体时发生 JSONException", e);
             callback.onFailure("创建请求时出错: " + e.getMessage());
@@ -122,7 +121,7 @@ public class LoginAndRegister {
 
         RequestBody body = RequestBody.create(jsonBody.toString(), JSON);
         Request request = new Request.Builder()
-                .url(BASE_URL + "register") // 假设注册端点是 /api/auth/register
+                .url(BASE_URL + "register")
                 .post(body)
                 .build();
 
@@ -149,27 +148,6 @@ public class LoginAndRegister {
                     }
 
                     String responseBodyString = responseBody.string();
-                    // 假设注册成功仅返回成功消息。
-                    // 如果注册后自动登录并返回 token，请取消注释以下代码并进行相应调整：
-                /*
-                try {
-                    JSONObject jsonResponse = new JSONObject(responseBodyString);
-                    String token = jsonResponse.optString("token", null);
-                    if (token != null) {
-                        JWT.setToken(token);
-                        String refreshToken = jsonResponse.optString("refreshToken", null);
-                        String userId = jsonResponse.optString("userId", null);
-                        if (refreshToken != null) JWT.setRefreshToken(refreshToken);
-                        if (userId != null) JWT.setUserId(userId);
-                        callback.onSuccess("注册成功并已登录。");
-                    } else {
-                        callback.onSuccess("注册成功。请登录。");
-                    }
-                } catch (JSONException e) {
-                    Log.e(TAG, "解析注册响应时发生 JSONException", e);
-                    callback.onSuccess("注册成功，但解析响应时出错。请尝试登录。");
-                }
-                */
                     callback.onSuccess("注册成功。请登录。"); // 或者从 responseBodyString 中获取更具体的消息
 
                 } catch (IOException e) {

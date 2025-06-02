@@ -158,8 +158,7 @@
                 app:boxStrokeColor="@color/primary_color"
                 app:layout_constraintEnd_toStartOf="@+id/sendCodeButton"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/phoneNumberLayout"
-                app:startIconDrawable="@android:drawable/ic_dialog_email">
+                app:layout_constraintTop_toBottomOf="@+id/phoneNumberLayout">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/verificationCodeInput"

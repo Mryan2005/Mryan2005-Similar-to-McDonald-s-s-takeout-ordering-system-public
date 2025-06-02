@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -25,6 +26,20 @@ public class LoginFragment extends Fragment {
         EditText usernameField = view.findViewById(R.id.usernameInput);
         EditText passwordField = view.findViewById(R.id.passwordInput);
         Button loginButton = view.findViewById(R.id.loginButton);
+        TextView registerText = view.findViewById(R.id.registerText);
+        TextView forgetPasswordText = view.findViewById(R.id.forgotPassword);
+
+        registerText.setOnClickListener(v -> {
+            // 跳转到注册界面
+            Intent intent = new Intent(getActivity(), Register.class);
+            startActivity(intent);
+        });
+
+        forgetPasswordText.setOnClickListener(v -> {
+            // 跳转到重置密码界面
+            Intent intent = new Intent(getActivity(), ForgetPassword.class);
+            startActivity(intent);
+        });
 
         loginButton.setOnClickListener(v -> {
             String username = usernameField.getText().toString().trim();
