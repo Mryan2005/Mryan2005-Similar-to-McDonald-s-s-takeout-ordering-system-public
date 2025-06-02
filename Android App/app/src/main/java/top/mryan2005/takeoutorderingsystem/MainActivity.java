@@ -27,6 +27,8 @@ import androidx.fragment.app.FragmentManager;
 import java.util.ArrayList;
 import java.util.List;
 
+import top.mryan2005.takeoutorderingsystem.Mods.JWT;
+
 public class MainActivity extends AppCompatActivity {
 
     private ActivityResultLauncher<String[]> multiplePermissionLauncher;
@@ -57,7 +59,7 @@ public class MainActivity extends AppCompatActivity {
         loadFragment(new RobotFragment());
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
-
+        JWT.context = getApplicationContext();
         multiplePermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestMultiplePermissions(),
                 permissions -> {
