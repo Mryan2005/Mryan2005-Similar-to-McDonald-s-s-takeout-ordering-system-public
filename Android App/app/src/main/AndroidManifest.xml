@@ -17,28 +17,10 @@
         android:theme="@style/Theme.TakeoutOrderingSystem"
         tools:targetApi="31">
         <activity
-            android:name=".UserCenter"
-            android:exported="false" />
-        <activity
-            android:name=".resetPassword"
-            android:exported="false" />
-        <activity
-            android:name=".InputPhoneNumber"
-            android:exported="false" />
-        <activity
             android:name=".ForgetPassword"
             android:exported="false" />
         <activity
             android:name=".Register"
-            android:exported="false" />
-        <activity
-            android:name=".index"
-            android:exported="false" />
-        <activity
-            android:name=".RobotFragment"
-            android:exported="false" />
-        <activity
-            android:name=".LoginFragment"
             android:exported="false" />
         <activity
             android:name=".MainActivity"
