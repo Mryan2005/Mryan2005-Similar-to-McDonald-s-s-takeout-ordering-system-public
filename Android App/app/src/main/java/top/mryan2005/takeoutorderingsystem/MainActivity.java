@@ -105,13 +105,15 @@ public class MainActivity extends AppCompatActivity {
                 } else if (itemId == R.id.nav_order) {
                     // 处理订单页点击事件
                     currentFragmentId = itemId;
-                    return true;
+                } else if (itemId == R.id.nav_menu) {
+                    // 跳转到菜单页面
+                    currentFragmentId = itemId;
+                    loadFragment(new MenuFragment());
                 } else if (itemId == R.id.nav_robot) {
                     // 跳转到机器人页面
                     // MainActivity.java 片段
                     currentFragmentId = itemId;
                     loadFragment(new RobotFragment());
-                    return true;
                 } else if (itemId == R.id.nav_profile) {
                     // 跳转到登录页面
                     currentFragmentId = itemId;
