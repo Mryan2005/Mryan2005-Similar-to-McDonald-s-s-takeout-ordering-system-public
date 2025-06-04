@@ -1,4 +1,4 @@
-package top.takeoutorderingsystem.backend;
+package top.takeoutorderingsystem.backend.Initializer;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -30,7 +30,7 @@ public class AdminInitializer {
             admin.setAdmin(true);
             admin.setDeleted(false);
             admin.setCreatedAt(String.valueOf(System.currentTimeMillis()));
-            admin.setLanguage("zh-CN"); // 默认语言为简体中文
+            admin.setLanguage("zh-CN");
             admin.setRegion("CN"); // 默认地区为中国
             employeeRepository.save(admin);
             System.out.println("默认管理员已插入");
