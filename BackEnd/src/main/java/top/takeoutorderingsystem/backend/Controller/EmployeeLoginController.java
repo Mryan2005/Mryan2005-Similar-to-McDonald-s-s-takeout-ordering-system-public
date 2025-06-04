@@ -60,4 +60,53 @@ public class EmployeeLoginController {
 
         return new ResponseMessage<>(200, "登录成功", data);
     }
+
+    @PostMapping("/auth/employee/validate-token")
+    public ResponseMessage<?> validateToken(@RequestBody Map<String, String> requestBody) {
+        String token = requestBody.get("token");
+
+        if (token == null || token.isEmpty()) {
+            return new ResponseMessage<>(400, "Token不能为空", null);
+        }
+
+        try {
+            String employeeId = employeeJwtUtil.getEmployeeId(token);
+            if (employeeId == null || employeeId.isEmpty()) {
+                return new ResponseMessage<>(401, "无效的Token", null);
+            }
+
+            Optional<Employee> employee = employeeRepository.findById(Integer.parseInt(employeeId));
+            if (!employee.isPresent() || employee.get().getDeleted()) {
+                return new ResponseMessage<>(404, "员工不存在或已被删除", null);
+            }
+
+            if (!employeeJwtUtil.validateEmployeeToken(token)) {
+                return new ResponseMessage<>(401, "Token验证失败", null);
+            }
+
+            Map<String, Object> data = new HashMap<>();
+            data.put("employeeId", employeeId);
+            data.put("valid", true);
+            return new ResponseMessage<>(200, "Token验证成功", data);
+        } catch (Exception e) {
+            return new ResponseMessage<>(500, "验证过程中发生错误", null);
+        }
+    }
+
+    @PostMapping("/api/auth/refresh-token")
+    public ResponseMessage<String> refreshToken(String token) {
+        if (!employeeJwtUtil.validateEmployeeToken(token)) {
+            return new ResponseMessage<>(401, "无效的Token，无法刷新", null);
+        }
+
+        String employeeId = employeeJwtUtil.getEmployeeId(token);
+        Optional<Employee> employee = employeeRepository.findById(Integer.parseInt(employeeId));
+
+        if (!employee.isPresent() || employee.get().getDeleted()) {
+            return new ResponseMessage<>(404, "员工不存在或已被删除", null);
+        }
+
+        String newAccessToken = employeeJwtUtil.generateEmployeeToken(employee.get());
+        return new ResponseMessage<>(200, "令牌刷新成功", newAccessToken);
+    }
 }

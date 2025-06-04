@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 import top.takeoutorderingsystem.backend.pojo.Employee;
+import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
 import top.takeoutorderingsystem.backend.pojo.dto.EmployeeDto;
 import top.takeoutorderingsystem.backend.repository.EmployeeRepository;
 
@@ -46,8 +47,14 @@ public class EmployeeController {
     }
 
     @PutMapping("/api/employees/update")
-    public Employee updateEmployee(Employee employee) {
-        return employeeRepository.save(employee);
+    public ResponseMessage<Employee> updateEmployee(Employee employeeDto) {
+        Employee existingEmployee = employeeRepository.findById(employeeDto.getId()).orElse(null);
+        if (existingEmployee != null) {
+            employeeRepository.save(employeeDto);
+            return new ResponseMessage<>(200, "员工信息更新成功", existingEmployee);
+        } else {
+            return new ResponseMessage<>(404, "员工不存在", null);
+        }
     }
 
     @PostMapping("/api/employees/delete")
@@ -56,6 +63,16 @@ public class EmployeeController {
         if (employee != null) {
             employee.setDeleted(true); // 逻辑删除
             employeeRepository.save(employee);
+        }
+    }
+
+    @GetMapping("/api/employees/{id}")
+    public ResponseMessage<Employee> getEmployeeById(Integer id) {
+        Employee employee = employeeRepository.findById(id).orElse(null);
+        if (employee != null) {
+            return new ResponseMessage<>(200, "员工信息获取成功", employee);
+        } else {
+            return new ResponseMessage<>(404, "员工不存在", null);
         }
     }
 }

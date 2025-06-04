@@ -99,4 +99,13 @@ public class EmployeeJwtUtil {
     public long getEXPIRATION() {
         return expiration;
     }
+
+    public String getEmployeeId(String token) {
+        Map<String, Object> claims = getEmployeeTokenClaims(token);
+        if (claims != null && claims.containsKey("id")) {
+            return String.valueOf(claims.get("id"));
+        } else {
+            throw new IllegalArgumentException("Token 中不包含员工 ID");
+        }
+    }
 }
