@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.provider.Settings;
 import android.util.Log;
 import android.widget.Toast;
@@ -125,6 +126,7 @@ public class MainActivity extends AppCompatActivity {
                         // 如果 token 无效，加载登录界面
                         loadFragment(new LoginFragment());
                     }
+                    bottomNavigationView.setSelectedItemId(currentFragmentId);
                     return true;
                 }
                 return false;
@@ -133,29 +135,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void checkAndRequestPermissions() {
-        List<String> permissionsToRequest = new ArrayList<>();
-
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.MANAGE_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED) {
-            permissionsToRequest.add(Manifest.permission.MANAGE_EXTERNAL_STORAGE);
-        }
-
-        if (!permissionsToRequest.isEmpty()) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
             new AlertDialog.Builder(this)
                     .setTitle("权限请求")
                     .setMessage("应用需要访问您的存储空间以保存和读取文件。请授予权限以继续使用。")
                     .setPositiveButton("授予权限", (dialog, which) -> {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                            Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                            intent.setData(Uri.parse("package:" + getPackageName()));
-                            try {
-                                startActivity(intent);
-                            } catch (Exception e) {
-                                Log.e("PermissionCheck", "无法打开权限设置页面", e);
-                                Toast.makeText(this, "请手动授予存储权限", Toast.LENGTH_LONG).show();
-                            }
-                        } else {
-                            multiplePermissionLauncher.launch(permissionsToRequest.toArray(new String[0]));
+                        Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                        intent.setData(Uri.parse("package:" + getPackageName()));
+                        try {
+                            startActivity(intent);
+                        } catch (Exception e) {
+                            Log.e("PermissionCheck", "无法打开权限设置页面", e);
+                            Toast.makeText(this, "请手动授予存储权限", Toast.LENGTH_LONG).show();
                         }
                     })
                     .setNegativeButton("拒绝", (dialog, which) -> {
