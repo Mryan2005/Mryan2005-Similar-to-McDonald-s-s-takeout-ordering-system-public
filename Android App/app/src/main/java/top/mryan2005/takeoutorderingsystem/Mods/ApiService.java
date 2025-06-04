@@ -1,8 +1,11 @@
 package top.mryan2005.takeoutorderingsystem.Mods;
 
+import android.app.DownloadManager;
+
 import java.util.List;
 import retrofit2.Call;
 import retrofit2.http.GET;
+import retrofit2.http.Query;
 
 public interface ApiService {
 
@@ -11,4 +14,7 @@ public interface ApiService {
 
     @GET("public/home/discounts")
     Call<ResponseMessage<List<Discount>>> getDiscounts();
+
+    @GET("user/info")
+    Call<ResponseMessage<UserInfo>> getUserInfo(@Query("uid") String uid);
 }

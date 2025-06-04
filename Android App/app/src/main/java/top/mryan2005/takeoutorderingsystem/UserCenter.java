@@ -7,7 +7,20 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+import top.mryan2005.takeoutorderingsystem.Mods.ApiClient;
+import top.mryan2005.takeoutorderingsystem.Mods.ApiService;
+import top.mryan2005.takeoutorderingsystem.Mods.JWT;
+import top.mryan2005.takeoutorderingsystem.Mods.ResponseMessage;
+import top.mryan2005.takeoutorderingsystem.Mods.UserInfo;
 
 public class UserCenter extends Fragment {
 
@@ -20,6 +33,8 @@ public class UserCenter extends Fragment {
     private TextView giftCardsTextView;
     private LinearLayout orderLayout;
     private LinearLayout favoritesLayout;
+
+    private ApiService apiService;
 
     public UserCenter() {
         // 必需的空构造函数
@@ -36,6 +51,8 @@ public class UserCenter extends Fragment {
 
         // 设置点击监听
         setupClickListeners();
+
+        apiService = ApiClient.getClient().create(ApiService.class);
 
         // 加载数据
         loadUserData();
@@ -74,11 +91,52 @@ public class UserCenter extends Fragment {
     }
 
     private void loadUserData() {
-        // 模拟数据加载
-        nicknameTextView.setText("用户昵称");
-        phoneTextView.setText("12345678910");
-        pointsTextView.setText("150");
-        couponsTextView.setText("3");
-        giftCardsTextView.setText("2");
+        String uid = JWT.getUserId();
+
+        if (uid != null) {
+            apiService.getUserInfo(uid).enqueue(new Callback<ResponseMessage<UserInfo>>() {
+                @Override
+                public void onResponse(@NonNull Call<ResponseMessage<UserInfo>> call,
+                                       @NonNull Response<ResponseMessage<UserInfo>> response) {
+                    if (response.isSuccessful() && response.body() != null) {
+                        ResponseMessage<UserInfo> responseMessage = response.body();
+                        UserInfo userInfo = responseMessage.getData(); // 假设ResponseMessage有getData()
+
+                        // 更新 UI
+                        nicknameTextView.setText(userInfo.getName());
+                        phoneTextView.setText(userInfo.getPhone());
+                        pointsTextView.setText("150");
+                        couponsTextView.setText("3");
+                        giftCardsTextView.setText("2");
+                    } else {
+                        Toast.makeText(requireContext(), "获取用户信息失败", Toast.LENGTH_SHORT).show();
+                    }
+                }
+
+                @Override
+                public void onFailure(@NonNull Call<ResponseMessage<UserInfo>> call, Throwable t) {
+                    Toast.makeText(requireContext(), "网络错误: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+            });
+        } else {
+            Toast.makeText(requireContext(), "无法从 token 中提取 uid", Toast.LENGTH_SHORT).show();
+        }
+    }
+    // 示例方法，实际可能需要更复杂的解码逻辑
+    private String decodeUidFromToken(String token) {
+        // 这里可以使用 JWT 解码库或者自定义解析逻辑
+        // 例如，使用 jwt-decode 库：
+        // JWT jwt = new JWT(token);
+        // String uid = jwt.getClaim("uid").asString();
+        // 以下为简单模拟，假设 token 格式为 "uid:123"
+        try {
+            String[] parts = token.split(":");
+            if (parts.length > 1) {
+                return parts[1];
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
     }
 }

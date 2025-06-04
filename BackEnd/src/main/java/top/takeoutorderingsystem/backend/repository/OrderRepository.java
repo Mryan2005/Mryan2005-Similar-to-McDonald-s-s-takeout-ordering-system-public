@@ -6,4 +6,5 @@ import top.takeoutorderingsystem.backend.pojo.Order;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Integer> {
+    Order findByUserId(Integer uid);
 }
