@@ -106,6 +106,7 @@ public class MainActivity extends AppCompatActivity {
                 } else if (itemId == R.id.nav_order) {
                     // 处理订单页点击事件
                     currentFragmentId = itemId;
+                    loadFragment(new OrderformFragment());
                 } else if (itemId == R.id.nav_menu) {
                     // 跳转到菜单页面
                     currentFragmentId = itemId;
@@ -126,7 +127,6 @@ public class MainActivity extends AppCompatActivity {
                         // 如果 token 无效，加载登录界面
                         loadFragment(new LoginFragment());
                     }
-                    bottomNavigationView.setSelectedItemId(currentFragmentId);
                     return true;
                 }
                 return false;
