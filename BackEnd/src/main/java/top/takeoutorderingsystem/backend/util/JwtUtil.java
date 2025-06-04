@@ -39,12 +39,11 @@ public class JwtUtil {
 
     public String getUsername(String token) {
         try {
-            return Jwts.parserBuilder()
+            JwtParser parser = Jwts.parserBuilder()
                     .setSigningKey(currentKey)
-                    .build()
-                    .parseClaimsJws(token)
-                    .getBody()
-                    .getSubject();
+                    .build();
+            Claims claims = parser.parseClaimsJws(token).getBody();
+            return claims.getSubject();
         } catch (JwtException e) {
             System.out.println("解析用户名失败: " + e.getMessage());
             return null;
@@ -53,7 +52,10 @@ public class JwtUtil {
 
     public static boolean validateToken(String token) {
         try {
-            Jwts.parserBuilder().setSigningKey(currentKey).build().parseClaimsJws(token);
+            JwtParser parser = Jwts.parserBuilder()
+                    .setSigningKey(currentKey)
+                    .build();
+            parser.parseClaimsJws(token);
             return true;
         } catch (JwtException e) {
             System.out.println("Token 无效: " + e.getMessage());

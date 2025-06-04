@@ -32,13 +32,16 @@ public class LoginFragment extends Fragment {
         registerText.setOnClickListener(v -> {
             // 跳转到注册界面
             Intent intent = new Intent(getActivity(), Register.class);
+
+            // 获取传回的 username 和 password
+            intent.putExtra("username", usernameField.getText().toString().trim());
+            intent.putExtra("password", passwordField.getText().toString().trim());
+
             startActivity(intent);
         });
 
         forgetPasswordText.setOnClickListener(v -> {
-            // 跳转到重置密码界面
-            Intent intent = new Intent(getActivity(), ForgetPassword.class);
-            startActivity(intent);
+            Toast.makeText(getActivity(), "请联系管理员重置密码", Toast.LENGTH_SHORT).show();
         });
 
         loginButton.setOnClickListener(v -> {

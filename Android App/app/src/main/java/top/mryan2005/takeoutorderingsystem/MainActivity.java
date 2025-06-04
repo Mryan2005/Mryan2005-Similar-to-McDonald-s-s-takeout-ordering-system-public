@@ -105,18 +105,26 @@ public class MainActivity extends AppCompatActivity {
                 } else if (itemId == R.id.nav_order) {
                     // 处理订单页点击事件
                     currentFragmentId = itemId;
-                    loadFragment(new OrderformFragment());
-                    return true;
+                } else if (itemId == R.id.nav_menu) {
+                    // 跳转到菜单页面
+                    currentFragmentId = itemId;
+                    loadFragment(new MenuFragment());
                 } else if (itemId == R.id.nav_robot) {
                     // 跳转到机器人页面
                     // MainActivity.java 片段
                     currentFragmentId = itemId;
                     loadFragment(new RobotFragment());
-                    return true;
                 } else if (itemId == R.id.nav_profile) {
                     // 跳转到登录页面
                     currentFragmentId = itemId;
-                    loadFragment(new LoginFragment());
+                    // 检查 token 是否有效
+                    if (JWT.hasValidToken()) {
+                        // 如果 token 有效，加载用户中心
+                        loadFragment(new UserCenter());
+                    } else {
+                        // 如果 token 无效，加载登录界面
+                        loadFragment(new LoginFragment());
+                    }
                     return true;
                 }
                 return false;
