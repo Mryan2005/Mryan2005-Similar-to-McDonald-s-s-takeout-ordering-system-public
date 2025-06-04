@@ -28,12 +28,11 @@
             <androidx.viewpager2.widget.ViewPager2
                 android:id="@+id/viewPagerNewItems"
                 android:layout_width="match_parent"
-                android:layout_height="200dp"
-                android:layout_marginBottom="16dp" />
+                android:layout_height="200dp" />
             <com.google.android.material.tabs.TabLayout
                 android:id="@+id/tabLayoutIndicator"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="26dp"
                 app:tabBackground="@drawable/tab_pager_selector"
                 app:tabGravity="center"
                 app:tabIndicatorHeight="0dp"/>
