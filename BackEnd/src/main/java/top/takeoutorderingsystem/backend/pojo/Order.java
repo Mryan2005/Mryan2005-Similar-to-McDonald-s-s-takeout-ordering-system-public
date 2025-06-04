@@ -17,7 +17,7 @@ public class Order {
     private Integer userId;
 
     @ElementCollection
-    @CollectionTable(name = "order_items", joinColumns = @JoinColumn(name = "order_id"))
+    @CollectionTable(name = "order_items")   //
     private List<Item> items;
 
     private BigDecimal totalPrice;

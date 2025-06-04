@@ -29,8 +29,7 @@ public class Combo {
     private BigDecimal price; // 套餐价格
 
     @ElementCollection
-    @CollectionTable(name = "ComboItems", joinColumns = @JoinColumn(name = "combo_id"))
-    @Column(name = "item_id")
+    @CollectionTable(name = "ComboItems")
     private List<Integer> items; // 套餐包含的菜品项ID列表
 
     @Column(name = "is_available", nullable = false)
