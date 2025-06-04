@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 
 @RestController // 推荐
-@RequestMapping("/api/home") // 为首页相关API设置一个基础路径
+@RequestMapping("/public/home") // 为首页相关API设置一个基础路径
 public class IndexController {
 
     @Autowired

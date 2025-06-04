@@ -18,8 +18,7 @@ public class Discount {
     private String name;
     private String description;
 
-    @Column(name = "`limit`")
-    private Double limit;
+    private Double limitAmount;
 
     private Double value;
 }
