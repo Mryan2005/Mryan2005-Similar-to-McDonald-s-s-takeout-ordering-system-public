@@ -17,7 +17,7 @@ public class AdminInitializer {
 
     @PostConstruct
     public void insertDefaultAdmin() {
-        int adminId = 0; 
+        int adminId = 1; 
         if (!employeeRepository.existsById(adminId)) {
             Employee admin = new Employee();
             admin.setName("管理员");

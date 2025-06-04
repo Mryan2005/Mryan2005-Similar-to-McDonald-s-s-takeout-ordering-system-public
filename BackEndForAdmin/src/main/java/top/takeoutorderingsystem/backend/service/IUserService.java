@@ -1,0 +1,12 @@
+package top.takeoutorderingsystem.backend.service;
+
+import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
+import top.takeoutorderingsystem.backend.pojo.User;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+public interface IUserService {
+    // 定义用户服务相关的方法
+    // 例如：注册、登录、获取用户信息等
+    ResponseMessage<User> add(User user);
+    User find(String username);
+}
