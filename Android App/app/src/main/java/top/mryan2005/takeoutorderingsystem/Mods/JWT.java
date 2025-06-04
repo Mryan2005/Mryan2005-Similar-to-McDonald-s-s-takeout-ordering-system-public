@@ -94,27 +94,11 @@ public class JWT {
     }
 
     public static String getUserId() {
-        // 方案1：从SharedPreferences直接获取
-        String uid = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).getString(KEY_USER_ID, null);
-        if (uid != null) return uid;
-
-        return null;
+        if (!isContextInitialized()) return null;
+        SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        return prefs.getString(KEY_USER_ID, null);
     }
 
-    public static String getAccountFromToken() {
-        String token = getToken();
-        if (token == null) return null;
-
-        try {
-            String[] parts = token.split("\\.");
-            String payload = new String(Base64.decode(parts[1], Base64.URL_SAFE), "UTF-8");
-            JSONObject json = new JSONObject(payload);
-            return json.getString("sub"); // 返回账号"900001"
-        } catch (Exception e) {
-            Log.e(TAG, "Token解析失败", e);
-            return null;
-        }
-    }
     public static void setTokenExpiry(String expiryDateString) {
         if (!isContextInitialized()) return;
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);

@@ -93,6 +93,7 @@ public class UserCenter extends Fragment {
     private void loadUserData() {
         String uid = JWT.getUserId();
 
+        uid="1";//目前拿不到token，放个测试样例
         if (uid != null) {
             apiService.getUserInfo(uid).enqueue(new Callback<ResponseMessage<UserInfo>>() {
                 @Override
