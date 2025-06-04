@@ -108,8 +108,10 @@ public class MainActivity extends AppCompatActivity {
                     currentFragmentId = itemId;
                 } else if (itemId == R.id.nav_menu) {
                     // 跳转到菜单页面
+                    Log.d("MainActivity", "Navigating to MenuFragment"); // 添加日志
                     currentFragmentId = itemId;
                     loadFragment(new MenuFragment());
+                    return true; // 确保返回 true
                 } else if (itemId == R.id.nav_robot) {
                     // 跳转到机器人页面
                     // MainActivity.java 片段

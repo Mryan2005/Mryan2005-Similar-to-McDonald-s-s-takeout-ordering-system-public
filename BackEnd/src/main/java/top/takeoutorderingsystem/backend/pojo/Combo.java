@@ -28,9 +28,8 @@ public class Combo {
     @Column(name = "price", nullable = false)
     private BigDecimal price; // 套餐价格
 
-    @ElementCollection
-    @CollectionTable(name = "ComboItems")
-    private List<String> items; // 套餐包含的菜品项ID列表
+    @Column(name="items")
+    private String items; // 套餐包含的菜品项ID列表
 
     @Column(name = "is_available", nullable = false)
     private Boolean isAvailable; // 套餐是否可用（是否在菜单上显示）

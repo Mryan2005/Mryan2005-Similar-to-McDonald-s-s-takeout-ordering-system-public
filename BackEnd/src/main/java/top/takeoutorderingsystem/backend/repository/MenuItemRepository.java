@@ -8,4 +8,5 @@ import java.util.List;
 @Repository
 public interface MenuItemRepository extends JpaRepository<MenuItem, Integer> {
     List<MenuItem> findTop3ByIsAvailableOrderByCreatedAtDesc(Boolean isAvailable);
+    List<MenuItem> findAllByIsAvailable(Boolean isAvailable);
 }

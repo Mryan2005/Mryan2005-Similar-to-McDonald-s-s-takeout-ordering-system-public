@@ -25,4 +25,13 @@ public class MenuService {
             }
         }).collect(Collectors.toList());
     }
+
+    public List<MenuItem> getAllAvailableMenuItems() {
+        List<MenuItem> items = menuItemRepository.findAllByIsAvailable(true);
+        return items.stream().peek(item -> {
+            if (item.getImageUrl() != null && !item.getImageUrl().startsWith("http") && !item.getImageUrl().isEmpty()) {
+                item.setImageUrl(baseUrl + "/uploads/" + item.getImageUrl());
+            }
+        }).collect(Collectors.toList());
+    }
 }
