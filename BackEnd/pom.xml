@@ -16,8 +16,14 @@
 	<url/>
 	<repositories>
 		<repository>
-			<id>aliyun-maven</id>
-			<url>https://maven.aliyun.com/repository/public</url>
+			<id>central-no-mirror</id>
+			<url>https://repo.maven.apache.org/maven2</url>
+			<snapshots><enabled>false</enabled></snapshots>
+			<!-- 关键配置：声明该仓库不被镜像覆盖 -->
+			<releases>
+				<updatePolicy>always</updatePolicy>
+				<checksumPolicy>fail</checksumPolicy>
+			</releases>
 		</repository>
 	</repositories>
 	<licenses>
