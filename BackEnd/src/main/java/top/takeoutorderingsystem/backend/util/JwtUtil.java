@@ -31,7 +31,7 @@ public class JwtUtil {
 
     public String generateToken(String username) {
         return Jwts.builder()
-                .setSubject(username) // 将用户名存储在 subject 字段
+                .setSubject(String.valueOf(username)) // 将用户名存储在 subject 字段
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION))
                 .signWith(currentKey)
                 .compact();

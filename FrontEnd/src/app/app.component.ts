@@ -104,7 +104,7 @@ export class AppComponent {
         }
     }
     isDockDisable: boolean = false;
-    username = '';
+    username: number | undefined = undefined;
     password = '';
 
     currentUser: {
@@ -253,7 +253,7 @@ export class AppComponent {
                 }
             }
         } else {
-            fetch("http://localhost:8080/images/" + this.currentUser.wallpaper, {
+            fetch("http://localhost:8081/images/" + this.currentUser.wallpaper, {
                 method: "GET",
                 headers: {
                     "Content-Type": "application/json"
@@ -274,7 +274,7 @@ export class AppComponent {
     }
 
     loadAllImages() {
-        this.http.get('http://localhost:8080/images', { headers: this.headers })
+        this.http.get('http://localhost:8081/images', { headers: this.headers })
             .subscribe({
                 next: (response: any) => {
                     if (response) {
@@ -301,7 +301,7 @@ export class AppComponent {
         const userid = this.authService.getUserId();
         let tmpWallpaperPath = this.currentUser.wallpaperPath;
         if (this.authService.hasValidToken()) {
-            this.http.get(`http://localhost:8080/user/${userid}`, { headers: this.headers })
+            this.http.get(`http://localhost:8081/user/${userid}`, { headers: this.headers })
                 .subscribe({
                     next: (response: any) => {
                         if (response.id) {
@@ -310,7 +310,7 @@ export class AppComponent {
                             this.currentUser = response.data;
                             this.switchLanguage(this.currentUser.language);
                             if (!this.currentUser.avatar.startsWith("https://") && !this.currentUser.avatar.startsWith("http://")) {
-                                this.originAvatar = "http://localhost:8080/file/avatar/load/" + this.currentUser.avatar;
+                                this.originAvatar = "http://localhost:8081/file/avatar/load/" + this.currentUser.avatar;
                             } else {
                                 this.originAvatar = this.currentUser.avatar;
                             }
@@ -499,8 +499,8 @@ export class AppComponent {
     login1() {
         console.info("尝试登录用户:", this.username);
         this.clearInvalidTokens();
-        this.http.post('http://localhost:8080/user/login',
-            {username: this.username, password: this.password}, { observe: 'response' })
+        this.http.post('http://localhost:8081/auth/employee/login',
+            {id: this.username, password: this.password}, { observe: 'response' })
             .subscribe({
                 next: (response) => {
                     console.info('登录成功', response);
@@ -509,7 +509,7 @@ export class AppComponent {
 
                         if (responseBody.code === 200) {
                             // 从响应数据中获取用户信息和令牌
-                            this.currentUser = responseBody.data.user;
+                            this.currentUser = responseBody.data.employee;
 
                             // 保存JWT令牌和刷新令牌
                             if (responseBody.data.token) {
@@ -553,7 +553,7 @@ export class AppComponent {
     }
 
     register1() {
-        this.http.post('http://localhost:8080/user/register',
+        this.http.post('http://localhost:8081/user/register',
             {username: this.username, password: this.password}, { observe: 'response' })
             .subscribe({
                 next: (response) => {
@@ -606,7 +606,7 @@ export class AppComponent {
 
     getWallpaper() {
         console.info('获取用户壁纸，用户ID:', this.currentUser.id);
-        this.http.get(`http://localhost:8080/user/${this.currentUser.id}`, { headers: this.headers })
+        this.http.get(`http://localhost:8081/user/${this.currentUser.id}`, { headers: this.headers })
             .subscribe({
                 next: (response: any) => {
                     this.currentUser = response.data;
@@ -622,7 +622,7 @@ export class AppComponent {
     fetchWallpaperImage() {
         console.info('正在获取壁纸:', this.currentUser.wallpaper);
 
-         this.http.get(`http://localhost:8080/images/${this.currentUser.wallpaper}`, { headers: this.headers })
+         this.http.get(`http://localhost:8081/images/${this.currentUser.wallpaper}`, { headers: this.headers })
             .subscribe({
                 next: (response: any) => {
                     if (response && response.imageUrl) {
@@ -687,7 +687,7 @@ export class AppComponent {
     }
 
     editUserInfo() {
-        this.http.put("http://localhost:8080/editUser",
+        this.http.put("http://localhost:8081/editUser",
             this.currentUser,
             {headers: this.headers}
         ).subscribe({
@@ -722,7 +722,7 @@ export class AppComponent {
     }
 
     getSystemInfo() {
-        this.http.get('http://localhost:8080/api/system-info', { headers: this.headers })
+        this.http.get('http://localhost:8081/api/system-info', { headers: this.headers })
             .subscribe({
                 next: (data) => {
                     this.systemInfo = data;
@@ -771,7 +771,7 @@ export class AppComponent {
             const formData = new FormData();
             formData.append('file', this.selectedFile);
 
-            this.http.post('http://localhost:8080/file/avatar/upload', formData, { responseType: 'text' }).subscribe({
+            this.http.post('http://localhost:8081/file/avatar/upload', formData, { responseType: 'text' }).subscribe({
                 next: (response: string) => {
                     console.debug('上传成功:', response);
                     this.loadUserInfo();
@@ -787,7 +787,7 @@ export class AppComponent {
     }
 
     loadAvatarAccessory() {
-        this.http.get('http://localhost:8080/AvatarAccessory/getAll', { headers: this.headers })
+        this.http.get('http://localhost:8081/AvatarAccessory/getAll', { headers: this.headers })
             .subscribe(
                 {
                     next: (response: any) => {
@@ -806,7 +806,7 @@ export class AppComponent {
     }
 
     loadAllUsers() {
-        this.http.get('http://localhost:8080/user', { headers: this.headers })
+        this.http.get('http://localhost:8081/user', { headers: this.headers })
             .subscribe({
                 next: (response: any) => {
                     if (response.code === 200) {
@@ -827,7 +827,7 @@ export class AppComponent {
         const newUsename = window.prompt('请输入新的用户名：', user.name);
         if (newUsename !== null) {
             newUser.username = newUsename;
-            this.http.put(`http://localhost:8080/editUser`, newUser, { headers: this.headers })
+            this.http.put(`http://localhost:8081/editUser`, newUser, { headers: this.headers })
                 .subscribe({
                     next: (response: any) => {
                         if (response.code === 200) {
@@ -848,7 +848,7 @@ export class AppComponent {
         if (!window.confirm('确定要删除该用户吗？')) {
             return;
         }
-        this.http.delete(`http://localhost:8080/user/${id}`, { headers: this.headers })
+        this.http.delete(`http://localhost:8081/user/${id}`, { headers: this.headers })
             .subscribe({
                 next: (response: any) => {
                     if (response.code === 200) {
@@ -871,7 +871,7 @@ export class AppComponent {
             alert("两次输入的密码不一致");
             return;
         }
-        this.http.post('http://localhost:8080/user/register',
+        this.http.post('http://localhost:8081/user/register',
             {username: this.newUser.username, password: this.newUser.password, role: this.newUser.role, email: this.newUser.email,
                 name: this.newUser.name
             }, { observe: 'response' })

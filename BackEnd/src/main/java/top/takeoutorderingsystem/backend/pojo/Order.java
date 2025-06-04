@@ -1,41 +1,64 @@
 package top.takeoutorderingsystem.backend.pojo;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.persistence.*;
+import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.List;
 
-@Getter
-@Setter
 @Entity
-@Table(name = "orders")
-public class Orders {
+@Table(name = "`order`") // 使用反引号避免与 MySQL 保留关键字冲突
+public class Order {
     @Id
-    @Column(name = "order_id", nullable = false)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @NotNull
-    @Column(name = "uid", nullable = false)
-    private Integer uid;
+    private Integer userId;
 
-    @NotNull
-    @Column(name = "order_date", nullable = false)
-    private Instant orderDate;
+    @ElementCollection
+    @CollectionTable(name = "order_items")   //
+    private List<String> items;
 
-    @NotNull
-    @Column(name = "total_amount", nullable = false, precision = 10, scale = 2)
-    private BigDecimal totalAmount;
+    private BigDecimal totalPrice;
 
-    @Size(max = 255)
-    @NotNull
-    @Column(name = "status", nullable = false)
     private String status;
 
+    private LocalDateTime createdAt;
+
+    private LocalDateTime updatedAt;
+
+    private Boolean isPaid;
+
+    private String paymentMethod;
+
+    // 构造方法、getter 和 setter
+    public Order() {}
+
+    public Order(Integer id, Integer userId, List<String> items, BigDecimal totalPrice, String status,
+                 LocalDateTime createdAt, LocalDateTime updatedAt, Boolean isPaid, String paymentMethod) {
+        this.id = id;
+        this.userId = userId;
+        this.items = items;
+        this.totalPrice = totalPrice;
+        this.status = status;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.isPaid = isPaid;
+        this.paymentMethod = paymentMethod;
+    }
+
+    @Data
+    @Embeddable
+    public static class Item {
+        private Integer productId;
+        private Integer quantity;
+
+        public Item() {}
+
+        public Item(Integer productId, Integer quantity) {
+            this.productId = productId;
+            this.quantity = quantity;
+        }
+    }
 }
