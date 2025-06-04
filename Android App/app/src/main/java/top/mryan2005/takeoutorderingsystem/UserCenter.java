@@ -123,21 +123,4 @@ public class UserCenter extends Fragment {
             Toast.makeText(requireContext(), "无法从 token 中提取 uid", Toast.LENGTH_SHORT).show();
         }
     }
-    // 示例方法，实际可能需要更复杂的解码逻辑
-    private String decodeUidFromToken(String token) {
-        // 这里可以使用 JWT 解码库或者自定义解析逻辑
-        // 例如，使用 jwt-decode 库：
-        // JWT jwt = new JWT(token);
-        // String uid = jwt.getClaim("uid").asString();
-        // 以下为简单模拟，假设 token 格式为 "uid:123"
-        try {
-            String[] parts = token.split(":");
-            if (parts.length > 1) {
-                return parts[1];
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return null;
-    }
 }

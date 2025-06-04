@@ -28,9 +28,6 @@ public class OrderformFragment extends Fragment {
     private Button invoiceButton;
     private Button reorderButton;
 
-    // 底部导航
-    private int currentFragmentId = R.id.nav_home;
-
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
