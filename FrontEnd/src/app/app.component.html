@@ -312,7 +312,7 @@
                         </app-avatar>
                         <div class="flex flex-col ml-2">
                             <span class="text-base font-bold">{{ currentUser.username }}</span>
-                            <span class="text-xs">粤典账号、Auth账号等</span>
+                            <span class="text-xs">点餐系统后台账号等</span>
                         </div>
                     </div>
                 </div>
@@ -323,30 +323,6 @@
                             (click)="selectTag('General')">
                             <i class="fa-solid fa-gear"></i>
                             <span>通用</span>
-                        </li>
-                        <li class="columns-sidebar-item"
-                            [class.columns-active]="selectedTag === 'Appearance'"
-                            (click)="selectTag('Appearance')">
-                            <i class="fa-solid fa-palette"></i>
-                            <span>外观</span>
-                        </li>
-                        <li class="columns-sidebar-item"
-                            [class.columns-active]="selectedTag === 'Accessibility'"
-                            (click)="selectTag('Accessibility')">
-                            <i class="fa-solid fa-universal-access"></i>
-                            <span>辅助功能</span>
-                        </li>
-                        <li class="columns-sidebar-item"
-                            [class.columns-active]="selectedTag === 'SiriAndSpotlight'"
-                            (click)="selectTag('SiriAndSpotlight')">
-                            <i class="fa-brands fa-searchengin"></i>
-                            <span>Siri 与聚焦</span>
-                        </li>
-                        <li class="columns-sidebar-item"
-                            [class.columns-active]="selectedTag === 'PrivacyAndSecurity'"
-                            (click)="selectTag('PrivacyAndSecurity')">
-                            <i class="fa-solid fa-lock"></i>
-                            <span>隐私与安全性</span>
                         </li>
                         <li class="columns-sidebar-item"
                             [class.columns-active]="selectedTag === 'desktopAndDock'"
