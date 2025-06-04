@@ -18,7 +18,7 @@ public class Order {
 
     @ElementCollection
     @CollectionTable(name = "order_items")   //
-    private List<Item> items;
+    private List<String> items;
 
     private BigDecimal totalPrice;
 
@@ -35,7 +35,7 @@ public class Order {
     // 构造方法、getter 和 setter
     public Order() {}
 
-    public Order(Integer id, Integer userId, List<Item> items, BigDecimal totalPrice, String status,
+    public Order(Integer id, Integer userId, List<String> items, BigDecimal totalPrice, String status,
                  LocalDateTime createdAt, LocalDateTime updatedAt, Boolean isPaid, String paymentMethod) {
         this.id = id;
         this.userId = userId;

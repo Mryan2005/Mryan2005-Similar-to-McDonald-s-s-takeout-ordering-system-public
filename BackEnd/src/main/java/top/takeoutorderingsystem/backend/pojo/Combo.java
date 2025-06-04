@@ -30,7 +30,7 @@ public class Combo {
 
     @ElementCollection
     @CollectionTable(name = "ComboItems")
-    private List<Integer> items; // 套餐包含的菜品项ID列表
+    private List<String> items; // 套餐包含的菜品项ID列表
 
     @Column(name = "is_available", nullable = false)
     private Boolean isAvailable; // 套餐是否可用（是否在菜单上显示）
