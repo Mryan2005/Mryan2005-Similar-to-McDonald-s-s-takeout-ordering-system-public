@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
-    android:background="@drawable/login_background"
+    android:background="@color/white"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".UserCenter">
@@ -16,6 +16,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
             android:orientation="vertical">
             <LinearLayout
                 android:layout_width="match_parent"
@@ -50,7 +51,7 @@
                         android:id="@+id/phone"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="12345678910"
+                        android:text="电话号码"
                         android:textColor="@color/secondary_text"
                         android:textSize="20sp"/>
                 </LinearLayout>
@@ -208,7 +209,9 @@
                 android:layout_marginVertical="10dp"
                 android:text="发票管理"
                 android:textColor="@color/primary_text"
-                android:textSize="24sp"/>
+                android:textSize="24sp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true" />
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -216,7 +219,9 @@
                 android:layout_marginVertical="10dp"
                 android:text="我的地址"
                 android:textColor="@color/primary_text"
-                android:textSize="24sp"/>
+                android:textSize="24sp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true" />
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -224,7 +229,9 @@
                 android:layout_marginVertical="10dp"
                 android:text="投诉与建议"
                 android:textColor="@color/primary_text"
-                android:textSize="24sp"/>
+                android:textSize="24sp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true" />
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -232,7 +239,9 @@
                 android:layout_marginVertical="10dp"
                 android:text="条款与规则"
                 android:textColor="@color/primary_text"
-                android:textSize="24sp"/>
+                android:textSize="24sp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true" />
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -240,7 +249,9 @@
                 android:layout_marginVertical="10dp"
                 android:text="设置"
                 android:textColor="@color/primary_text"
-                android:textSize="24sp"/>
+                android:textSize="24sp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true" />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

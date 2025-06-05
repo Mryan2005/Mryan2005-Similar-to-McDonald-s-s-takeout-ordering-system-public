@@ -2,6 +2,7 @@ package top.mryan2005.takeoutorderingsystem;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,10 +21,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+
+import com.bumptech.glide.Glide;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.List;
 
+import top.mryan2005.takeoutorderingsystem.Mods.ApiClient;
 import top.mryan2005.takeoutorderingsystem.Mods.ApiService;
 import top.mryan2005.takeoutorderingsystem.Mods.JWT;
 import top.mryan2005.takeoutorderingsystem.Mods.Order;
@@ -50,8 +54,11 @@ public class OrderformFragment extends Fragment {
                              ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.activity_order_form, container, false);
         initViews(view);
+        apiService = ApiClient.getClient().create(ApiService.class);
+        apiService.getUserOrders(JWT.getUserId());
         setupClickListeners();
         loadOrderData(); // 改为从后端加载数据
+        Log.d("OrderformFragment", "onCreateView called");
         return view;
     }
 
@@ -75,8 +82,6 @@ public class OrderformFragment extends Fragment {
     private void loadOrderData() {
         // 1. 获取用户ID
         String uid = JWT.getUserId();
-
-        uid = "1";
 
         if (uid == null || uid.isEmpty()) {
             Toast.makeText(requireContext(), "用户未登录", Toast.LENGTH_SHORT).show();

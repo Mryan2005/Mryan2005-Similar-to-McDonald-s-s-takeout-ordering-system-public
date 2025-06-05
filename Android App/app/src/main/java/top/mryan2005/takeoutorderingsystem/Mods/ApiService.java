@@ -1,12 +1,7 @@
 package top.mryan2005.takeoutorderingsystem.Mods;
 
-import android.app.DownloadManager;
-
-import androidx.core.location.LocationRequestCompat;
-
 import java.util.List;
 
-import okhttp3.Call;
 import retrofit2.Call;
 import retrofit2.http.GET;
 import retrofit2.http.Query;
@@ -25,6 +20,6 @@ public interface ApiService {
     @GET("user/order/select")
     Call<ResponseMessage<List<Order>>> getUserOrders(@Query("uid") String uid);
 
-    @Get("order/watch")
+    @GET("order/watch")
     Call<ResponseMessage<List<OrderItem>>> getOrderItems(@Query("id") String id);
 }
