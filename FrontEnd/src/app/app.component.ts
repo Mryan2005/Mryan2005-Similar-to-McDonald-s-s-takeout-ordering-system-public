@@ -509,12 +509,13 @@ export class AppComponent {
             .subscribe({
             next: (response: any) => {
                 console.info('登录成功', response);
-                if (response.code === 200) {
+                const responseBody = response.body as any;
+                if (responseBody.code === 200) {
                     // 从响应数据中获取用户信息和令牌
-                    this.currentUser = response.data.employee;
+                    this.currentUser = responseBody.data.employee;
 
                     // 保存JWT令牌和刷新令牌
-                    this.authService.storeToken(response.data.token, response.data.expiration, this.currentUser.id);
+                    this.authService.storeToken(responseBody.data.token, responseBody.data.expiration, this.currentUser.id);
 
                     this.token = this.authService.getToken() || '';
                     this.headers = new HttpHeaders({
@@ -590,22 +591,57 @@ export class AppComponent {
         this.editUserInfo();
     }
 
-    getWallpaper() {
+    getWallpaper(retryCount: number = 0) {
         console.info('获取用户壁纸，用户ID:', this.currentUser.id);
+
+        // 设置最大重试次数，避免无限递归
+        const MAX_RETRIES = 1;
+        if (retryCount > MAX_RETRIES) {
+            console.error('获取壁纸重试次数过多，可能存在令牌问题');
+            this.errorMessage = "认证失败，请重新登录";
+            this.logout();
+            return;
+        }
+
+        // 确保令牌有效
+        if (!this.authService.isTokenValid()) {
+            // 尝试刷新令牌
+            this.authService.checkAndRefreshToken()?.subscribe({
+                next: () => this.getWallpaper(retryCount + 1), // 增加重试计数
+                error: (err) => {
+                    console.error('刷新令牌失败:', err);
+                    this.errorMessage = "会话已过期，请重新登录";
+                    this.logout();
+                }
+            });
+            return;
+        }
+
         this.token = this.authService.getToken() || '';
         const headers = new HttpHeaders({
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${this.token}`
         });
+
+        // 使用路径参数而非查询参数
         this.http.get(`http://localhost:8083/api/employees/${this.currentUser.id}`, { headers: headers })
             .subscribe({
                 next: (response: any) => {
-                    this.currentUser = response.data;
-                    if (this.currentUser && this.currentUser.wallpaper) {
-                        this.fetchWallpaperImage();
+                    if (response && response.data) {
+                        this.currentUser = response.data;
+                        if (this.currentUser && this.currentUser.wallpaper) {
+                            this.fetchWallpaperImage();
+                        }
+                    } else {
+                        console.warn('获取用户数据格式异常:', response);
                     }
                 },
                 error: (error) => {
+                    console.error('获取用户壁纸失败:', error);
+                    if (error.status === 401) {
+                        this.errorMessage = "认证失败，请重新登录";
+                        this.logout();
+                    }
                 }
             });
     }
