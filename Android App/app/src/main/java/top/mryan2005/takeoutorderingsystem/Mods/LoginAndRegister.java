@@ -79,6 +79,14 @@ public class LoginAndRegister {
                         String token = data.optString("token", null);
                         if (token != null) {
                             JWT.setToken(token); // 存储 token
+                            // 保存data部分中的user的用户信息
+                            JSONObject user = data.optJSONObject("UserClass");
+                            if (user != null) {
+                                String userId = user.optString("id", null);
+                                JWT.setUserId(userId); // 存储用户ID
+                            } else {
+                                Log.w(TAG, "登录响应中未找到 UserClass");
+                            }
                             callback.onSuccess("登录成功");
                             return;
                         }

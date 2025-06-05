@@ -96,6 +96,12 @@ public class MainActivity extends AppCompatActivity {
             // 设置默认选中项
             bottomNavigationView.setSelectedItemId(R.id.nav_home);
             loadFragment(new Index());
+            String userId = JWT.getUserId();
+            if (userId != null) {
+                Log.d("MainActivity", userId);
+            } else {
+                Log.d("MainActivity", "用户ID为空");
+            }
             bottomNavigationView.setOnItemSelectedListener(item -> {
                 int itemId = item.getItemId();
                 if (itemId == currentFragmentId) {
