@@ -209,7 +209,7 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
 
         // 暂时返回一个固定的ID用于测试，你需要替换它
         Log.w(TAG, "Using placeholder User ID for order creation. Implement actual user ID retrieval.");
-        return 1; // 假设用户ID为1，用于测试
+        return JWT.getUserId();
     }
 
     // 实现 CartDetailListener 接口方法
