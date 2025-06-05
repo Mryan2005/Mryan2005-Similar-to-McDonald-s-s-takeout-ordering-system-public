@@ -5,42 +5,38 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.TextView;
+import android.widget.ProgressBar; // Added
+import android.widget.TextView;    // Added for empty/error state
 import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager; // Added
+import androidx.recyclerview.widget.RecyclerView;       // Added
+
+import java.util.ArrayList;
+import java.util.List;
+
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
-
-import androidx.annotation.NonNull;
-import androidx.fragment.app.Fragment;
-
-import com.bumptech.glide.Glide;
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
-
-import java.util.List;
-
 import top.mryan2005.takeoutorderingsystem.Mods.ApiClient;
 import top.mryan2005.takeoutorderingsystem.Mods.ApiService;
 import top.mryan2005.takeoutorderingsystem.Mods.JWT;
 import top.mryan2005.takeoutorderingsystem.Mods.Order;
-import top.mryan2005.takeoutorderingsystem.Mods.OrderItem;
+// OrderItem is not directly used here anymore for main list, but adapter uses it
 import top.mryan2005.takeoutorderingsystem.Mods.ResponseMessage;
+import top.mryan2005.takeoutorderingsystem.adapter.OrderAdapter; // Import your adapter
 
-public class OrderformFragment extends Fragment {
+public class OrderformFragment extends Fragment implements OrderAdapter.OnOrderItemClickListener {
 
-    // 订单信息区域
-    private TextView orderStatusText;
-    private ImageView item1Image;
-    private ImageView item2Image;
-    private TextView totalPriceText;
-    private TextView itemCountText;
+    private RecyclerView ordersRecyclerView;
+    private OrderAdapter orderAdapter;
+    private List<Order> orderList;
 
-    // 按钮区域
-    private Button invoiceButton;
-    private Button reorderButton;
+    private ProgressBar progressBar;
+    private TextView emptyErrorTextView; // For showing empty or error messages
 
     private ApiService apiService;
 
@@ -48,203 +44,141 @@ public class OrderformFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater,
                              ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.activity_order_form, container, false);
-        initViews(view);
-        apiService = ApiClient.getClient().create(ApiService.class);
-        apiService.getUserOrders(JWT.getUserId());
-        setupClickListeners();
-        loadOrderData(); // 改为从后端加载数据
         Log.d("OrderformFragment", "onCreateView called");
         return view;
     }
 
-    private void setupClickListeners() {
-        //invoiceButton.setOnClickListener(v -> {
-        //Intent intent = new Intent(requireActivity(), InvoiceActivity.class);
-        //startActivity(intent);
-        //});
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        // Initialize RecyclerView and other views
+        ordersRecyclerView = view.findViewById(R.id.orders_recycler_view); // From activity_order_form.xml
+        progressBar = view.findViewById(R.id.progress_bar);             // Add this to your layout
+        emptyErrorTextView = view.findViewById(R.id.empty_or_error_text_view); // Add this
+
+        apiService = ApiClient.getClient().create(ApiService.class);
+
+        setupRecyclerView();
+        loadUserOrders();
     }
 
-    private void initViews(View rootView) {
-        orderStatusText = rootView.findViewById(R.id.order_status);
-        item1Image = rootView.findViewById(R.id.item1);
-        item2Image = rootView.findViewById(R.id.item2);
-        totalPriceText = rootView.findViewById(R.id.price);
-        itemCountText = rootView.findViewById(R.id.item_count);
-        invoiceButton = rootView.findViewById(R.id.invoice_button);
-        reorderButton = rootView.findViewById(R.id.reorder_button);
+    private void setupRecyclerView() {
+        orderList = new ArrayList<>();
+        orderAdapter = new OrderAdapter(requireContext(), orderList, this);
+        ordersRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        ordersRecyclerView.setAdapter(orderAdapter);
     }
 
-    private void loadOrderData() {
-        // 1. 获取用户ID
+    private void loadUserOrders() {
         String uid = JWT.getUserId();
-
         if (uid == null || uid.isEmpty()) {
-            Toast.makeText(requireContext(), "用户未登录", Toast.LENGTH_SHORT).show();
+            showErrorState("用户未登录"); // Use the new state method
             return;
         }
 
-        // 2. 显示加载状态
-        showLoadingState();
+        showLoadingState(true);
 
-        // 3. 请求订单数据
         apiService.getUserOrders(uid).enqueue(new Callback<ResponseMessage<List<Order>>>() {
             @Override
             public void onResponse(Call<ResponseMessage<List<Order>>> call, Response<ResponseMessage<List<Order>>> response) {
                 if (!isAdded()) return;
+                showLoadingState(false);
 
                 if (response.isSuccessful() && response.body() != null) {
-                    try {
-                        List<Order> orders = response.body().getData();
-                        if (orders != null && !orders.isEmpty()) {
-                            for (Order order : orders) {
-                                // 处理每个订单
-                                updateOrderInfo(order);
-                            }
-                        } else {
-                            showErrorState("订单中没有商品");
-                        }
-                    } catch (Exception e) {
-                        showErrorState("解析数据失败：" + e.getMessage());
+                    ResponseMessage<List<Order>> responseData = response.body();
+                    // Assuming ResponseMessage has a way to check actual success (e.g., a status code or boolean flag)
+                    // For now, let's assume if getData() is not null, it's a "business" success.
+                    // You might need: if (responseData.isSuccess() && responseData.getData() != null)
+                    List<Order> fetchedOrders = responseData.getData();
+                    if (fetchedOrders != null && !fetchedOrders.isEmpty()) {
+                        orderAdapter.setOrders(fetchedOrders);
+                        showDataState();
+                    } else {
+                        orderAdapter.setOrders(new ArrayList<>()); // Clear list
+                        showEmptyState("您还没有订单");
                     }
                 } else {
-                    showErrorState("商品加载失败");
+                    orderAdapter.setOrders(new ArrayList<>());
+                    showErrorState("订单加载失败 (Code: " + response.code() + ")");
                 }
             }
 
             @Override
             public void onFailure(Call<ResponseMessage<List<Order>>> call, Throwable t) {
-                if (isAdded()) {
-                    showErrorState("网络错误：" + t.getMessage());
-                }
-            }
-        });
-    }
-
-    // 加载订单商品
-    private void loadOrderItems(String orderId) {
-        apiService.getOrderItems(orderId).enqueue(new Callback<ResponseMessage<List<OrderItem>>>() {
-            @Override
-            public void onResponse(Call<ResponseMessage<List<OrderItem>>> call,
-                                   Response<ResponseMessage<List<OrderItem>>> response) {
-
                 if (!isAdded()) return;
-
-                if (response.isSuccessful() && response.body() != null) {
-                    try {
-                        Object data = response.body().getData();
-                        List<OrderItem> items;
-
-                        if (data instanceof String) {
-                            // 将字符串解析为 JSON 数组
-                            items = new Gson().fromJson((String) data, new TypeToken<List<OrderItem>>() {}.getType());
-                        } else if (data instanceof List) {
-                            items = (List<OrderItem>) data;
-                        } else {
-                            showErrorState("数据格式错误");
-                            return;
-                        }
-
-                        if (items != null && !items.isEmpty()) {
-                            displayOrderItems(items);
-                        } else {
-                            showErrorState("订单中没有商品");
-                        }
-                    } catch (Exception e) {
-                        showErrorState("解析数据失败：" + e.getMessage());
-                    }
-                } else {
-                    showErrorState("商品加载失败");
-                }
-            }
-
-            @Override
-            public void onFailure(Call<ResponseMessage<List<OrderItem>>> call, Throwable t) {
-                if (isAdded()) {
-                    showErrorState("商品加载失败：" + t.getMessage());
-                }
+                showLoadingState(false);
+                orderAdapter.setOrders(new ArrayList<>());
+                showErrorState("网络错误：" + t.getMessage());
             }
         });
     }
 
-    // 显示订单基本信息
-    private void updateOrderInfo(Order order) {
-        requireActivity().runOnUiThread(() -> {
-            orderStatusText.setText(order.getStatus());
-            totalPriceText.setText(String.format("￥%.2f", order.getTotalAmount()));
-            itemCountText.setText(String.format("共%d件商品", order.getItemCount()));
 
-            // 保存当前订单ID（用于后续操作）
-            String currentOrderId = order.getOrderId();
-        });
-    }
+    // Methods like loadOrderItems, updateOrderInfo, displayOrderItems are no longer needed directly in fragment
+    // for the list display, as their logic is now in OrderAdapter.
+    // showItemDetail can be called from onOrderItemCardClick if you want to navigate.
 
-    // 显示订单商品
-    private void displayOrderItems(List<OrderItem> items) {
-        requireActivity().runOnUiThread(() -> {
-            // 商品1
-            if (items.size() > 0) {
-                OrderItem item1 = items.get(0);
-                Glide.with(this).load(item1.getImageUrl()).into(item1Image);
-                item1Image.setOnClickListener(v -> showItemDetail(item1));
-            }
-
-            // 商品2（如果有）
-            if (items.size() > 1) {
-                OrderItem item2 = items.get(1);
-                Glide.with(this).load(item2.getImageUrl()).into(item2Image);
-                item2Image.setOnClickListener(v -> showItemDetail(item2));
-            }
-        });
-    }
-
-    private void showItemDetail(OrderItem item) {
-        if (item == null || !isAdded()) {
-            return;
+    private void showLoadingState(boolean isLoading) {
+        if (progressBar != null) progressBar.setVisibility(isLoading ? View.VISIBLE : View.GONE);
+        if (isLoading) {
+            if (ordersRecyclerView != null) ordersRecyclerView.setVisibility(View.GONE);
+            if (emptyErrorTextView != null) emptyErrorTextView.setVisibility(View.GONE);
         }
-
-        // 1. 创建Bundle传递参数
-        Bundle args = new Bundle();
-        args.putString("itemId", item.getItemId());
-        args.putString("itemName", item.getName());
-        args.putDouble("itemPrice", item.getPrice());
-        args.putString("itemImage", item.getImageUrl());
-        args.putString("itemSpec", item.getSpec());
-        args.putString("itemCode", item.getItemCode());
-
-        // 2. 创建Fragment实例并设置参数
-        OrderItem fragment = new OrderItem();
-        fragment.setArguments(args);
-
-        // 3. 执行Fragment跳转
-        requireActivity().getSupportFragmentManager().beginTransaction()
-                .replace(R.id.fragment_container, new OrderDetailFragment())
-                .addToBackStack("item_detail")  // 添加到返回栈
-                .commit();
-
     }
 
-    // 加载状态
-    private void showLoadingState() {
-        orderStatusText.setText("加载中...");
-        totalPriceText.setText("--");
-        itemCountText.setText("--");
+    private void showDataState() {
+        if (ordersRecyclerView != null) ordersRecyclerView.setVisibility(View.VISIBLE);
+        if (emptyErrorTextView != null) emptyErrorTextView.setVisibility(View.GONE);
     }
 
-    // 空状态
     private void showEmptyState(String message) {
-        orderStatusText.setText(message);
-        totalPriceText.setText("--");
-        itemCountText.setText("--");
-        Log.d("OrderformFragment", message);
-        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+        if (ordersRecyclerView != null) ordersRecyclerView.setVisibility(View.GONE);
+        if (emptyErrorTextView != null) {
+            emptyErrorTextView.setText(message);
+            emptyErrorTextView.setVisibility(View.VISIBLE);
+        }
+        Log.d("OrderformFragment", "Empty State: " + message);
     }
 
-    // 错误状态
     private void showErrorState(String error) {
-        orderStatusText.setText("加载失败");
-        totalPriceText.setText("--");
-        itemCountText.setText("--");
-        Log.e("OrderformFragment", error);
-        Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show();
+        if (ordersRecyclerView != null) ordersRecyclerView.setVisibility(View.GONE);
+        if (emptyErrorTextView != null) {
+            emptyErrorTextView.setText(error);
+            emptyErrorTextView.setVisibility(View.VISIBLE);
+        }
+        Log.e("OrderformFragment", "Error State: " + error);
+        Toast.makeText(requireContext(), error, Toast.LENGTH_LONG).show();
     }
+
+    // --- OrderAdapter.OnOrderItemClickListener Implementation ---
+    @Override
+    public void onInvoiceButtonClick(Order order) {
+        Toast.makeText(requireContext(), "开发票 for order: " + order.getOrderId(), Toast.LENGTH_SHORT).show();
+        // Intent intent = new Intent(requireActivity(), InvoiceActivity.class);
+        // intent.putExtra("ORDER_ID", order.getOrderId());
+        // startActivity(intent);
+    }
+
+    @Override
+    public void onReorderButtonClick(Order order) {
+        Toast.makeText(requireContext(), "再来一单 for order: " + order.getOrderId(), Toast.LENGTH_SHORT).show();
+        // Implement reorder logic
+    }
+
+    @Override
+    public void onOrderItemCardClick(Order order) {
+        Toast.makeText(requireContext(), "Clicked order: " + order.getOrderId(), Toast.LENGTH_SHORT).show();
+        // Navigate to OrderDetailFragment, passing order.getOrderId() or the whole Order object
+        // Example:
+        // OrderDetailFragment detailFragment = OrderDetailFragment.newInstance(order.getOrderId());
+        // requireActivity().getSupportFragmentManager().beginTransaction()
+        //        .replace(R.id.fragment_container, detailFragment) //  R.id.fragment_container is your main container
+        //        .addToBackStack(null)
+        //        .commit();
+    }
+
+    // The old showItemDetail is for OrderItem, which is different from an Order.
+    // If clicking an order card goes to an OrderDetailFragment, that fragment would then
+    // potentially call apiService.getOrderItems(orderId) to get all items for that specific order.
 }
