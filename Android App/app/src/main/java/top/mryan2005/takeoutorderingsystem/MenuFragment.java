@@ -32,6 +32,7 @@ import top.mryan2005.takeoutorderingsystem.Mods.ApiService;
 import top.mryan2005.takeoutorderingsystem.Mods.CartDetailBottomSheetFragment;
 import top.mryan2005.takeoutorderingsystem.Mods.CartItem;
 import top.mryan2005.takeoutorderingsystem.Mods.Combo;
+import top.mryan2005.takeoutorderingsystem.Mods.JWT;
 import top.mryan2005.takeoutorderingsystem.Mods.MenuItem;
 import top.mryan2005.takeoutorderingsystem.Mods.Order;
 import top.mryan2005.takeoutorderingsystem.Mods.OrderItemDto;
@@ -167,8 +168,8 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
                 progressBarOrdering.setVisibility(View.GONE);
                 if (response.isSuccessful() && response.body() != null && response.body().getCode() == 200) { // 假设后端成功是200
                     Order createdOrder = response.body().getData();
-                    Toast.makeText(getContext(), "订单创建成功！订单ID: " + createdOrder.getId(), Toast.LENGTH_LONG).show();
-                    Log.d(TAG, "Order created successfully. Order ID: " + createdOrder.getId());
+                    Toast.makeText(getContext(), "订单创建成功！订单ID: " + createdOrder.getOrderId(), Toast.LENGTH_LONG).show();
+                    Log.d(TAG, "Order created successfully. Order ID: " + createdOrder.getOrderId());
                     // 清空购物车
                     cartManager.clearCart();
                     // 可以跳转到订单成功页面或订单列表页面
@@ -209,7 +210,7 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
 
         // 暂时返回一个固定的ID用于测试，你需要替换它
         Log.w(TAG, "Using placeholder User ID for order creation. Implement actual user ID retrieval.");
-        return JWT.getUserId();
+        return Integer.valueOf(JWT.getUserId());
     }
 
     // 实现 CartDetailListener 接口方法

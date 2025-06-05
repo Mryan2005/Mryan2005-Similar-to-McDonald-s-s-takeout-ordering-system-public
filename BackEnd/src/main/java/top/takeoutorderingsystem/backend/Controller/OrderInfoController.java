@@ -22,8 +22,8 @@ public class OrderInfoController {
 
     // 1. 获取用户信息
     @GetMapping("/watch")
-    public ResponseMessage<List<OrderItems>> getOrderItemsInfo(@RequestParam Integer id) {
-        List<OrderItems> orderItems = orderService.getInfo(id);
+    public ResponseMessage<List<OrderItem>> getOrderItemsInfo(@RequestParam Integer id) {
+        List<OrderItem> orderItems = orderService.getInfo(id);
         return ResponseMessage.success(orderItems);
     }
 

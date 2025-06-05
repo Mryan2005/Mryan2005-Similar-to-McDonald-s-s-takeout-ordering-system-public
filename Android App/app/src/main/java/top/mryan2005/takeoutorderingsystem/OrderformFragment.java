@@ -1,6 +1,5 @@
 package top.mryan2005.takeoutorderingsystem;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -8,22 +7,18 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
-import retrofit2.Retrofit;
-import retrofit2.converter.gson.GsonConverterFactory;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
 
 import com.bumptech.glide.Glide;
-import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 
 import java.util.List;
 
@@ -94,28 +89,25 @@ public class OrderformFragment extends Fragment {
         // 3. 请求订单数据
         apiService.getUserOrders(uid).enqueue(new Callback<ResponseMessage<List<Order>>>() {
             @Override
-            public void onResponse(@NonNull Call<ResponseMessage<List<Order>>> call,
-                                   @NonNull Response<ResponseMessage<List<Order>>> response) {
-
+            public void onResponse(Call<ResponseMessage<List<Order>>> call, Response<ResponseMessage<List<Order>>> response) {
                 if (!isAdded()) return;
 
                 if (response.isSuccessful() && response.body() != null) {
-                    List<Order> orders = response.body().getData();
-
-                    if (orders == null || orders.isEmpty()) {
-                        showEmptyState("暂无订单");
-                        return;
+                    try {
+                        List<Order> orders = response.body().getData();
+                        if (orders != null && !orders.isEmpty()) {
+                            for (Order order : orders) {
+                                // 处理每个订单
+                                updateOrderInfo(order);
+                            }
+                        } else {
+                            showErrorState("订单中没有商品");
+                        }
+                    } catch (Exception e) {
+                        showErrorState("解析数据失败：" + e.getMessage());
                     }
-
-                    // 默认显示最新订单
-                    Order latestOrder = orders.get(0);
-                    updateOrderInfo(latestOrder);
-
-                    // 继续请求商品数据
-                    loadOrderItems(latestOrder.getOrderId());
-
                 } else {
-                    showErrorState("订单加载失败");
+                    showErrorState("商品加载失败");
                 }
             }
 
@@ -138,13 +130,30 @@ public class OrderformFragment extends Fragment {
                 if (!isAdded()) return;
 
                 if (response.isSuccessful() && response.body() != null) {
-                    List<OrderItem> items = response.body().getData();
+                    try {
+                        Object data = response.body().getData();
+                        List<OrderItem> items;
 
-                    if (items != null && !items.isEmpty()) {
-                        displayOrderItems(items);
-                    } else {
-                        showErrorState("订单中没有商品");
+                        if (data instanceof String) {
+                            // 将字符串解析为 JSON 数组
+                            items = new Gson().fromJson((String) data, new TypeToken<List<OrderItem>>() {}.getType());
+                        } else if (data instanceof List) {
+                            items = (List<OrderItem>) data;
+                        } else {
+                            showErrorState("数据格式错误");
+                            return;
+                        }
+
+                        if (items != null && !items.isEmpty()) {
+                            displayOrderItems(items);
+                        } else {
+                            showErrorState("订单中没有商品");
+                        }
+                    } catch (Exception e) {
+                        showErrorState("解析数据失败：" + e.getMessage());
                     }
+                } else {
+                    showErrorState("商品加载失败");
                 }
             }
 
@@ -160,7 +169,7 @@ public class OrderformFragment extends Fragment {
     // 显示订单基本信息
     private void updateOrderInfo(Order order) {
         requireActivity().runOnUiThread(() -> {
-            orderStatusText.setText(getStatusText(order.getStatus()));
+            orderStatusText.setText(order.getStatus());
             totalPriceText.setText(String.format("￥%.2f", order.getTotalAmount()));
             itemCountText.setText(String.format("共%d件商品", order.getItemCount()));
 
@@ -214,24 +223,6 @@ public class OrderformFragment extends Fragment {
 
     }
 
-    // 状态码转文字
-    private String getStatusText(int status) {
-        switch (status) {
-            case 1:
-                return "待付款";
-            case 2:
-                return "待发货";
-            case 3:
-                return "待收货";
-            case 4:
-                return "已完成";
-            case 5:
-                return "已取消";
-            default:
-                return "未知状态";
-        }
-    }
-
     // 加载状态
     private void showLoadingState() {
         orderStatusText.setText("加载中...");
@@ -244,6 +235,8 @@ public class OrderformFragment extends Fragment {
         orderStatusText.setText(message);
         totalPriceText.setText("--");
         itemCountText.setText("--");
+        Log.d("OrderformFragment", message);
+        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
     }
 
     // 错误状态
@@ -251,6 +244,7 @@ public class OrderformFragment extends Fragment {
         orderStatusText.setText("加载失败");
         totalPriceText.setText("--");
         itemCountText.setText("--");
-        showErrorState(error);
+        Log.e("OrderformFragment", error);
+        Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show();
     }
 }

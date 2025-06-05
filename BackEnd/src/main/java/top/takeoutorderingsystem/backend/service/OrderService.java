@@ -3,23 +3,21 @@ package top.takeoutorderingsystem.backend.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import top.takeoutorderingsystem.backend.pojo.Order;
+import top.takeoutorderingsystem.backend.pojo.OrderItem;
 import top.takeoutorderingsystem.backend.repository.OrderRepository;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderItemDto;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderRequestDto;
-import top.takeoutorderingsystem.backend.pojo.OrderItems;
 
 @Service
 public class OrderService {
     @Autowired
     OrderRepository orderRepo;
 
-    public List<OrderItems> getInfo(Integer itemid) {
+    public List<OrderItem> getInfo(Integer itemid) {
         return orderRepo.findByItemId(itemid);
     }
 
@@ -47,6 +45,6 @@ public class OrderService {
         }
         order.setOrderItems(orderItems);
 
-        return orderRepository.save(order);
+        return orderRepo.save(order);
     }
 }
