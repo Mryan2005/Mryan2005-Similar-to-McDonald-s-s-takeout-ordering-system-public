@@ -10,7 +10,8 @@ import top.takeoutorderingsystem.backend.pojo.User;
 import top.takeoutorderingsystem.backend.repository.OrderRepository;
 import top.takeoutorderingsystem.backend.repository.UserRepo;
 
-import java.awt.*;
+import java.util.List;
+
 
 @Service
 public class UserService implements IUserService {
@@ -53,7 +54,7 @@ public class UserService implements IUserService {
     }
 
     @Override
-    public Order getUserOrders(Integer uid) {
-        return orderRepo.findByUserId(uid); // 假设 OrderRepo 有 findByUserId 方法
+    public List<Order> getUserOrders(Integer uid) {
+        return orderRepo.findByUserId(uid);
     }
 }

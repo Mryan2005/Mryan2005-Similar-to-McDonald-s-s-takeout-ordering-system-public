@@ -28,9 +28,9 @@ public class UserInfoController {
     }
 
     // 2. 获取用户的订单历史（可选，示例扩展）
-    @GetMapping("/orders")
+    @GetMapping("/order/select")
     public ResponseMessage<Order> getUserOrders(@RequestParam Integer uid) {
-        Order orders = userService.getUserOrders(uid);
+        List<Order> orders = userService.getUserOrders(uid);
         return ResponseMessage.success(orders);
     }
 }
