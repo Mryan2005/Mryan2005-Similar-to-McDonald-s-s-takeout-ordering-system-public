@@ -1,11 +1,10 @@
 // top.mryan2005.takeoutorderingsystem.Mods.MenuItem.java
-package top.mryan2005.takeoutorderingsystem.Mods; // 或你选择的包
+package top.mryan2005.takeoutorderingsystem.Mods;
 
 import com.google.gson.annotations.SerializedName;
-import java.math.BigDecimal; // 如果后端用BigDecimal且需要精确计算，否则用double
-import java.time.LocalDateTime; // Gson可能需要TypeAdapter处理LocalDateTime
+import java.io.Serializable;
 
-public class MenuItem {
+public class MenuItem implements Serializable{
     @SerializedName("id")
     private Integer id;
     @SerializedName("name")
@@ -28,9 +27,8 @@ public class MenuItem {
     private String isFeatured;
     @SerializedName("ingredients")
     private String ingredients;
-    // count 字段如果不需要，可以不加
 
-    // Getters and Setters (或者使用Lombok если配置了)
+
     public Integer getId() { return id; }
     public String getName() { return name; }
     public String getDescription() { return description; }
@@ -41,5 +39,4 @@ public class MenuItem {
     public String getCreatedAt() { return createdAt; }
     public String getIngredients() { return ingredients; }
 
-    // 如果需要显示，可以添加toString()等
 }

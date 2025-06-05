@@ -94,37 +94,41 @@ public class MainActivity extends AppCompatActivity {
         // 设置项目选中监听器
         if (bottomNavigationView != null) {
             // 设置默认选中项
-            bottomNavigationView.setSelectedItemId(currentFragmentId);
+            bottomNavigationView.setSelectedItemId(R.id.nav_home);
+            loadFragment(new Index());
+            String userId = JWT.getUserId();
+            if (userId != null) {
+                Log.d("MainActivity", userId);
+            } else {
+                Log.d("MainActivity", "用户ID为空");
+            }
             bottomNavigationView.setOnItemSelectedListener(item -> {
                 int itemId = item.getItemId();
-                // 使用 if-else if 或者 switch 来处理不同的菜单项点击事件
+                if (itemId == currentFragmentId) {
+                    // 如果选中的项与当前项相同，直接返回 true，避免重复调用
+                    return true;
+                }
+
                 if (itemId == R.id.nav_home) {
-                    // 处理首页点击事件
                     currentFragmentId = itemId;
                     loadFragment(new Index());
                     return true;
                 } else if (itemId == R.id.nav_order) {
-                    // 处理订单页点击事件
                     currentFragmentId = itemId;
-                    loadFragment(new OrderformFragment());
+                    return true;
                 } else if (itemId == R.id.nav_menu) {
-                    // 跳转到菜单页面
                     currentFragmentId = itemId;
                     loadFragment(new MenuFragment());
+                    return true;
                 } else if (itemId == R.id.nav_robot) {
-                    // 跳转到机器人页面
-                    // MainActivity.java 片段
                     currentFragmentId = itemId;
                     loadFragment(new RobotFragment());
+                    return true;
                 } else if (itemId == R.id.nav_profile) {
-                    // 跳转到登录页面
                     currentFragmentId = itemId;
-                    // 检查 token 是否有效
                     if (JWT.hasValidToken()) {
-                        // 如果 token 有效，加载用户中心
                         loadFragment(new UserCenter());
                     } else {
-                        // 如果 token 无效，加载登录界面
                         loadFragment(new LoginFragment());
                     }
                     return true;

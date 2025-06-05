@@ -13,6 +13,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
 
 import top.mryan2005.takeoutorderingsystem.Mods.LoginAndRegister;
 
@@ -62,9 +64,15 @@ public class LoginFragment extends Fragment {
                 public void onSuccess(String message) {
                     getActivity().runOnUiThread(() -> {
                         Toast.makeText(getActivity(), message, Toast.LENGTH_SHORT).show();
-                        // 跳转到主界面
-                        Intent intent = new Intent(getActivity(), MainActivity.class);
-                        startActivity(intent);
+                        // 跳转到目标 Fragment
+                        Fragment targetFragment = new UserCenter();
+                        FragmentManager fragmentManager = getActivity().getSupportFragmentManager();
+                        FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
+
+                        // 替换当前 Fragment 并添加到回退栈
+                        fragmentTransaction.replace(R.id.fragment_container, targetFragment);
+                        fragmentTransaction.addToBackStack(null);
+                        fragmentTransaction.commit();
                     });
                 }
 
