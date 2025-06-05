@@ -14,7 +14,7 @@ import {DataService} from './Service/DataService';
 import {CommonModule, isPlatformBrowser} from '@angular/common';
 import {AvatarComponent} from './component/avatar/avatar.component';
 import {FormsModule} from '@angular/forms';
-import {AuthService} from './Service/AuthService';
+import {JwtService} from './Service/JwtService';
 import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {EmulationStack} from './util/EmulationStack';
 import {WindowStatusService} from './Service/WindowStatusService';
@@ -85,7 +85,7 @@ export class AppComponent {
 
     constructor(private translate: TranslateService,
                 private dataService: DataService,
-                private authService: AuthService,
+                private authService: JwtService,
                 private http: HttpClient,
                 private cdr: ChangeDetectorRef,
                 public windowsStatus: WindowStatusService,
@@ -104,7 +104,7 @@ export class AppComponent {
         }
     }
     isDockDisable: boolean = false;
-    username = '';
+    username: number | undefined = undefined;
     password = '';
 
     currentUser: {
@@ -205,13 +205,13 @@ export class AppComponent {
             'Authorization': `Bearer ${this.token}`
         });
         // 检查令牌是否存在并有效
-        if (this.authService.hasValidToken()) {
+        if (this.authService.isTokenValid()) {
             // 如果有有效令牌，获取用户信息
             console.debug("令牌有效，加载用户信息");
             this.loadUserInfo();
-        } else if (this.authService.getRefreshToken()) {
+        } else if (this.authService.getToken()) {
             // 如果有刷新令牌，尝试刷新
-            this.authService.refreshToken().subscribe({
+            this.authService.checkAndRefreshToken()?.subscribe({
                 next: () => this.loadUserInfo(),
                 error: (err) => {
                     console.error('刷新令牌失败:', err);
@@ -253,7 +253,7 @@ export class AppComponent {
                 }
             }
         } else {
-            fetch("http://localhost:8080/images/" + this.currentUser.wallpaper, {
+            fetch("http://localhost:8083/images/" + this.currentUser.wallpaper, {
                 method: "GET",
                 headers: {
                     "Content-Type": "application/json"
@@ -274,7 +274,7 @@ export class AppComponent {
     }
 
     loadAllImages() {
-        this.http.get('http://localhost:8080/images', { headers: this.headers })
+        this.http.get('http://localhost:8083/images', { headers: this.headers })
             .subscribe({
                 next: (response: any) => {
                     if (response) {
@@ -300,8 +300,13 @@ export class AppComponent {
         const token = this.authService.getToken();
         const userid = this.authService.getUserId();
         let tmpWallpaperPath = this.currentUser.wallpaperPath;
-        if (this.authService.hasValidToken()) {
-            this.http.get(`http://localhost:8080/user/${userid}`, { headers: this.headers })
+        if (this.authService.isTokenValid()) {
+            this.token = this.authService.getToken() || '';
+            const headers = new HttpHeaders({
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${this.token}`
+            });
+            this.http.get(`http://localhost:8083/api/employees/${userid}`, { headers: headers })
                 .subscribe({
                     next: (response: any) => {
                         if (response.id) {
@@ -310,7 +315,7 @@ export class AppComponent {
                             this.currentUser = response.data;
                             this.switchLanguage(this.currentUser.language);
                             if (!this.currentUser.avatar.startsWith("https://") && !this.currentUser.avatar.startsWith("http://")) {
-                                this.originAvatar = "http://localhost:8080/file/avatar/load/" + this.currentUser.avatar;
+                                this.originAvatar = "http://localhost:8083/file/avatar/load/" + this.currentUser.avatar;
                             } else {
                                 this.originAvatar = this.currentUser.avatar;
                             }
@@ -348,7 +353,7 @@ export class AppComponent {
         this.SettingsWindowStack.push(this.selectedTag);
         if(this.selectedTag === 'userSetting') {
             // 校验token的有效性
-            if (!this.authService.hasValidToken()) {
+            if (!this.authService.isTokenValid()) {
                 console.warn("令牌无效，跳转到登录页面");
                 this.currentUserSettingPage = 'Login';
                 this.SettingsWindowStack.push('userSetting');
@@ -478,7 +483,7 @@ export class AppComponent {
         if (token) {
             try {
                 // 检查令牌是否有效
-                this.authService.validateToken().subscribe(
+                this.authService.checkToken()?.subscribe(
                     (valid: boolean) => {
                         if (!valid) {
                             console.warn('检测到无效令牌，正在清除...');
@@ -499,61 +504,43 @@ export class AppComponent {
     login1() {
         console.info("尝试登录用户:", this.username);
         this.clearInvalidTokens();
-        this.http.post('http://localhost:8080/user/login',
-            {username: this.username, password: this.password}, { observe: 'response' })
+        this.http.post('http://localhost:8083/auth/employee/login',
+            {id: this.username, password: this.password}, { observe: 'response' })
             .subscribe({
-                next: (response) => {
-                    console.info('登录成功', response);
-                    if (response.status === 200 && response.body) {
-                        const responseBody = response.body as any;
+            next: (response: any) => {
+                console.info('登录成功', response);
+                const responseBody = response.body as any;
+                if (responseBody.code === 200) {
+                    // 从响应数据中获取用户信息和令牌
+                    this.currentUser = responseBody.data.employee;
 
-                        if (responseBody.code === 200) {
-                            // 从响应数据中获取用户信息和令牌
-                            this.currentUser = responseBody.data.user;
+                    // 保存JWT令牌和刷新令牌
+                    this.authService.storeToken(responseBody.data.token, responseBody.data.expiration, this.currentUser.id);
 
-                            // 保存JWT令牌和刷新令牌
-                            if (responseBody.data.token) {
-                                this.authService.setToken(responseBody.data.token);
-                            }
+                    this.token = this.authService.getToken() || '';
+                    this.headers = new HttpHeaders({
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${this.token}`
+                    });
 
-                            if (responseBody.data.refreshToken) {
-                                this.authService.setRefreshToken(responseBody.data.refreshToken);
-                            }
-
-                            if (responseBody.data.user.id) {
-                                this.authService.setUserId(responseBody.data.user.id);
-                            }
-
-                            this.errorMessage = "登录成功";
-                            // 获取壁纸
-                            this.getWallpaper();
-                            this.SettingsWindowStack.pop();
-                            this.SettingsWindowStack.push('userCenter');
-                        } else {
-                            this.errorMessage = responseBody.message || "未知错误";
-                        }
-                    } else {
-                        this.errorMessage = "登录失败，服务器返回错误";
-                    }
-                },
-                error: (error) => {
-                    console.error('登录失败', error);
-                    if (error.error instanceof Error) {
-                        this.errorMessage = `客户端错误: ${error.error.message}`;
-                    } else {
-                        try {
-                            const errorObj = error.error;
-                            this.errorMessage = errorObj.message || "服务器错误";
-                        } catch (e) {
-                            this.errorMessage = "无法解析错误信息";
-                        }
-                    }
+                    this.errorMessage = "登录成功";
+                    // 获取壁纸
+                    this.getWallpaper();
+                    this.SettingsWindowStack.pop();
+                    this.SettingsWindowStack.push('userCenter');
+                } else {
+                    this.errorMessage = response.message || "未知错误";
                 }
-            });
+            },
+            error: (error: any) => {
+                console.error('登录失败', error);
+                this.errorMessage = error.message || "服务器错误";
+            }
+        });
     }
 
     register1() {
-        this.http.post('http://localhost:8080/user/register',
+        this.http.post('http://localhost:8083/user/register',
             {username: this.username, password: this.password}, { observe: 'response' })
             .subscribe({
                 next: (response) => {
@@ -604,25 +591,69 @@ export class AppComponent {
         this.editUserInfo();
     }
 
-    getWallpaper() {
+    getWallpaper(retryCount: number = 0) {
         console.info('获取用户壁纸，用户ID:', this.currentUser.id);
-        this.http.get(`http://localhost:8080/user/${this.currentUser.id}`, { headers: this.headers })
+
+        // 设置最大重试次数，避免无限递归
+        const MAX_RETRIES = 1;
+        if (retryCount > MAX_RETRIES) {
+            console.error('获取壁纸重试次数过多，可能存在令牌问题');
+            this.errorMessage = "认证失败，请重新登录";
+            this.logout();
+            return;
+        }
+
+        // 确保令牌有效
+        if (!this.authService.isTokenValid()) {
+            // 尝试刷新令牌
+            this.authService.checkAndRefreshToken()?.subscribe({
+                next: () => this.getWallpaper(retryCount + 1), // 增加重试计数
+                error: (err) => {
+                    console.error('刷新令牌失败:', err);
+                    this.errorMessage = "会话已过期，请重新登录";
+                    this.logout();
+                }
+            });
+            return;
+        }
+
+        this.token = this.authService.getToken() || '';
+        const headers = new HttpHeaders({
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${this.token}`
+        });
+
+        // 使用路径参数而非查询参数
+        this.http.get(`http://localhost:8083/api/employees/${this.currentUser.id}`, { headers: headers })
             .subscribe({
                 next: (response: any) => {
-                    this.currentUser = response.data;
-                    if (this.currentUser && this.currentUser.wallpaper) {
-                        this.fetchWallpaperImage();
+                    if (response && response.data) {
+                        this.currentUser = response.data;
+                        if (this.currentUser && this.currentUser.wallpaper) {
+                            this.fetchWallpaperImage();
+                        }
+                    } else {
+                        console.warn('获取用户数据格式异常:', response);
                     }
                 },
                 error: (error) => {
+                    console.error('获取用户壁纸失败:', error);
+                    if (error.status === 401) {
+                        this.errorMessage = "认证失败，请重新登录";
+                        this.logout();
+                    }
                 }
             });
     }
 
     fetchWallpaperImage() {
         console.info('正在获取壁纸:', this.currentUser.wallpaper);
-
-         this.http.get(`http://localhost:8080/images/${this.currentUser.wallpaper}`, { headers: this.headers })
+        this.token = this.authService.getToken() || '';
+        const headers = new HttpHeaders({
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${this.token}`
+        });
+         this.http.get(`http://localhost:8083/images/${this.currentUser.wallpaper}`, { headers: headers })
             .subscribe({
                 next: (response: any) => {
                     if (response && response.imageUrl) {
@@ -687,7 +718,7 @@ export class AppComponent {
     }
 
     editUserInfo() {
-        this.http.put("http://localhost:8080/editUser",
+        this.http.put("http://localhost:8083/api/employees/update",
             this.currentUser,
             {headers: this.headers}
         ).subscribe({
@@ -722,7 +753,7 @@ export class AppComponent {
     }
 
     getSystemInfo() {
-        this.http.get('http://localhost:8080/api/system-info', { headers: this.headers })
+        this.http.get('http://localhost:8083/api/system-info', { headers: this.headers })
             .subscribe({
                 next: (data) => {
                     this.systemInfo = data;
@@ -771,7 +802,7 @@ export class AppComponent {
             const formData = new FormData();
             formData.append('file', this.selectedFile);
 
-            this.http.post('http://localhost:8080/file/avatar/upload', formData, { responseType: 'text' }).subscribe({
+            this.http.post('http://localhost:8083/file/avatar/upload', formData, { responseType: 'text' }).subscribe({
                 next: (response: string) => {
                     console.debug('上传成功:', response);
                     this.loadUserInfo();
@@ -787,7 +818,7 @@ export class AppComponent {
     }
 
     loadAvatarAccessory() {
-        this.http.get('http://localhost:8080/AvatarAccessory/getAll', { headers: this.headers })
+        this.http.get('http://localhost:8083/AvatarAccessory/getAll', { headers: this.headers })
             .subscribe(
                 {
                     next: (response: any) => {
@@ -806,7 +837,7 @@ export class AppComponent {
     }
 
     loadAllUsers() {
-        this.http.get('http://localhost:8080/user', { headers: this.headers })
+        this.http.get('http://localhost:8083/api/employees', { headers: this.headers })
             .subscribe({
                 next: (response: any) => {
                     if (response.code === 200) {
@@ -827,7 +858,7 @@ export class AppComponent {
         const newUsename = window.prompt('请输入新的用户名：', user.name);
         if (newUsename !== null) {
             newUser.username = newUsename;
-            this.http.put(`http://localhost:8080/editUser`, newUser, { headers: this.headers })
+            this.http.put(`http://localhost:8083/api/employees/update`, newUser, { headers: this.headers })
                 .subscribe({
                     next: (response: any) => {
                         if (response.code === 200) {
@@ -848,7 +879,7 @@ export class AppComponent {
         if (!window.confirm('确定要删除该用户吗？')) {
             return;
         }
-        this.http.delete(`http://localhost:8080/user/${id}`, { headers: this.headers })
+        this.http.delete(`http://localhost:8083/api/employees/${id}`, { headers: this.headers })
             .subscribe({
                 next: (response: any) => {
                     if (response.code === 200) {
@@ -871,7 +902,7 @@ export class AppComponent {
             alert("两次输入的密码不一致");
             return;
         }
-        this.http.post('http://localhost:8080/user/register',
+        this.http.post('http://localhost:8083/user/register',
             {username: this.newUser.username, password: this.newUser.password, role: this.newUser.role, email: this.newUser.email,
                 name: this.newUser.name
             }, { observe: 'response' })
