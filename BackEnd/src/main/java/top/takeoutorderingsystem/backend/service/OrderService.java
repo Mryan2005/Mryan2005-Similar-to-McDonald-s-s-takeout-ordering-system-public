@@ -14,7 +14,6 @@ public class OrderService {
     @Autowired
     OrderRepository orderRepo;
 
-    @Override
     public List<OrderItems> getInfo(Integer itemid) {
         return orderRepo.findByItemId(itemid);
     }
