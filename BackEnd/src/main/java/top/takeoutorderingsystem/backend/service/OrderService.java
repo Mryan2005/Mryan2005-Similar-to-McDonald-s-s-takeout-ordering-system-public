@@ -2,25 +2,24 @@ package top.takeoutorderingsystem.backend.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import top.takeoutorderingsystem.backend.pojo.dto.OrderItemDto;
-import top.takeoutorderingsystem.backend.pojo.dto.OrderRequestDto;
 import top.takeoutorderingsystem.backend.pojo.Order;
 import top.takeoutorderingsystem.backend.pojo.OrderItem;
 import top.takeoutorderingsystem.backend.repository.OrderRepository;
-// import top.takeoutorderingsystem.backend.repository.OrderItemRepository; // 如果需要单独操作OrderItem
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
+import top.takeoutorderingsystem.backend.pojo.dto.OrderItemDto;
+import top.takeoutorderingsystem.backend.pojo.dto.OrderRequestDto;
 
 @Service
 public class OrderService {
-
     @Autowired
-    private OrderRepository orderRepository;
-    // @Autowired
-    // private OrderItemRepository orderItemRepository; // 通常通过Order的cascade保存
+    OrderRepository orderRepo;
+
+    public List<OrderItem> getInfo(Integer itemid) {
+        return orderRepo.findByItemId(itemid);
+    }
 
     @Transactional // 确保订单和订单项的保存是原子操作
     public Order createOrder(OrderRequestDto orderRequestDto) {
@@ -46,6 +45,6 @@ public class OrderService {
         }
         order.setOrderItems(orderItems);
 
-        return orderRepository.save(order);
+        return orderRepo.save(order);
     }
 }

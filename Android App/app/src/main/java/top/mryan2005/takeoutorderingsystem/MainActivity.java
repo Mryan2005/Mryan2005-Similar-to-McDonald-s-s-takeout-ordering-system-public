@@ -115,6 +115,7 @@ public class MainActivity extends AppCompatActivity {
                     return true;
                 } else if (itemId == R.id.nav_order) {
                     currentFragmentId = itemId;
+                    loadFragment(new OrderformFragment());
                     return true;
                 } else if (itemId == R.id.nav_menu) {
                     currentFragmentId = itemId;

@@ -23,6 +23,21 @@
             android:name=".Register"
             android:exported="false" />
         <activity
+            android:name=".Index"
+            android:exported="false" />
+        <activity
+            android:name=".RobotFragment"
+            android:exported="false" />
+        <activity
+            android:name=".LoginFragment"
+            android:exported="false" />
+        <activity android:name=".MineActivity"
+            android:exported="false"/>
+        <activity android:name=".OrderformFragment"
+            android:exported="false"/>
+        <activity android:name=".UserCenter"
+            android:exported="false"/>
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>

@@ -5,6 +5,7 @@
     <color name="your_selected_background_color">#E0E0E0</color> <!-- 举例：浅灰色 -->
     <color name="your_default_background_color">@android:color/transparent</color> <!-- 举例：透明 -->
     <color name="primary_color">#1E88E5</color>
+    <color name="wathet">#C0D9D9</color>
     <color name="secondary_color">#FFA000</color>
     <color name="primary_text">#212121</color>
     <color name="secondary_text">#757575</color>
