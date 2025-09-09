@@ -1,26 +1,410 @@
 <template>
-	<!-- #ifdef APP -->
-	<scroll-view style="flex:1">
-	<!-- #endif -->
-		
-	<!-- #ifdef APP -->
-	</scroll-view>
-	<!-- #endif -->
+    <!-- #ifdef WEB -->
+    <scroll-view style="flex:1">
+        <view class="login-container">
+            <view class="login-box">
+                <view class="login-header">
+                    <text class="login-title">外卖订餐系统</text>
+                    <text class="login-subtitle">管理端登录</text>
+                </view>
+                
+                <view class="login-form">
+                    <view class="form-item">
+                        <text class="form-label">用户名</text>
+                        <input 
+                            class="form-input" 
+                            type="text" 
+                            v-model="loginForm.username" 
+                            placeholder="请输入用户名"
+                            @blur="validateUsername"
+                        />
+                        <text v-if="errors.username" class="error-text">{{ errors.username }}</text>
+                    </view>
+                    
+                    <view class="form-item">
+                        <text class="form-label">密码</text>
+                        <input 
+                            class="form-input" 
+                            type="password" 
+                            v-model="loginForm.password" 
+                            placeholder="请输入密码"
+                            @blur="validatePassword"
+                        />
+                        <text v-if="errors.password" class="error-text">{{ errors.password }}</text>
+                    </view>
+                    
+                    <view class="form-item checkbox-item">
+                        <checkbox 
+                            v-model="loginForm.rememberMe" 
+                            class="checkbox"
+                        />
+                        <text class="checkbox-label">记住密码</text>
+                    </view>
+                    
+                    <button 
+                        class="login-btn" 
+                        :class="{ 'login-btn-loading': loading }"
+                        @click="handleLogin"
+                        :disabled="loading"
+                    >
+                        {{ loading ? '登录中...' : '登录' }}
+                    </button>
+                </view>
+                
+                <view class="login-footer">
+                    <text class="footer-text">忘记密码？</text>
+                    <text class="footer-link" @click="handleForgotPassword">点击重置</text>
+                </view>
+            </view>
+        </view>
+    </scroll-view>
+    <!-- #endif -->
+    
+    <!-- #ifndef WEB -->
+    <view style="flex:1">
+        <text class="text-center text-lg text-gray-500 mt-10">
+            目前只支持WEB端登录
+        </text>
+    </view>
+    <!-- #endif -->
 </template>
 
 <script>
-	export default {
-		data() {
-			return {
-				
-			}
-		},
-		methods: {
-			
-		}
-	}
+    export default {
+        data() {
+            return {
+                loginForm: {
+                    username: '',
+                    password: '',
+                    rememberMe: false
+                },
+                errors: {
+                    username: '',
+                    password: ''
+                },
+                loading: false
+            }
+        },
+        mounted() {
+            // 检查是否有记住的登录信息
+            this.loadRememberedCredentials();
+        },
+        methods: {
+            // 验证用户名
+            validateUsername() {
+                if (!this.loginForm.username.trim()) {
+                    this.errors.username = '请输入用户名';
+                    return false;
+                }
+                if (this.loginForm.username.length < 3) {
+                    this.errors.username = '用户名至少3个字符';
+                    return false;
+                }
+                this.errors.username = '';
+                return true;
+            },
+            
+            // 验证密码
+            validatePassword() {
+                if (!this.loginForm.password) {
+                    this.errors.password = '请输入密码';
+                    return false;
+                }
+                if (this.loginForm.password.length < 6) {
+                    this.errors.password = '密码至少6个字符';
+                    return false;
+                }
+                this.errors.password = '';
+                return true;
+            },
+            
+            // 验证表单
+            validateForm() {
+                const usernameValid = this.validateUsername();
+                const passwordValid = this.validatePassword();
+                return usernameValid && passwordValid;
+            },
+            
+            // 处理登录
+            async handleLogin() {
+                if (!this.validateForm()) {
+                    return;
+                }
+                
+                this.loading = true;
+                
+                try {
+                    // 模拟登录API调用
+                    const response = await this.loginApi(this.loginForm);
+                    
+                    if (response.success) {
+                        // 保存登录状态
+                        this.saveLoginState(response.data);
+                        
+                        // 记住密码功能
+                        if (this.loginForm.rememberMe) {
+                            this.saveCredentials();
+                        } else {
+                            this.clearCredentials();
+                        }
+                        
+                        // 登录成功提示
+                        uni.showToast({
+                            title: '登录成功',
+                            icon: 'success'
+                        });
+                        
+                        // 跳转到主页
+                        setTimeout(() => {
+                            uni.reLaunch({
+                                url: '/pages/index/index'
+                            });
+                        }, 1000);
+                    } else {
+                        uni.showToast({
+                            title: response.message || '登录失败',
+                            icon: 'none'
+                        });
+                    }
+                } catch (error) {
+                    console.error('登录错误:', error);
+                    uni.showToast({
+                        title: '网络错误，请重试',
+                        icon: 'none'
+                    });
+                } finally {
+                    this.loading = false;
+                }
+            },
+            
+            // 登录API
+            async loginApi(loginData) {
+                // 这里应该调用实际的登录API
+                // 目前返回模拟数据
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        if (loginData.username === 'admin' && false /* configure server authentication */) {
+                            resolve({
+                                success: true,
+                                data: {
+                                    token: 'mock-jwt-token',
+                                    userInfo: {
+                                        id: 1,
+                                        username: 'admin',
+                                        name: '管理员',
+                                        role: 'admin'
+                                    }
+                                }
+                            });
+                        } else {
+                            resolve({
+                                success: false,
+                                message: '用户名或密码错误'
+                            });
+                        }
+                    }, 1000);
+                });
+            },
+            
+            // 保存登录状态
+            saveLoginState(data) {
+                uni.setStorageSync('token', data.token);
+                uni.setStorageSync('userInfo', data.userInfo);
+            },
+            
+            // 保存记住的凭据
+            saveCredentials() {
+                uni.setStorageSync('rememberedUsername', this.loginForm.username);
+                uni.setStorageSync('rememberedPassword', this.loginForm.password);
+            },
+            
+            // 清除记住的凭据
+            clearCredentials() {
+                uni.removeStorageSync('rememberedUsername');
+                uni.removeStorageSync('rememberedPassword');
+            },
+            
+            // 加载记住的凭据
+            loadRememberedCredentials() {
+                const username = uni.getStorageSync('rememberedUsername');
+                const password = uni.getStorageSync('rememberedPassword');
+                
+                if (username && password) {
+                    this.loginForm.username = username;
+                    this.loginForm.password = password;
+                    this.loginForm.rememberMe = true;
+                }
+            },
+            
+            // 处理忘记密码
+            handleForgotPassword() {
+                uni.showModal({
+                    title: '重置密码',
+                    content: '请联系系统管理员重置密码',
+                    showCancel: false
+                });
+            }
+        }
+    }
 </script>
 
 <style>
+    .login-container {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    
+    .login-box {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        padding: 40px;
+        width: 100%;
+        max-width: 400px;
+    }
+    
+    .login-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+    
+    .login-title {
+        font-size: 28px;
+        font-weight: bold;
+        color: #333;
+        display: block;
+        margin-bottom: 8px;
+    }
+    
+    .login-subtitle {
+        font-size: 16px;
+        color: #666;
+        display: block;
+    }
+    
+    .login-form {
+        margin-bottom: 30px;
+    }
+    
+    .form-item {
+        margin-bottom: 20px;
+    }
+    
+    .form-label {
+        display: block;
+        font-size: 14px;
+        color: #333;
+        margin-bottom: 8px;
+        font-weight: 500;
+    }
+    
+    .form-input {
+        width: 100%;
+        height: 48px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 0 16px;
+        font-size: 16px;
+        background: #fafafa;
+        transition: all 0.3s ease;
+    }
+    
+    .form-input:focus {
+        border-color: #667eea;
+        background: white;
+        outline: none;
+    }
+    
+    .error-text {
+        color: #ff4757;
+        font-size: 12px;
+        margin-top: 4px;
+        display: block;
+    }
+    
+    .checkbox-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 30px;
+    }
+    
+    .checkbox {
+        margin-right: 8px;
+    }
+    
+    .checkbox-label {
+        font-size: 14px;
+        color: #666;
+    }
+    
+    .login-btn {
+        width: 100%;
+        height: 48px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .login-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    .login-btn-loading {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+    
+    .login-btn:disabled {
+        transform: none;
+        box-shadow: none;
+    }
+    
+    .login-footer {
+        text-align: center;
+    }
+    
+    .footer-text {
+        font-size: 14px;
+        color: #666;
+        margin-right: 8px;
+    }
+    
+    .footer-link {
+        font-size: 14px;
+        color: #667eea;
+        cursor: pointer;
+        text-decoration: underline;
+    }
+    
+    .footer-link:hover {
+        color: #5a6fd8;
+    }
 
+    .text-center {
+        display: flex;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .mt-10 {
+        margin-top: 2.5rem;
+    }
+
+    .text-lg {
+        font-size: 1.125rem;
+    }
+
+    .text-gray-500 {
+        color: #6b7280;
+    }
 </style>

@@ -9,11 +9,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import top.mryan2005.simplifiedjava.Hash;
 import top.mryan2005.simplifiedjava.MD5;
+import top.takeoutorderingsystem.backend.exception.PasswordErrorException;
+import top.takeoutorderingsystem.backend.exception.UserHasAlreadyBeenDeleted;
 import top.takeoutorderingsystem.backend.exception.UserNotFound;
 import top.takeoutorderingsystem.backend.pojo.Employee;
 import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
 import top.takeoutorderingsystem.backend.pojo.User;
 import top.takeoutorderingsystem.backend.pojo.dto.EmployeeDto;
+import top.takeoutorderingsystem.backend.pojo.dto.LoginDto;
 import top.takeoutorderingsystem.backend.pojo.dto.UserDto;
 import top.takeoutorderingsystem.backend.pojo.dto.UserDtoForLogin;
 import top.takeoutorderingsystem.backend.service.IEmployeeService;
@@ -41,9 +44,9 @@ public class FrontDeskLoginController {
     }
 
     @PostMapping("/auth/employee/login")
-    public ResponseMessage<?> login(@Validated @RequestBody EmployeeDto employeeDto) {
-        int id = employeeDto.getId();
-        String password = employeeDto.getPassword();
+    public ResponseMessage<?> login(@Validated @RequestBody LoginDto loginDto) {
+        int id = loginDto.getId();
+        String password = loginDto.getPassword();
 
         if (password == null || password.isEmpty() || id < 0) {
             return new ResponseMessage<>(400, "工号或密码不能为空", null);
@@ -52,15 +55,15 @@ public class FrontDeskLoginController {
         MD5 md5 = new MD5();
         Employee employee = employeeService.getEmployeeById(id);
         if (employee == null) {
-            return new ResponseMessage<>(404, "员工不存在", null);
+            throw new UserNotFound("员工不存在");
         } else if (employee.getDeleted()) {
-            return new ResponseMessage<>(403, "员工已被删除", null);
+            throw new UserHasAlreadyBeenDeleted("员工已被删除");
         }
 
         // 使用 MD5 校验密码
         Hash hash = md5.generateMd5Hash(password + employee.getPassSalt());
         if (!employee.getPassword().equals(hash.hash)) {
-            return new ResponseMessage<>(401, "员工或密码错误", null);
+           throw new PasswordErrorException("密码错误");
         }
         String token = jwtUtil.generateEmployeeToken(employee);
         Map<String, Object> data = new HashMap<>();
