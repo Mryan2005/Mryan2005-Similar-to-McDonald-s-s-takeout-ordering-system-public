@@ -15,10 +15,7 @@ import top.takeoutorderingsystem.backend.exception.UserNotFound;
 import top.takeoutorderingsystem.backend.pojo.Employee;
 import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
 import top.takeoutorderingsystem.backend.pojo.User;
-import top.takeoutorderingsystem.backend.pojo.dto.EmployeeDto;
-import top.takeoutorderingsystem.backend.pojo.dto.LoginDto;
-import top.takeoutorderingsystem.backend.pojo.dto.UserDto;
-import top.takeoutorderingsystem.backend.pojo.dto.UserDtoForLogin;
+import top.takeoutorderingsystem.backend.pojo.dto.*;
 import top.takeoutorderingsystem.backend.service.IEmployeeService;
 import top.takeoutorderingsystem.backend.service.IUserService;
 import top.takeoutorderingsystem.backend.util.JwtUtil;
@@ -66,8 +63,10 @@ public class FrontDeskLoginController {
            throw new PasswordErrorException("密码错误");
         }
         String token = jwtUtil.generateEmployeeToken(employee);
+        EmployeeLoginSuccessReturnDto employeeLoginSuccessReturnDto = new EmployeeLoginSuccessReturnDto();
+        BeanUtils.copyProperties(employee, employeeLoginSuccessReturnDto);
         Map<String, Object> data = new HashMap<>();
-        data.put("employee", employee);
+        data.put("employee", employeeLoginSuccessReturnDto);
         data.put("token", token);
         data.put("expiration", jwtUtil.getEXPIRATION());
         return new ResponseMessage<>(200, "登录成功", data);
