@@ -1,35 +1,40 @@
 <template>
-	<view>
-		<i class="fa-solid fa-pencil"></i>
-	</view>
+    <view>
+        <uni-icons type="left" size="64" color="#333"></uni-icons>
+    </view>
 </template>
 
 <script>
-	export default {
-		data() {
-			return {
-				title: 'Hello'
-			}
-		},
-		onLoad() {
+    import uniIcons from "@/node_modules/@dcloudio/uni-ui/lib/uni-icons/uni-icons.vue";
+    
+    export default {
+        components: {
+            uniIcons
+        },
+        data() {
+            return {
+                title: 'Hello'
+            }
+        },
+        onLoad() {
 
-		},
-		methods: {
+        },
+        methods: {
 
-		}
-	}
+        }
+    }
 </script>
 
 <style>
-	.logo {
-		height: 100px;
-		width: 100px;
-		margin: 100px auto 25px auto;
-	}
+    .logo {
+        height: 100px;
+        width: 100px;
+        margin: 100px auto 25px auto;
+    }
 
-	.title {
-		font-size: 18px;
-		color: #8f8f94;
-    text-align: center;
-	}
+    .title {
+        font-size: 18px;
+        color: #8f8f94;
+        text-align: center;
+    }
 </style>

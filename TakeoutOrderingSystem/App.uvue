@@ -37,9 +37,17 @@
 </script>
 
 <style>
+	/* #ifdef WEB */
 	@import "@/static/css/all.css";
 	@import "@/static/css/solid.css";
 	@import "@/static/css/brands.css";
+	/* #endif */
+	
+	/* #ifdef MP-WEIXIN */
+	@import /static/css/all.css;
+	@import /static/css/solid.css;
+	@import /static/css/brands.css;
+	/* #endif */
 	
 	/*每个页面公共css */
 	.uni-row {
