@@ -1,7 +1,6 @@
 <template>
 	<view>
-		<image class="logo" src="/static/logo.png"></image>
-		<text class="title">{{title}}</text>
+		<i class="fa-solid fa-pencil"></i>
 	</view>
 </template>
 

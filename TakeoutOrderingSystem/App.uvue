@@ -37,6 +37,10 @@
 </script>
 
 <style>
+	@import "@/static/css/all.css";
+	@import "@/static/css/solid.css";
+	@import "@/static/css/brands.css";
+	
 	/*每个页面公共css */
 	.uni-row {
 		flex-direction: row;
