@@ -7,6 +7,8 @@
 ├── Android App           # 安卓 App
 │—— BackEnd               # 后端
 │—— FrontEnd              # 前端
+|—— TakeoutOrderingSystem # uni前端（用户端）
+|—— TakeoutOrderingSystemAdmin # uni前端（商家端）
 │── Database              # 数据库表
 │── .github
 │──|── workflows          # CI/CD
