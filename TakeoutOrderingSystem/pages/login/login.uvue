@@ -121,6 +121,7 @@
 </template>
 
 <script>
+	import md5 from 'js-md5'
     export default {
         data() {
             return {
@@ -165,13 +166,15 @@
                 
                 this.isLoading = true
                 
+				const encryptedPassword = md5(this.password)
+
                 // 这里调用后端登录接口
                 uni.request({
-                    url: 'https://your-api.com/login',
+                    url: 'http://127.0.0.1:8081/auth/login',
                     method: 'POST',
                     data: {
                         phone: this.phoneNumber,
-                        password: this.password
+                        password: encryptedPassword
                     },
                     success: (res) => {
                         if (res.data.success) {
@@ -247,7 +250,7 @@
             // 发送微信登录信息到后端
             sendWechatLogin(code, userInfo) {
                 uni.request({
-                    url: 'https://your-api.com/wechat-login',
+                    url: 'https://127.0.0.1:8081/auth/login',
                     method: 'POST',
                     data: {
                         code: code,
