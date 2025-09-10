@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="BackEndApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" activateToolWindowBeforeRun="false" nameIsGenerated="true">
+    <option name="INCLUDE_PROVIDED_SCOPE" value="false" />
+    <module name="BackEnd" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="top.takeoutorderingsystem.backend.BackEndApplication" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

@@ -1,16 +1,22 @@
 <template>
-	<view>
-		<image class="logo" src="/static/logo.png"></image>
-		<text class="title">{{title}}</text>
-	</view>
+	<headerbar></headerbar>
 </template>
 
 <script>
+	import headerbar from '@/components/headerbar.uvue';
+	import menuManager from '@/components/menuManager.uvue';
+	import orderManager from '@/components/orderManager.uvue';
+
 	export default {
 		data() {
 			return {
 				title: 'Hello'
 			}
+		},
+		components: {
+			headerbar,
+			menuManager,
+			orderManager
 		},
 		onLoad() {
 

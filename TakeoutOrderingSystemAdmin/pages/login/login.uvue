@@ -1,6 +1,6 @@
 <template>
     <!-- #ifdef WEB -->
-    <scroll-view style="flex:1">
+    <view>
         <view class="login-container">
             <view class="login-box">
                 <view class="login-header">
@@ -57,7 +57,7 @@
                 </view>
             </view>
         </view>
-    </scroll-view>
+    </view>
     <!-- #endif -->
     
     <!-- #ifndef WEB -->
@@ -92,7 +92,7 @@
             this.loadRememberedCredentials();
         },
 		onInit() {
-            const response = await uni.request({
+            const response = uni.request({
                 url: `${this.baseURL}/employee/check`,
                 method: 'GET',
                 header: {
@@ -102,8 +102,11 @@
             });
         },
         methods: {
-            // 验证用户名
-            validateUsername() {
+			/**
+			 * 验证用户名
+			 * @return { boolean } 用户名是否为空
+			*/
+            validateUsername(): boolean {
                 if (!this.loginForm.id.trim()) {
                     this.errors.id = '请输入编号';
                     return false;
@@ -112,8 +115,11 @@
                 return true;
             },
             
-            // 验证密码
-            validatePassword() {
+			/**
+            * 验证密码
+			* @return { boolean } 密码是否为空
+			*/
+            validatePassword(): boolean {
                 if (!this.loginForm.password) {
                     this.errors.password = '请输入密码';
                     return false;
@@ -126,14 +132,19 @@
                 return true;
             },
             
-            // 验证表单
-            validateForm() {
+            /** 
+			 * 验证表单
+			 *  @return { boolean } 用户名和密码是否符合要求
+			 */
+            validateForm(): boolean {
                 const usernameValid = this.validateUsername();
                 const passwordValid = this.validatePassword();
                 return usernameValid && passwordValid;
             },
             
-            // 处理登录
+            /** 
+			 * 处理登录
+			 */
             async handleLogin() {
                 if (!this.validateForm()) {
                     return;
@@ -188,7 +199,7 @@
             // 登录API
             async loginApi(loginData) {
                 try {
-                    const response = await uni.request({
+                    const response = uni.request({
                         url: `${this.baseURL}/employee/login`,
                         method: 'POST',
                         header: {
@@ -297,12 +308,11 @@
 
 <style>
     .login-container {
-        min-height: 100vh;
+        height: 100vh;
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 20px;
     }
     
     .login-box {

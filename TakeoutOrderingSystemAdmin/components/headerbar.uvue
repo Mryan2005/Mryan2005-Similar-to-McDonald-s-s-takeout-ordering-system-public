@@ -1,0 +1,201 @@
+<template>
+    <view class="header-container">
+        <view class="left-section">
+            <view class="logo-area">
+                <text class="title">外卖后台管理</text>
+            </view>
+            <view class="nav-area">
+                <view
+                    v-for="(item, index) in navList"
+                    :key="index"
+                    class="nav-item"
+                    :class="{ 'active': activeIndex === index }"
+                    @click="navClick(index, item.path)"
+                >
+                    <text class="nav-text">{{ item.name }}</text>
+                </view>
+            </view>
+        </view>
+
+        <view class="user-area" @click="toggleDropdown">
+            <text class="user-name">{{ username }}</text>
+            <view class="user-dropdown" v-if="showDropdown">
+				<view class="dropdown-item" @click.stop="logout">
+				    <text>个人中心</text>
+				</view>
+                <view class="dropdown-item" @click.stop="logout">
+                    <text>退出登录</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script>
+    export default {
+        name:"headerbar",
+        data() {
+            return {
+                username: 'Admin', // 示例用户名
+                activeIndex: 0, // 当前激活的导航索引
+                showDropdown: false, // 控制下拉菜单显示
+                // 导航列表
+                navList: [
+                    { name: '订单管理', path: '/pages/order/index' },
+                    { name: '菜品管理', path: '/pages/dish/index' },
+                    { name: '分类管理', path: '/pages/category/index' },
+                    { name: '员工管理', path: '/pages/employee/index' }
+                ]
+            };
+        },
+        methods: {
+            // 导航点击事件
+            navClick(index, path) {
+                if (this.activeIndex === index) return;
+                this.activeIndex = index;
+                
+                uni.navigateTo({
+                    url: path,
+                    fail: (err) => {
+                        console.error(`跳转失败: ${path}`, err)
+                    }
+                });
+            },
+            // 切换下拉菜单显示状态
+            toggleDropdown() {
+                this.showDropdown = !this.showDropdown;
+            },
+            // 退出登录
+            logout() {
+                console.log('执行退出登录操作');
+                this.showDropdown = false; // 关闭下拉菜单
+                // 在这里添加清除 token、跳转到登录页等逻辑
+                // uni.reLaunch({
+                //     url: '/pages/login/index'
+                // });
+            }
+        }
+    }
+</script>
+
+<style lang="scss">
+.header-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between; // 两端对齐
+    flex-direction: row;
+    height: 60px;
+    background-color: #ffffff;
+    padding: 0 30px;
+    border-bottom: 1px solid #e7e7e7;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+	overflow: visible;
+}
+
+.left-section {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+}
+
+.logo-area {
+    margin-right: 60px;
+    .title {
+        font-size: 22px;
+        font-weight: bold;
+        color: #333;
+    }
+}
+
+.nav-area {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    height: 100%;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 20px;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.3s;
+
+    .nav-text {
+        font-size: 16px;
+        color: #555;
+    }
+
+    &:hover .nav-text {
+        color: #2979ff;
+    }
+}
+
+.nav-item.active {
+    .nav-text {
+        color: #2979ff;
+        font-weight: 500;
+    }
+    &::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 20px;
+        right: 20px;
+        height: 2px;
+        background-color: #2979ff;
+    }
+}
+
+// 用户区域样式
+.user-area {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+	overflow: visible;
+
+    .user-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        margin-right: 10px;
+    }
+}
+
+.user-name {
+    font-size: 15px;
+    color: #333;
+}
+
+// 下拉菜单样式
+.user-dropdown {
+    position: absolute;
+    top: 90%;
+    right: -10px;
+    background-color: #fff;
+    border: 1px solid #ebeef5;
+    border-radius: 4px;
+    box-shadow: 0 2px 12px 0 rgba(0,0,0,.1);
+    min-width: 120px;
+    z-index: 10000;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(24px);
+    transition: all 0.3s ease;
+}
+
+.dropdown-item {
+        padding: 10px 20px;
+        font-size: 14px;
+        color: #606266;
+        &:hover {
+            background-color: #ecf5ff;
+            color: #2979ff;
+        }
+    }
+</style>

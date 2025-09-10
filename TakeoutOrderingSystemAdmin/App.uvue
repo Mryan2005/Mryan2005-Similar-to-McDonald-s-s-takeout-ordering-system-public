@@ -45,4 +45,12 @@
 	.uni-column {
 		flex-direction: column;
 	}
+	
+	.uni-page-head, .uni-placeholder {
+		display: none;
+	}
+	
+	uni-page-wrapper {
+		height: 100vh;
+	}
 </style>
