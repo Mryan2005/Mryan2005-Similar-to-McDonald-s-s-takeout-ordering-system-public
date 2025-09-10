@@ -1,26 +1,602 @@
 <template>
-	<!-- #ifdef APP -->
-	<scroll-view style="flex:1">
-	<!-- #endif -->
-		
-	<!-- #ifdef APP -->
-	</scroll-view>
-	<!-- #endif -->
+    <view class="container">
+        <view class="register-form">
+            <text class="title">用户注册</text>
+            
+            <!-- 注册表单 -->
+            <view class="form-section">
+                <view class="input-group">
+                    <input 
+                        type="number" 
+                        placeholder="请输入手机号" 
+                        v-model="phoneNumber"
+                        maxlength="11"
+                        class="input-field"
+                    />
+                </view>
+                
+                <view class="verification-group">
+                    <input 
+                        type="number" 
+                        placeholder="请输入验证码" 
+                        v-model="verificationCode"
+                        maxlength="6"
+                        class="input-field verification-input"
+                    />
+                    <button 
+                        @click="sendVerificationCode"
+                        :disabled="!canSendCode"
+                        class="code-btn"
+                    >
+                        {{ codeButtonText }}
+                    </button>
+                </view>
+                
+                <view class="input-group">
+                    <input 
+                        placeholder="请输入密码" 
+                        v-model="password"
+                        password="true"
+                        class="input-field"
+                    />
+                </view>
+                
+                <view class="input-group">
+                    <input 
+                        placeholder="请确认密码" 
+                        v-model="confirmPassword"
+                        password="true"
+                        class="input-field"
+                    />
+                </view>
+                
+                <view class="input-group">
+                    <input 
+                        placeholder="请输入昵称" 
+                        v-model="nickname"
+                        class="input-field"
+                    />
+                </view>
+                
+                <!-- 协议同意 -->
+                <view class="agreement-section">
+                    <checkbox-group @change="onAgreementChange">
+                        <checkbox value="agree" :checked="isAgreed" color="#007aff" />
+                        <text class="agreement-text">
+                            我已阅读并同意
+                            <text class="agreement-link" @click="showUserAgreement">《用户协议》</text>
+                            和
+                            <text class="agreement-link" @click="showPrivacyPolicy">《隐私政策》</text>
+                        </text>
+                    </checkbox-group>
+                </view>
+                
+                <button 
+                    type="primary" 
+                    @click="handleRegister"
+                    :disabled="!canRegister"
+                    class="register-btn"
+                >
+                    立即注册
+                </button>
+                
+                <!-- 登录链接 -->
+                <view class="login-link-section">
+                    <text class="login-link" @click="goToLogin">已有账号？立即登录</text>
+                </view>
+            </view>
+        </view>
+        
+        <!-- 协议弹窗 -->
+        <view v-if="showAgreementModal" class="modal-overlay" @click="closeAgreementModal">
+            <view class="modal" @click.stop>
+                <view class="modal-header">
+                    <text class="modal-title">{{ agreementTitle }}</text>
+                    <text @click="closeAgreementModal" class="close-btn">×</text>
+                </view>
+                <view class="modal-body">
+                    <scroll-view scroll-y="true" class="agreement-content">
+                        <text class="agreement-text-content">{{ agreementContent }}</text>
+                    </scroll-view>
+                </view>
+                <view class="modal-footer">
+                    <button type="primary" @click="closeAgreementModal" class="confirm-btn">
+                        我知道了
+                    </button>
+                </view>
+            </view>
+        </view>
+    </view>
 </template>
 
 <script>
-	export default {
-		data() {
-			return {
-				
-			}
-		},
-		methods: {
-			
-		}
-	}
+    import md5 from 'js-md5'
+    
+    export default {
+        data() {
+            return {
+                phoneNumber: '',
+                verificationCode: '',
+                password: '',
+                confirmPassword: '',
+                nickname: '',
+                isAgreed: false,
+                isLoading: false,
+                countdown: 0,
+                timer: null,
+                showAgreementModal: false,
+                agreementTitle: '',
+                agreementContent: ''
+            }
+        },
+        computed: {
+            canSendCode() {
+                return /^1[3-9]\d{9}$/.test(this.phoneNumber) && this.countdown === 0
+            },
+            codeButtonText() {
+                return this.countdown > 0 ? `${this.countdown}s后重发` : '发送验证码'
+            },
+            canRegister() {
+                return this.phoneNumber.length === 11 && 
+                       this.verificationCode.length === 6 &&
+                       this.password.length >= 6 && 
+                       this.confirmPassword === this.password &&
+                       this.nickname.trim().length > 0 &&
+                       this.isAgreed &&
+                       !this.isLoading
+            }
+        },
+        methods: {
+            // 发送验证码
+            sendVerificationCode() {
+                if (!this.validatePhone()) {
+                    return
+                }
+                
+                uni.request({
+                    url: 'http://127.0.0.1:8081/auth/send-code',
+                    method: 'POST',
+                    data: {
+                        phone: this.phoneNumber,
+                        type: 'register'
+                    },
+                    success: (res) => {
+                        if (res.data.success) {
+                            uni.showToast({
+                                title: '验证码已发送',
+                                icon: 'success'
+                            })
+                            this.startCountdown()
+                        } else {
+                            uni.showToast({
+                                title: res.data.message || '发送失败',
+                                icon: 'none'
+                            })
+                        }
+                    },
+                    fail: () => {
+                        uni.showToast({
+                            title: '网络错误，请重试',
+                            icon: 'none'
+                        })
+                    }
+                })
+            },
+            
+            // 开始倒计时
+            startCountdown() {
+                this.countdown = 60
+                this.timer = setInterval(() => {
+                    this.countdown--
+                    if (this.countdown <= 0) {
+                        this.clearCountdown()
+                    }
+                }, 1000)
+            },
+            
+            // 清除倒计时
+            clearCountdown() {
+                if (this.timer) {
+                    clearInterval(this.timer)
+                    this.timer = null
+                }
+                this.countdown = 0
+            },
+            
+            // 协议选择变化
+            onAgreementChange(e) {
+                this.isAgreed = e.detail.value.includes('agree')
+            },
+            
+            // 注册
+            handleRegister() {
+                if (!this.validateForm()) {
+                    return
+                }
+                
+                this.isLoading = true
+                
+                // MD5加密密码
+                const encryptedPassword = md5(this.password)
+                
+                uni.request({
+                    url: 'http://127.0.0.1:8081/auth/register',
+                    method: 'POST',
+                    data: {
+                        phone: this.phoneNumber,
+                        code: this.verificationCode,
+                        password: encryptedPassword,
+                        nickname: this.nickname.trim()
+                    },
+                    success: (res) => {
+                        if (res.data.success) {
+                            uni.showToast({
+                                title: '注册成功',
+                                icon: 'success'
+                            })
+                            
+                            // 注册成功后跳转到登录页
+                            setTimeout(() => {
+                                uni.navigateBack()
+                            }, 1500)
+                        } else {
+                            uni.showToast({
+                                title: res.data.message || '注册失败',
+                                icon: 'none'
+                            })
+                        }
+                    },
+                    fail: () => {
+                        uni.showToast({
+                            title: '网络错误，请重试',
+                            icon: 'none'
+                        })
+                    },
+                    complete: () => {
+                        this.isLoading = false
+                    }
+                })
+            },
+            
+            // 验证手机号
+            validatePhone() {
+                if (!this.phoneNumber) {
+                    uni.showToast({
+                        title: '请输入手机号',
+                        icon: 'none'
+                    })
+                    return false
+                }
+                
+                if (!/^1[3-9]\d{9}$/.test(this.phoneNumber)) {
+                    uni.showToast({
+                        title: '请输入正确的手机号',
+                        icon: 'none'
+                    })
+                    return false
+                }
+                
+                return true
+            },
+            
+            // 验证表单
+            validateForm() {
+                if (!this.validatePhone()) {
+                    return false
+                }
+                
+                if (!this.verificationCode || this.verificationCode.length !== 6) {
+                    uni.showToast({
+                        title: '请输入6位验证码',
+                        icon: 'none'
+                    })
+                    return false
+                }
+                
+                if (!this.password || this.password.length < 6) {
+                    uni.showToast({
+                        title: '密码至少6位',
+                        icon: 'none'
+                    })
+                    return false
+                }
+                
+                if (this.password !== this.confirmPassword) {
+                    uni.showToast({
+                        title: '两次密码输入不一致',
+                        icon: 'none'
+                    })
+                    return false
+                }
+                
+                if (!this.nickname.trim()) {
+                    uni.showToast({
+                        title: '请输入昵称',
+                        icon: 'none'
+                    })
+                    return false
+                }
+                
+                if (!this.isAgreed) {
+                    uni.showToast({
+                        title: '请先同意用户协议和隐私政策',
+                        icon: 'none'
+                    })
+                    return false
+                }
+                
+                return true
+            },
+            
+            // 显示用户协议
+            showUserAgreement() {
+                this.agreementTitle = '用户协议'
+                this.agreementContent = `
+欢迎使用外卖订餐系统！
+
+在使用我们的服务前，请仔细阅读以下用户协议：
+
+1. 服务条款
+   1.1 本协议是您与外卖订餐系统之间关于使用服务的协议。
+   1.2 您必须完全同意所有服务条款并完成注册程序。
+
+2. 用户权利和义务
+   2.1 您有权使用本平台提供的各项服务。
+   2.2 您应当保证注册信息的真实性、准确性。
+   2.3 您应当妥善保管账户信息，不得转让或授权他人使用。
+
+3. 隐私保护
+   3.1 我们将严格保护您的个人信息。
+   3.2 未经您同意，我们不会向第三方披露您的个人信息。
+
+4. 服务变更和终止
+   4.1 我们保留随时修改或中断服务的权利。
+   4.2 如违反本协议，我们有权终止为您提供服务。
+
+本协议的解释权归外卖订餐系统所有。
+                `
+                this.showAgreementModal = true
+            },
+            
+            // 显示隐私政策
+            showPrivacyPolicy() {
+                this.agreementTitle = '隐私政策'
+                this.agreementContent = `
+外卖订餐系统隐私政策
+
+我们非常重视您的隐私保护，本政策详细说明了我们如何收集、使用和保护您的信息：
+
+1. 信息收集
+   1.1 注册信息：手机号、昵称等基本信息
+   1.2 使用信息：订单记录、浏览历史等
+   1.3 设备信息：设备型号、操作系统等
+
+2. 信息使用
+   2.1 提供和改进服务
+   2.2 处理订单和交易
+   2.3 客户服务和技术支持
+
+3. 信息保护
+   3.1 采用加密技术保护数据安全
+   3.2 严格限制员工访问权限
+   3.3 定期安全审计和评估
+
+4. 信息分享
+   4.1 不会出售您的个人信息
+   4.2 仅在法律要求或您同意的情况下分享
+   4.3 与合作商家分享必要的订单信息
+
+5. 您的权利
+   5.1 查询、更正个人信息
+   5.2 删除个人信息
+   5.3 撤回授权同意
+
+如有疑问，请联系我们的客服。
+                `
+                this.showAgreementModal = true
+            },
+            
+            // 关闭协议弹窗
+            closeAgreementModal() {
+                this.showAgreementModal = false
+            },
+            
+            // 跳转到登录页
+            goToLogin() {
+                uni.navigateBack()
+            }
+        },
+        
+        beforeDestroy() {
+            this.clearCountdown()
+        }
+    }
 </script>
 
 <style>
-
+    .container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 40px 30px;
+        background-color: #f5f5f5;
+    }
+    
+    .register-form {
+        width: 100%;
+        max-width: 400px;
+        background-color: white;
+        border-radius: 10px;
+        padding: 40px 30px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+    
+    .title {
+        font-size: 24px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 40px;
+        color: #333;
+    }
+    
+    .form-section {
+        margin-bottom: 30px;
+    }
+    
+    .input-group {
+        margin-bottom: 20px;
+    }
+    
+    .input-field {
+        width: 100%;
+        height: 50px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        padding: 0 15px;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+    
+    .input-field:focus {
+        border-color: #007aff;
+    }
+    
+    .verification-group {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    
+    .verification-input {
+        flex: 1;
+    }
+    
+    .code-btn {
+        width: 100px;
+        height: 50px;
+        background-color: #007aff;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        font-size: 12px;
+    }
+    
+    .code-btn[disabled] {
+        background-color: #ccc;
+    }
+    
+    .agreement-section {
+        margin: 20px 0;
+        display: flex;
+        align-items: flex-start;
+    }
+    
+    .agreement-text {
+        margin-left: 10px;
+        font-size: 14px;
+        color: #666;
+        line-height: 1.4;
+    }
+    
+    .agreement-link {
+        color: #007aff;
+        text-decoration: underline;
+    }
+    
+    .register-btn {
+        width: 100%;
+        height: 50px;
+        font-size: 16px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+    }
+    
+    .register-btn[disabled] {
+        background-color: #ccc;
+        color: #999;
+    }
+    
+    .login-link-section {
+        text-align: center;
+    }
+    
+    .login-link {
+        color: #007aff;
+        font-size: 14px;
+        text-decoration: underline;
+    }
+    
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+    
+    .modal {
+        width: 90%;
+        max-width: 400px;
+        max-height: 70vh;
+        background-color: white;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 20px 0 20px;
+    }
+    
+    .modal-title {
+        font-size: 18px;
+        font-weight: bold;
+        color: #333;
+    }
+    
+    .close-btn {
+        font-size: 24px;
+        color: #999;
+        width: 30px;
+        height: 30px;
+        text-align: center;
+        line-height: 30px;
+    }
+    
+    .modal-body {
+        padding: 20px;
+        max-height: 50vh;
+        overflow: hidden;
+    }
+    
+    .agreement-content {
+        height: 300px;
+    }
+    
+    .agreement-text-content {
+        font-size: 14px;
+        line-height: 1.6;
+        color: #333;
+        white-space: pre-line;
+    }
+    
+    .modal-footer {
+        padding: 0 20px 20px 20px;
+    }
+    
+    .confirm-btn {
+        width: 100%;
+        height: 50px;
+        font-size: 16px;
+        border-radius: 5px;
+    }
 </style>

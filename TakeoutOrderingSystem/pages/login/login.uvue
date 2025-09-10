@@ -35,6 +35,9 @@
                 <view class="reset-password">
                     <text @click="resetPassword" class="reset-link">忘记密码？点击重置</text>
                 </view>
+				<view class="reset-password">
+                    <text @click="goToRegister" class="reset-link">去注册</text>
+                </view>
             </view>
             
             <view class="divider">
@@ -334,6 +337,15 @@
                 this.showResetModal = true
                 this.resetResetForm()
             },
+
+			goToRegister() {
+				uni.navigateTo({
+					url: '/pages/register/register',
+					success: res => {},
+					fail: () => {},
+					complete: () => {}
+				});
+			},
             
             // 关闭重置密码弹窗
             closeResetModal() {
