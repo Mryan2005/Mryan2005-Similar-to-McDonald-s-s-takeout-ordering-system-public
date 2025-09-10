@@ -3,8 +3,8 @@ name: Android CI
 on:
   push:
     tags:
-      - V*
-      - v*
+      - V*-Andorid
+      - v*-Andorid
 
 jobs:
   build_APK:
