@@ -1,7 +1,11 @@
 <template>
-	<headerbar @item-index="changePart"></headerbar>
+  <div class="layout">
+    <headerbar class="header" @item-index="changePart"></headerbar>
+    <div class="main">
+      <menuManager class="content"></menuManager>
+    </div>
+  </div>
 </template>
-
 <script>
 	import headerbar from '@/components/headerbar.uvue';
 	import menuManager from '@/components/menuManager.uvue';
@@ -49,15 +53,27 @@
 </script>
 
 <style>
-	.logo {
-		height: 100px;
-		width: 100px;
-		margin: 100px auto 25px auto;
+	.layout {
+	  display: flex;
+	  flex-direction: column;
+	  height: 100vh; /* 撑满浏览器窗口 */
 	}
-
-	.title {
-		font-size: 18px;
-		color: #8f8f94;
-    text-align: center;
+	
+	.header {
+	  height: 60px; /* header 高度 */
+	  flex-shrink: 0;
+	}
+	
+	.main {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		flex: 1; /* 剩余空间全部交给 main */
+	}
+	
+	.content {
+	  width: 100%;
+	  height: 100%; /* 占满 main 区域 */
 	}
 </style>
