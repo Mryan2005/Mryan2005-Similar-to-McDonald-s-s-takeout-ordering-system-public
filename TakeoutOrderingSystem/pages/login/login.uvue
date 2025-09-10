@@ -52,7 +52,7 @@
                     @click="wechatLogin"
                     class="wechat-btn"
                 >
-                    微信授权登录
+                    <text>微信授权登录</text>
                 </button>
                 <!-- #endif -->
             </view>
@@ -607,9 +607,17 @@
     
     .wechat-section {
         text-align: center;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
     }
     
     .wechat-btn {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
         width: 100%;
         height: 50px;
         background-color: #07C160;

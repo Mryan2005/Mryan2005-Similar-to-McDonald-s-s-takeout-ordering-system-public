@@ -15,23 +15,6 @@
                     />
                 </view>
                 
-                <view class="verification-group">
-                    <input 
-                        type="number" 
-                        placeholder="请输入验证码" 
-                        v-model="verificationCode"
-                        maxlength="6"
-                        class="input-field verification-input"
-                    />
-                    <button 
-                        @click="sendVerificationCode"
-                        :disabled="!canSendCode"
-                        class="code-btn"
-                    >
-                        {{ codeButtonText }}
-                    </button>
-                </view>
-                
                 <view class="input-group">
                     <input 
                         placeholder="请输入密码" 
@@ -77,7 +60,7 @@
                     :disabled="!canRegister"
                     class="register-btn"
                 >
-                    立即注册
+                    <text>立即注册</text>
                 </button>
                 
                 <!-- 登录链接 -->
@@ -506,6 +489,10 @@
     }
     
     .register-btn {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
         width: 100%;
         height: 50px;
         font-size: 16px;
