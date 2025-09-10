@@ -23,20 +23,18 @@
         },
         data() {
             return {
-                title: 'Hello'
+                title: 'Hello',
+				currentPageIndex: 0 // 默认显示第一个页面 (home)
             }
         },
         onLoad() {
-			uni.navigateTo({
-				url: '/pages/login/login',
-				success: res => {},
-				fail: () => {},
-				complete: () => {}
-			});
         },
         methods: {
-
-        }
+			handleDockClick(index) {
+				console.log(`Dockbar item with index ${index} was clicked.`);
+				this.currentPageIndex = index;
+			}
+		}
     }
 </script>
 
