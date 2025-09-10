@@ -25,9 +25,16 @@
 					complete: () => {}
 				});
 			}
-		
 		},
 		methods: {
+			gotoQACenter() {
+				uni.navigateTo({
+					url: '/pages/QACenter/QACenter',
+					success: res => {},
+					fail: () => {},
+					complete: () => {}
+				});
+			},
 			validateToken(token) {
 			    uni.request({
 			        url: 'http://127.0.0.1:8081/auth/validate-token',
