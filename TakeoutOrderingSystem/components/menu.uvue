@@ -1,0 +1,20 @@
+<template>
+	<view>
+		<text>This is Menu</text>
+	</view>
+</template>
+
+<script>
+	export default {
+		name:"menu",
+		data() {
+			return {
+				
+			};
+		}
+	}
+</script>
+
+<style>
+
+</style>

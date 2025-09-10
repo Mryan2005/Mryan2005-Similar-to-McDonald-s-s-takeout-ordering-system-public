@@ -3,10 +3,7 @@ package top.takeoutorderingsystem.backend.Controller;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import top.mryan2005.simplifiedjava.Hash;
 import top.mryan2005.simplifiedjava.MD5;
 import top.takeoutorderingsystem.backend.exception.UserNotFound;
@@ -14,6 +11,7 @@ import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
 import top.takeoutorderingsystem.backend.pojo.User;
 import top.takeoutorderingsystem.backend.pojo.dto.UserDto;
 import top.takeoutorderingsystem.backend.pojo.dto.UserDtoForLogin;
+import top.takeoutorderingsystem.backend.pojo.dto.UserForReturn;
 import top.takeoutorderingsystem.backend.service.IUserService;
 import top.takeoutorderingsystem.backend.util.JwtUtil;
 
@@ -46,9 +44,20 @@ public class FrontDeskLoginController {
 
     @PostMapping("/auth/login")
     public ResponseMessage<?> login(@Validated @RequestBody UserDtoForLogin userDto) {
-        User user = userService.find(userDto.getUsername());
-        if (user == null) {
-            return new ResponseMessage<>(401, "用户名或密码错误", null);
+        User user = null;
+        if (userDto.getUsername() == null && userDto.getPhone() == null) {
+            return new ResponseMessage<>(400, "用户名或手机号不能为空", null);
+        } else if (userDto.getUsername() != null) {
+            user = userService.find(userDto.getUsername());
+            if (user == null) {
+                return new ResponseMessage<>(401, "用户名或密码错误", null);
+            }
+        } else if (userDto.getPhone() != null) {
+            // 通过手机号查找用户
+            user = userService.findByPhone(userDto.getPhone());
+            if (user == null) {
+                return new ResponseMessage<>(401, "手机号或密码错误", null);
+            }
         }
         // 生成 JWT
         MD5 md5 = new MD5();
@@ -57,10 +66,42 @@ public class FrontDeskLoginController {
         }
         String jwtToken = jwtUtil.generateToken(user.getUsername());
         Map<String, Object> data = new HashMap<>();
-        data.put("UserClass", user);
+        UserForReturn userForReturn = new UserForReturn();
+        BeanUtils.copyProperties(user, userForReturn);
+        data.put("UserClass", userForReturn);
         data.put("token", jwtToken);
         data.put("expiration", jwtUtil.getEXPIRATION());
         return new ResponseMessage<>(200, "登录成功", data);
+    }
+
+    /**
+     * 验证Token的有效性
+     * token在header的Authorization中
+     * @return
+     */
+    @PostMapping("/auth/validate-token")
+    public ResponseMessage<?> validateToken(@RequestHeader("Authorization") String authorizationHeader) {
+        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+            return new ResponseMessage<>(401, "Authorization头无效或缺失", null);
+        }
+        String token = authorizationHeader.substring(7); // 去掉 "Bearer " 前缀
+        if (token.isEmpty()) {
+            return new ResponseMessage<>(401, "Token不能为空", null);
+        }
+        String username = jwtUtil.getUsername(token);
+        if (username == null) {
+            return new ResponseMessage<>(401, "无效的Token", null);
+        } else if (!JwtUtil.validateToken(token)) {
+            return new ResponseMessage<>(401, "Token验证失败", null);
+        } else if (userService.find(username) == null) {
+            throw new UserNotFound("用户不存在");
+        }
+        User user = userService.find(username);
+        UserForReturn userForReturn = new UserForReturn();
+        BeanUtils.copyProperties(user, userForReturn);
+        Map<String, Object> data = new HashMap<>();
+        data.put("UserClass", userForReturn);
+        return new ResponseMessage<>(200, "Token有效", data);
     }
 
     @GetMapping("/auth/refreshToken")

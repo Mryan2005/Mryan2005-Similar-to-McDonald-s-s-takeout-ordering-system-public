@@ -9,5 +9,5 @@ import top.takeoutorderingsystem.backend.pojo.User;
 public interface UserRepo extends JpaRepository<User, Long> {
     User findByUsername(String username);
     User findById(Integer id);
-
+    User findByPhone(String phone);
 }
