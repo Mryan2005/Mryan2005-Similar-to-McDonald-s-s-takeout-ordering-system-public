@@ -1,0 +1,68 @@
+<template>
+	<view>
+		<text>This is PersonalCenter</text>
+	</view>
+</template>
+
+<script>
+	export default {
+		name:"personalCenter",
+		data() {
+			return {
+				
+			};
+		},
+		mounted() {
+			let token = uni.getStorageSync('token')
+			console.debug(token);
+			if (token) {
+				this.validateToken(token);
+			} else {
+				uni.navigateTo({
+					url: '/pages/login/login',
+					success: res => {},
+					fail: () => {},
+					complete: () => {}
+				});
+			}
+		
+		},
+		methods: {
+			validateToken(token) {
+			    uni.request({
+			        url: 'http://127.0.0.1:8081/auth/validate-token',
+			        method: 'POST',
+			        header: {
+			            'Authorization': `Bearer ${token}`
+			        },
+			        success: (res) => {
+			            if (res.statusCode === 200) {
+			                console.log('Token有效')
+							uni.setStorageSync("userInfo", res.data.data.UserClass)
+			                // 可以选择直接跳转到首页
+			                // uni.switchTab({
+			                //     url: '/pages/index/index'
+			                // })
+			            } else {
+			                console.log('Token无效，清除存储')
+			                this.clearLoginInfo()
+							uni.navigateTo({
+								url: '/pages/login/login',
+								success: res => {},
+								fail: () => {},
+								complete: () => {}
+							});
+			            }
+			        },
+			        fail: (e) => {
+			            console.error('验证token失败:', e)
+			        }
+			    })
+			},
+		}
+	}
+</script>
+
+<style>
+
+</style>

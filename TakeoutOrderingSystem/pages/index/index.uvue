@@ -1,32 +1,43 @@
 <template>
-    <view>
-        <uni-icons type="left" size="64" color="#333"></uni-icons>
-    </view>
+    <home v-if="currentPageIndex === 0"></home>
+	<order v-if="currentPageIndex === 1"></order>
+	<menu v-if="currentPageIndex === 2"></menu>
+	<!-- 假设第四个图标是设置页 -->
+	<personalCenter v-if="currentPageIndex === 3"></personalCenter>
+	<dockbar @item-click="handleDockClick"></dockbar>
 </template>
 
 <script>
     import uniIcons from "@/node_modules/@dcloudio/uni-ui/lib/uni-icons/uni-icons.vue";
-    
+    import dockbar from '@/components/dockbar.uvue';
+	import home from "@/components/home.uvue";
+	import order from "@/components/order.uvue";
+	import menu from "@/components/menu.uvue";
+	import personalCenter from "@/components/personalCenter.uvue";
+	
     export default {
         components: {
-            uniIcons
+            uniIcons,
+			dockbar,
+			menu,
+			home,
+			order,
+			personalCenter
         },
         data() {
             return {
-                title: 'Hello'
+                title: 'Hello',
+				currentPageIndex: 0 // 默认显示第一个页面 (home)
             }
         },
         onLoad() {
-			uni.navigateTo({
-				url: '/pages/login/login',
-				success: res => {},
-				fail: () => {},
-				complete: () => {}
-			});
         },
         methods: {
-
-        }
+			handleDockClick(index) {
+				console.log(`Dockbar item with index ${index} was clicked.`);
+				this.currentPageIndex = index;
+			}
+		}
     }
 </script>
 

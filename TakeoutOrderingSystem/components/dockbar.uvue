@@ -1,0 +1,155 @@
+<template>
+	<!-- #ifndef MP-WEIXIN -->
+    <view class="dock-container" 
+        @mousemove="handleMouseMove" 
+        @mouseleave="handleMouseLeave"
+    >
+	<!-- #endif -->
+	<!-- #ifdef MP-WEIXIN -->
+	<view class="dock-container">
+	<!-- #endif -->
+        <view
+            class="dock-item"
+            v-for="(item, index) in items"
+            :key="index"
+            :ref="el => setItemRef(el, index)"
+            :style="{ transform: `scale(${item.scale})`, width: `${iconSize}px`, height: `${iconSize}px` }"
+            @click="onItemClick(index)"
+        >
+            <image :src="item.icon" class="dock-icon" mode="aspectFit"></image>
+        </view>
+    </view>
+</template>
+
+<script>
+    export default {
+        name: "dockbar",
+        props: {
+            // 图标尺寸
+            iconSize: {
+                type: Number,
+                default: 48
+            },
+            // 最大放大倍数
+            maxScale: {
+                type: Number,
+                default: 1.15
+            },
+            // 放大影响范围 (px)
+            magnificationRange: {
+                type: Number,
+                default: 48
+            }
+        },
+        data() {
+            return {
+                items: [
+                    // 示例图标，请替换为你自己的图标路径
+                    { icon: '/static/imgs/home.png', scale: 1 },
+					{ icon: '/static/imgs/menu.png', scale: 1 },
+                    { icon: '/static/imgs/order.png', scale: 1 },
+                    { icon: '/static/imgs/user.png', scale: 1 },
+                ],
+                itemElements: [] as any[] // 用于存储 DOM 元素
+            };
+        },
+        mounted() {
+            // #ifdef H5
+            // 不再需要在 mounted 时获取元素，因为我们将在事件处理函数中动态获取
+            // #endif
+
+			 // #ifdef MP-WEIXIN
+            // 在小程序端获取各图标的位置信息
+            this.$nextTick(() => {
+                const query = uni.createSelectorQuery().in(this);
+                this.items.forEach((_, index) => {
+                    query.select('.dock-item:nth-child(' + (index + 1) + ')').boundingClientRect();
+                });
+                query.exec(res => {
+                    if (res) {
+                        this.itemRects = res;
+                    }
+                });
+            });
+            // #endif
+        },
+        methods: {
+            onItemClick(index) {
+                this.$emit('item-click', index);
+            },
+            setItemRef(el, index) {
+                if (el) {
+                    this.itemElements[index] = el;
+                }
+            },
+            handleMouseMove(e) {
+                // #ifdef H5
+                const mouseX = e.clientX;
+                this.itemElements.forEach((el, index) => {
+                    if (el) {
+                        const rect = el.getBoundingClientRect();
+                        const iconCenterX = rect.left + rect.width / 2;
+                        const distance = Math.abs(mouseX - iconCenterX);
+
+                        let scale = 1;
+                        if (distance < this.magnificationRange) {
+                            // 使用一个简单的线性衰减函数来计算缩放比例
+                            scale = this.maxScale - (this.maxScale - 1) * (distance / this.magnificationRange);
+                        }
+                        
+                        this.items[index].scale = scale;
+                    }
+                });
+                // #endif
+            },
+            handleMouseLeave() {
+                // #ifdef H5
+                // 鼠标离开时恢复所有图标的原始大小
+                this.items.forEach(item => {
+                    item.scale = 1;
+                });
+                // #endif
+            }
+        }
+    }
+</script>
+
+<style scoped>
+    .dock-container {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        
+        display: flex;
+		flex-direction: row;
+        justify-content: center;
+        align-items: flex-end; /* 图标从底部对齐和放大 */
+        
+        padding: 8px;
+        border-radius: 18px;
+        
+        /* 毛玻璃效果 */
+        background-color: rgba(255, 255, 255, 0.2);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .dock-item {
+		padding: 10px;
+        margin: 0 4px;
+		background-color: white;
+		border-radius: 10px;
+        transition: transform 0.1s ease-out; /* 平滑的缩放动画 */
+        transform-origin: bottom center; /* 从底部中心开始缩放 */
+        will-change: transform; /* 优化动画性能 */
+    }
+
+    .dock-icon {
+        width: 100%;
+        height: 100%;
+    }
+</style>
