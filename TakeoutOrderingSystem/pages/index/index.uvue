@@ -17,7 +17,12 @@
             }
         },
         onLoad() {
-
+			uni.navigateTo({
+				url: '/pages/login/login',
+				success: res => {},
+				fail: () => {},
+				complete: () => {}
+			});
         },
         methods: {
 

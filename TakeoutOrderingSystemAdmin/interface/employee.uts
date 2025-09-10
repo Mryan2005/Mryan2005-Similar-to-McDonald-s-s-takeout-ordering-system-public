@@ -1,0 +1,10 @@
+export interface Employee {
+	admin: boolean;
+	createdAt: string;
+	deleted: boolean;
+	id: number;
+	language: string;
+	name:string;
+	phone: string;
+	region: string;
+}

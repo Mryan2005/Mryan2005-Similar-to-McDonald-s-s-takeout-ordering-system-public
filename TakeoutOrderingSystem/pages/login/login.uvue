@@ -1,26 +1,350 @@
 <template>
-	<!-- #ifdef APP -->
-	<scroll-view style="flex:1">
-	<!-- #endif -->
-		
-	<!-- #ifdef APP -->
-	</scroll-view>
-	<!-- #endif -->
+    <view class="container">
+        <view class="login-form">
+            <text class="title">外卖订餐系统</text>
+            
+            <!-- 手机号密码登录 -->
+            <view class="form-section">
+                <view class="input-group">
+                    <input 
+                        type="number" 
+                        placeholder="请输入手机号" 
+                        v-model="phoneNumber"
+                        maxlength="11"
+                        class="input-field"
+                    />
+                </view>
+                <view class="input-group">
+                    <input 
+                        type="password" 
+                        placeholder="请输入密码" 
+                        v-model="password"
+                        class="input-field"
+                    />
+                </view>
+                <button 
+                    type="primary" 
+                    @click="phoneLogin"
+                    :disabled="!canPhoneLogin"
+                    class="login-btn"
+                >
+                    <text>手机号登录</text>
+                </button>
+            </view>
+            
+            <view class="divider">
+                <text class="divider-text">或</text>
+            </view>
+            
+            <!-- 微信授权登录 -->
+            <view class="wechat-section">
+                <!-- #ifdef MP-WEIXIN -->
+                <button 
+                    type="default" 
+                    @click="wechatLogin"
+                    class="wechat-btn"
+                >
+                    微信授权登录
+                </button>
+                <!-- #endif -->
+            </view>
+        </view>
+    </view>
 </template>
 
 <script>
-	export default {
-		data() {
-			return {
-				
-			}
-		},
-		methods: {
-			
-		}
-	}
+    export default {
+        data() {
+            return {
+                phoneNumber: '',
+                password: '',
+                isLoading: false
+            }
+        },
+        computed: {
+            canPhoneLogin() {
+                return this.phoneNumber.length === 11 && 
+                       this.password.length >= 6 && 
+                       !this.isLoading
+            }
+        },
+        methods: {
+            // 手机号密码登录
+            phoneLogin() {
+                if (!this.validatePhone()) {
+                    return
+                }
+                
+                this.isLoading = true
+                
+                // 这里调用后端登录接口
+                uni.request({
+                    url: 'https://your-api.com/login',
+                    method: 'POST',
+                    data: {
+                        phone: this.phoneNumber,
+                        password: this.password
+                    },
+                    success: (res) => {
+                        if (res.data.success) {
+                            // 保存登录信息
+                            uni.setStorageSync('token', res.data.token)
+                            uni.setStorageSync('userInfo', res.data.userInfo)
+                            
+                            uni.showToast({
+                                title: '登录成功',
+                                icon: 'success'
+                            })
+                            
+                            // 跳转到首页
+                            setTimeout(() => {
+                                uni.switchTab({
+                                    url: '/pages/index/index'
+                                })
+                            }, 1500)
+                        } else {
+                            uni.showToast({
+                                title: res.data.message || '登录失败',
+                                icon: 'none'
+                            })
+                        }
+                    },
+                    fail: () => {
+                        uni.showToast({
+                            title: '网络错误，请重试',
+                            icon: 'none'
+                        })
+                    },
+                    complete: () => {
+                        this.isLoading = false
+                    }
+                })
+            },
+            
+            // 微信授权登录
+            wechatLogin() {
+                if (this.isLoading) {
+                    return
+                }
+                
+                this.isLoading = true
+                
+                // #ifdef MP-WEIXIN
+                // 先获取用户信息
+                wx.getUserProfile({
+                    desc: '用于完善会员资料',
+                    success: (profileRes) => {
+                        // 再进行微信登录
+                        wx.login({
+                            success: (loginRes) => {
+                                if (loginRes.code) {
+                                    // 发送到后端进行登录
+                                    this.sendWechatLogin(loginRes.code, profileRes.userInfo)
+                                } else {
+                                    this.handleWechatError('获取登录码失败')
+                                }
+                            },
+                            fail: () => {
+                                this.handleWechatError('微信登录失败')
+                            }
+                        })
+                    },
+                    fail: () => {
+                        this.handleWechatError('用户取消授权')
+                    }
+                })
+                // #endif
+            },
+            
+            // 发送微信登录信息到后端
+            sendWechatLogin(code, userInfo) {
+                uni.request({
+                    url: 'https://your-api.com/wechat-login',
+                    method: 'POST',
+                    data: {
+                        code: code,
+                        userInfo: userInfo
+                    },
+                    success: (res) => {
+                        if (res.data.success) {
+                            // 保存登录信息
+                            uni.setStorageSync('token', res.data.token)
+                            uni.setStorageSync('userInfo', res.data.userInfo)
+                            
+                            uni.showToast({
+                                title: '登录成功',
+                                icon: 'success'
+                            })
+                            
+                            // 跳转到首页
+                            setTimeout(() => {
+                                uni.switchTab({
+                                    url: '/pages/index/index'
+                                })
+                            }, 1500)
+                        } else {
+                            this.handleWechatError(res.data.message || '登录失败')
+                        }
+                    },
+                    fail: () => {
+                        this.handleWechatError('网络错误，请重试')
+                    }
+                })
+            },
+            
+            // 处理微信登录错误
+            handleWechatError(message) {
+                this.isLoading = false
+                uni.showToast({
+                    title: message,
+                    icon: 'none'
+                })
+            },
+            
+            // 验证手机号
+            validatePhone() {
+                if (!this.phoneNumber) {
+                    uni.showToast({
+                        title: '请输入手机号',
+                        icon: 'none'
+                    })
+                    return false
+                }
+                
+                if (!/^1[3-9]\d{9}$/.test(this.phoneNumber)) {
+                    uni.showToast({
+                        title: '请输入正确的手机号',
+                        icon: 'none'
+                    })
+                    return false
+                }
+                
+                if (!this.password) {
+                    uni.showToast({
+                        title: '请输入密码',
+                        icon: 'none'
+                    })
+                    return false
+                }
+                
+                if (this.password.length < 6) {
+                    uni.showToast({
+                        title: '密码至少6位',
+                        icon: 'none'
+                    })
+                    return false
+                }
+                
+                return true
+            }
+        }
+    }
 </script>
 
 <style>
-
+    .container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 40px 30px;
+        background-color: #f5f5f5;
+    }
+    
+    .login-form {
+        width: 100%;
+        max-width: 400px;
+        background-color: white;
+        border-radius: 10px;
+        padding: 40px 30px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+    
+    .title {
+        font-size: 24px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 40px;
+        color: #333;
+    }
+    
+    .form-section {
+        margin-bottom: 30px;
+    }
+    
+    .input-group {
+        margin-bottom: 20px;
+    }
+    
+    .input-field {
+        width: 100%;
+        height: 50px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        padding: 0 15px;
+        font-size: 16px;
+        box-sizing: border-box;
+    }
+    
+    .input-field:focus {
+        border-color: #007aff;
+    }
+    
+    .login-btn {
+		display: flex;
+		flex-direction: column;
+		align-self: center;
+		justify-content: center;
+        width: 100%;
+        height: 50px;
+        font-size: 16px;
+        border-radius: 5px;
+    }
+    
+    .login-btn[disabled] {
+        background-color: #ccc;
+        color: #999;
+    }
+    
+    .divider {
+        text-align: center;
+        margin: 30px 0;
+        position: relative;
+    }
+    
+    .divider::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background-color: #eee;
+    }
+    
+    .divider-text {
+        background-color: white;
+        padding: 0 15px;
+        color: #999;
+        font-size: 14px;
+    }
+    
+    .wechat-section {
+        text-align: center;
+    }
+    
+    .wechat-btn {
+        width: 100%;
+        height: 50px;
+        background-color: #07C160;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        font-size: 16px;
+    }
+    
+    .wechat-btn::after {
+        border: none;
+    }
 </style>
