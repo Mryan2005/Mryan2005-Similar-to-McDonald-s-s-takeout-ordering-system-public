@@ -1,26 +1,358 @@
 <template>
-	<!-- #ifdef APP -->
-	<scroll-view style="flex:1">
-	<!-- #endif -->
-		
-	<!-- #ifdef APP -->
-	</scroll-view>
-	<!-- #endif -->
+  <!-- #ifdef APP -->
+  <scroll-view style="flex:1" scroll-y>
+  <!-- #endif -->
+  
+  <view class="order-list-container">
+    <!-- 顶部导航 -->
+    <view class="nav-tabs">
+      <text 
+        v-for="(tab, index) in tabs" 
+        :key="index"
+        :class="['tab-item', { active: activeTab === index }]"
+        @click="switchTab(index)"
+      >
+        {{ tab.name }}
+      </text>
+    </view>
+    
+    <!-- 订单列表 -->
+    <view class="order-items">
+      <view 
+        v-for="(order, index) in filteredOrders" 
+        :key="order.id" 
+        class="order-item"
+        @click="viewOrderDetail(order.id)"
+      >
+        <!-- 订单头部 -->
+        <view class="order-header">
+          <text class="order-no">订单号：{{ order.orderNo }}</text>
+          <text class="order-status" :style="{ color: getStatusColor(order.status) }">
+            {{ getStatusText(order.status) }}
+          </text>
+        </view>
+        
+        <!-- 订单内容 -->
+        <view class="order-content">
+            <!-- 商家名称 -->
+            <view class="info-row">
+              <text class="info-label">商家：</text>
+              <text class="info-value">{{ order.shopName }}</text>
+            </view>
+            
+            <!-- 下单时间 -->
+            <view class="info-row">
+              <text class="info-label">下单时间：</text>
+              <text class="info-value">{{ formatTime(order.createTime) }}</text>
+            </view>
+        </view>
+        
+        <!-- 订单底部 -->
+        <view class="order-footer">
+          <text class="total-price">¥{{ order.totalPrice.toFixed(2) }}</text>
+          <view class="action-buttons">
+            <button 
+              v-if="order.status === 1" 
+              class="action-btn pay-btn"
+              @click.stop="payOrder(order.id)"
+            >
+              立即支付
+            </button>
+            <button 
+              class="action-btn detail-btn"
+              @click.stop="viewOrderDetail(order.id)"
+            >
+              订单详情
+            </button>
+          </view>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 空状态 -->
+    <view class="empty-state" v-if="filteredOrders.length === 0">
+      <image src="/static/images/empty-order.png" mode="widthFix" class="empty-image"/>
+      <text class="empty-text">暂无相关订单</text>
+      <button class="go-shopping-btn" @click="goShopping">去下单</button>
+    </view>
+  </view>
+  
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
 </template>
 
 <script>
-	export default {
-		data() {
-			return {
-				
-			}
-		},
-		methods: {
-			
-		}
-	}
+export default {
+  data() {
+    return {
+      activeTab: 0, // 当前选中的标签页
+      tabs: [
+        { name: '全部', status: null },
+        { name: '待付款', status: 1 },
+        { name: '待收货', status: 2 },
+        { name: '已完成', status: 3 }
+      ],
+      orders: [
+        {
+          id: 1,
+          orderNo: 'DD20230725001',
+          status: 1,
+          totalPrice: 128.00,
+          shopName: 'XX旗舰店',
+          createTime: '2023-07-25 10:30:00',
+        },
+        {
+          id: 2,
+          orderNo: 'DD20230725002',
+          status: 2,
+          totalPrice: 299.00,
+          shopName: 'XX旗舰店',
+          createTime: '2023-07-25 14:15:00'
+        }
+        // 更多订单数据...
+      ]
+    }
+  },
+  computed: {
+    filteredOrders() {
+      if (this.activeTab === 0) {
+        return this.orders
+      }
+      const status = this.tabs[this.activeTab].status
+      return this.orders.filter(order => order.status === status)
+    }
+  },
+  methods: {
+    // 切换标签页
+    switchTab(index) {
+      this.activeTab = index
+    },
+    
+    // 获取订单状态文本
+    getStatusText(status) {
+      const statusMap = {
+        1: '待付款',
+        2: '待发货',
+        3: '待收货',
+        4: '已完成',
+        5: '已取消'
+      }
+      return statusMap[status] || ''
+    },
+    
+    // 获取订单状态颜色
+    getStatusColor(status) {
+      const colorMap = {
+        1: '#FF5A5F', // 待付款-红色
+        2: '#FF9500', // 待发货-橙色
+        3: '#007AFF', // 待收货-蓝色
+        4: '#34C759', // 已完成-绿色
+        5: '#999999'  // 已取消-灰色
+      }
+      return colorMap[status] || '#333333'
+    },
+	
+	formatTime(timeStr) {
+	    return timeStr.slice(0, 16) // 显示到分钟，如 "2023-07-25 10:30"
+	  },
+    
+    // 查看订单详情
+    viewOrderDetail(orderId) {
+      uni.navigateTo({
+        url: `/pages/order/detail?id=${orderId}`
+      })
+    },
+    
+    // 支付订单
+    payOrder(orderId) {
+      uni.showLoading({ title: '支付中...' })
+      // 模拟支付过程
+      setTimeout(() => {
+        uni.hideLoading()
+        uni.showToast({ title: '支付成功', icon: 'success' })
+        // 更新订单状态
+        this.orders = this.orders.map(order => {
+          if (order.id === orderId) {
+            return { ...order, status: 2 }
+          }
+          return order
+        })
+      }, 1500)
+    },
+    
+    // 去购物
+    goShopping() {
+      uni.switchTab({
+        url: '/pages/index/index'
+      })
+    }
+  }
+}
 </script>
 
 <style>
+.order-list-container {
+  padding: 20rpx;
+  min-height: 100vh;
+  background-color: #f5f5f5;
+}
 
+/* 导航标签 */
+.nav-tabs {
+  display: flex;
+  flex-direction: row;
+  background-color: #fff;
+  border-radius: 10rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.05);
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 24rpx 0;
+  font-size: 32rpx;
+  color: #666;
+  position: relative;
+}
+
+.tab-item.active {
+  color: #FF5A5F;
+  font-weight: bold;
+}
+
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60rpx;
+  height: 4rpx;
+  background-color: #FF5A5F;
+  border-radius: 2rpx;
+}
+
+/* 订单项 */
+.order-item {
+  background-color: #fff;
+  border-radius: 12rpx;
+  margin-bottom: 20rpx;
+  padding: 30rpx;
+  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.05);
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.order-no {
+  font-size: 26rpx;
+  color: #666;
+}
+
+.order-status {
+  font-size: 26rpx;
+  font-weight: bold;
+}
+
+.order-content {
+  display: flex;
+  align-items: left;
+  margin-bottom: 30rpx;
+  width: 100%;
+}
+
+.info-row {
+	flex-flow: row;
+	justify-content: left;
+}
+
+.info-label {
+	margin-bottom: 5px;
+}
+
+.info-value {
+	margin-bottom: 3px;
+}
+
+.more-items {
+  font-size: 24rpx;
+  color: #999;
+  margin-left: 10rpx;
+}
+
+.order-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.total-price {
+  font-size: 34rpx;
+  font-weight: bold;
+  color: #FF5A5F;
+  margin-bottom: 5px;
+}
+
+.action-buttons {
+  width: 100%;
+  display: flex;
+  flex-flow: row;
+  justify-content: center;
+}
+
+.action-btn {
+  height: 56rpx;
+  line-height: 56rpx;
+  padding: 0 30rpx;
+  font-size: 26rpx;
+  border-radius: 28rpx;
+  margin-left: 20rpx;
+  background-color: #fff;
+}
+
+.pay-btn {
+  color: #FF5A5F;
+  border: 1rpx solid #FF5A5F;
+}
+
+.detail-btn {
+  color: #666;
+  border: 1rpx solid #ddd;
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 100rpx 0;
+}
+
+.empty-image {
+  width: 300rpx;
+  margin-bottom: 40rpx;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #999;
+  margin-bottom: 40rpx;
+}
+
+.go-shopping-btn {
+  width: 240rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  font-size: 30rpx;
+  color: #fff;
+  background-color: #FF5A5F;
+  border-radius: 40rpx;
+}
 </style>

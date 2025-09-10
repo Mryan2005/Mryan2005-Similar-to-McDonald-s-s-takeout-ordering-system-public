@@ -5,11 +5,11 @@
 </template>
 
 <script>
-    import uniIcons from "@/node_modules/@dcloudio/uni-ui/lib/uni-icons/uni-icons.vue";
+    //import uniIcons from "@/node_modules/@dcloudio/uni-ui/lib/uni-icons/uni-icons.vue";
     
     export default {
         components: {
-            uniIcons
+            //uniIcons
         },
         data() {
             return {

@@ -1,26 +1,381 @@
 <template>
-	<!-- #ifdef APP -->
-	<scroll-view style="flex:1">
-	<!-- #endif -->
-		
-	<!-- #ifdef APP -->
-	</scroll-view>
-	<!-- #endif -->
+  <!-- #ifdef APP -->
+  <scroll-view style="flex:1" scroll-y>
+  <!-- #endif -->
+  
+  <view class="order-detail-container">
+    <!-- 顶部状态栏 -->
+    <view class="status-header">
+      <view class="status-icon">
+        <uni-icons type="checkmark" size="30" color="#07C160"></uni-icons>
+      </view>
+      <text class="status-text">订单已完成</text>
+      <text class="thank-text">感谢您对美团外卖的信任，期待再次光临。</text>
+      <text class="tip-text">温馨提示：请厉行节约，拒绝浪费。</text>
+    </view>
+
+    <!-- 保障信息 -->
+    <view class="insurance-section">
+      <text class="insurance-text">准时宝 保障已结束</text>
+    </view>
+
+    <!-- 联系商家和骑手 -->
+    <view class="contact-section">
+      <view class="contact-item" @click="contactBusiness">
+        <uni-icons type="phone" size="24" color="#0085FF"></uni-icons>
+        <text>致电商家</text>
+      </view>
+      <view class="contact-item" @click="contactRider">
+        <uni-icons type="phone" size="24" color="#0085FF"></uni-icons>
+        <text>致电骑手</text>
+      </view>
+    </view>
+
+    <!-- 商家信息 -->
+    <view class="shop-section">
+      <text class="shop-name">福荣祥烧腊(曹路大学城店)</text>
+    </view>
+
+    <!-- 商品列表 -->
+    <view class="product-section">
+      <view class="product-item" v-for="(item, index) in products" :key="index">
+        <view class="product-info">
+          <text class="product-name">{{ item.name }}</text>
+          <text class="product-desc" v-if="item.description">{{ item.description }}</text>
+        </view>
+        <view class="product-quantity">
+          <text class="quantity">x{{ item.quantity }}</text>
+        </view>
+        <view class="product-price">
+          <text class="original-price" v-if="item.originalPrice">¥{{ item.originalPrice }}</text>
+          <text class="discount-price">¥{{ item.discountPrice }}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 费用明细 -->
+    <view class="fee-section">
+      <view class="fee-item">
+        <text>打包费</text>
+        <text>¥{{ fees.packingFee }}</text>
+      </view>
+      <view class="fee-item">
+        <text>配送费</text>
+        <text class="discount">¥{{ fees.deliveryFee.original }}</text>
+        <text>¥{{ fees.deliveryFee.discount }}</text>
+      </view>
+      <view class="fee-item">
+        <text>放心吃(商家赠送)</text>
+        <text>¥{{ fees.insurance }}</text>
+      </view>
+      <view class="fee-item">
+        <text>准时宝(商家赠送)</text>
+        <text>¥{{ fees.punctualityInsurance }}</text>
+      </view>
+    </view>
+
+    <!-- 订单总计 -->
+    <view class="total-section">
+      <view class="total-item">
+        <text class="total-label">订单总额</text>
+        <text class="total-price">¥{{ totalAmount }}</text>
+      </view>
+    </view>
+
+    <!-- 订单信息 -->
+    <view class="order-info-section">
+      <view class="info-item">
+        <text>订单编号</text>
+        <text>{{ orderInfo.orderNo }}</text>
+      </view>
+      <view class="info-item">
+        <text>下单时间</text>
+        <text>{{ orderInfo.orderTime }}</text>
+      </view>
+      <view class="info-item">
+        <text>支付方式</text>
+        <text>{{ orderInfo.paymentMethod }}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- #ifdef APP -->
+  </scroll-view>
+  <!-- #endif -->
 </template>
 
 <script>
-	export default {
-		data() {
-			return {
-				
-			}
-		},
-		methods: {
-			
-		}
-	}
+export default {
+  data() {
+    return {
+      products: [
+        {
+          name: '叉烧拼烧肉+广式靓汤',
+          originalPrice: '57.6',
+          discountPrice: '39.71',
+          description: '叉烧拼烧肉饭(1人份)x1，虫草花枸杞乌鸡汤(单...',
+          quantity: 1
+        },
+        {
+          name: '饮料『每份套餐限点一份』',
+          originalPrice: '2.9',
+          discountPrice: '0.9',
+          quantity: 1
+        },
+        {
+          name: '调料三选一『多拍不送』',
+          originalPrice: '0.9',
+          discountPrice: '0.29',
+          description: '梅子酱',
+          quantity: 1
+        }
+      ],
+      fees: {
+        packingFee: '3',
+        deliveryFee: {
+          original: '3.4',
+          discount: '0'
+        },
+        insurance: '0',
+        punctualityInsurance: '0'
+      },
+      orderInfo: {
+        orderNo: 'DD20230725001',
+        orderTime: '2023-07-25 12:30:15',
+        paymentMethod: '微信支付'
+      }
+    }
+  },
+  computed: {
+    totalAmount() {
+      let total = 0
+      this.products.forEach(item => {
+        total += parseFloat(item.discountPrice)
+      })
+      total += parseFloat(this.fees.packingFee)
+      total += parseFloat(this.fees.deliveryFee.discount)
+      return total.toFixed(2)
+    }
+  },
+  methods: {
+    contactBusiness() {
+      uni.makePhoneCall({
+        phoneNumber: '商家联系电话'
+      })
+    },
+    contactRider() {
+      uni.makePhoneCall({
+        phoneNumber: '骑手联系电话'
+      })
+    }
+  }
+}
 </script>
 
 <style>
+.order-detail-container {
+  background-color: #f5f5f5;
+  min-height: 100vh;
+  padding-bottom: 20rpx;
+}
 
+/* 顶部状态栏 */
+.status-header {
+  background: linear-gradient(135deg, #07C160, #05A858);
+  padding: 40rpx 30rpx;
+  color: white;
+}
+
+.status-icon {
+  margin-bottom: 20rpx;
+}
+
+.status-text {
+  font-size: 36rpx;
+  font-weight: bold;
+  display: block;
+  margin-bottom: 10rpx;
+}
+
+.thank-text {
+  font-size: 28rpx;
+  display: block;
+  margin-bottom: 5rpx;
+}
+
+.tip-text {
+  font-size: 24rpx;
+  opacity: 0.9;
+}
+
+/* 保障信息 */
+.insurance-section {
+  background: white;
+  padding: 20rpx 30rpx;
+  border-bottom: 1rpx solid #eee;
+}
+
+.insurance-text {
+  color: #666;
+  font-size: 26rpx;
+}
+
+/* 联系区域 */
+.contact-section {
+  background: white;
+  padding: 30rpx;
+  display: flex;
+  justify-content: space-around;
+  border-bottom: 1rpx solid #eee;
+}
+
+.contact-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #0085FF;
+}
+
+/* 商家信息 */
+.shop-section {
+  background: white;
+  padding: 30rpx;
+  margin-top: 20rpx;
+  border-bottom: 1rpx solid #eee;
+}
+
+.shop-name {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333;
+}
+
+/* 商品列表 */
+.product-section {
+  background: white;
+  margin-top: 20rpx;
+}
+
+.product-item {
+  padding: 30rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+  display: flex;
+  justify-content: space-between;
+}
+
+.product-info {
+  flex: 2;
+}
+
+.product-name {
+  font-size: 28rpx;
+  color: #333;
+  display: block;
+  margin-bottom: 10rpx;
+}
+
+.product-desc {
+  font-size: 24rpx;
+  color: #999;
+}
+
+.product-quantity {
+  flex: 1;
+  text-align: center;
+}
+
+.quantity {
+  color: #999;
+  font-size: 26rpx;
+}
+
+.product-price {
+  flex: 1;
+  text-align: right;
+}
+
+.original-price {
+  font-size: 24rpx;
+  color: #999;
+  text-decoration: line-through;
+  margin-right: 10rpx;
+}
+
+.discount-price {
+  font-size: 28rpx;
+  color: #333;
+  font-weight: bold;
+}
+
+/* 费用明细 */
+.fee-section {
+  background: white;
+  margin-top: 20rpx;
+  padding: 30rpx;
+}
+
+.fee-item {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15rpx;
+}
+
+.fee-item text:first-child {
+  color: #666;
+}
+
+.fee-item text:last-child {
+  color: #333;
+}
+
+.discount {
+  text-decoration: line-through;
+  color: #999 !important;
+  margin-right: 10rpx;
+}
+
+/* 订单总计 */
+.total-section {
+  background: white;
+  padding: 30rpx;
+  margin-top: 20rpx;
+}
+
+.total-item {
+  display: flex;
+  justify-content: space-between;
+}
+
+.total-label {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #333;
+}
+
+.total-price {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #FF5A5F;
+}
+
+/* 订单信息 */
+.order-info-section {
+  background: white;
+  margin-top: 20rpx;
+  padding: 30rpx;
+}
+
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 20rpx;
+}
+
+.info-item text:first-child {
+  color: #666;
+}
+
+.info-item text:last-child {
+  color: #333;
+}
 </style>
