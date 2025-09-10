@@ -35,8 +35,8 @@
                 
                 <view class="input-group">
                     <input 
-                        placeholder="请输入昵称" 
-                        v-model="nickname"
+                        placeholder="请输入用户名" 
+                        v-model="username"
                         class="input-field"
                     />
                 </view>
@@ -99,10 +99,9 @@
         data() {
             return {
                 phoneNumber: '',
-                verificationCode: '',
                 password: '',
                 confirmPassword: '',
-                nickname: '',
+                username: '',
                 isAgreed: false,
                 isLoading: false,
                 countdown: 0,
@@ -121,71 +120,14 @@
             },
             canRegister() {
                 return this.phoneNumber.length === 11 && 
-                       this.verificationCode.length === 6 &&
                        this.password.length >= 6 && 
                        this.confirmPassword === this.password &&
-                       this.nickname.trim().length > 0 &&
+                       this.username.trim().length > 0 &&
                        this.isAgreed &&
                        !this.isLoading
             }
         },
-        methods: {
-            // 发送验证码
-            sendVerificationCode() {
-                if (!this.validatePhone()) {
-                    return
-                }
-                
-                uni.request({
-                    url: 'http://127.0.0.1:8081/auth/send-code',
-                    method: 'POST',
-                    data: {
-                        phone: this.phoneNumber,
-                        type: 'register'
-                    },
-                    success: (res) => {
-                        if (res.data.success) {
-                            uni.showToast({
-                                title: '验证码已发送',
-                                icon: 'success'
-                            })
-                            this.startCountdown()
-                        } else {
-                            uni.showToast({
-                                title: res.data.message || '发送失败',
-                                icon: 'none'
-                            })
-                        }
-                    },
-                    fail: () => {
-                        uni.showToast({
-                            title: '网络错误，请重试',
-                            icon: 'none'
-                        })
-                    }
-                })
-            },
-            
-            // 开始倒计时
-            startCountdown() {
-                this.countdown = 60
-                this.timer = setInterval(() => {
-                    this.countdown--
-                    if (this.countdown <= 0) {
-                        this.clearCountdown()
-                    }
-                }, 1000)
-            },
-            
-            // 清除倒计时
-            clearCountdown() {
-                if (this.timer) {
-                    clearInterval(this.timer)
-                    this.timer = null
-                }
-                this.countdown = 0
-            },
-            
+        methods: {   
             // 协议选择变化
             onAgreementChange(e) {
                 this.isAgreed = e.detail.value.includes('agree')
@@ -207,9 +149,8 @@
                     method: 'POST',
                     data: {
                         phone: this.phoneNumber,
-                        code: this.verificationCode,
                         password: encryptedPassword,
-                        nickname: this.nickname.trim()
+                        username: this.username.trim()
                     },
                     success: (res) => {
                         if (res.data.success) {
@@ -268,14 +209,6 @@
                     return false
                 }
                 
-                if (!this.verificationCode || this.verificationCode.length !== 6) {
-                    uni.showToast({
-                        title: '请输入6位验证码',
-                        icon: 'none'
-                    })
-                    return false
-                }
-                
                 if (!this.password || this.password.length < 6) {
                     uni.showToast({
                         title: '密码至少6位',
@@ -292,7 +225,7 @@
                     return false
                 }
                 
-                if (!this.nickname.trim()) {
+                if (!this.username.trim()) {
                     uni.showToast({
                         title: '请输入昵称',
                         icon: 'none'

@@ -14,6 +14,7 @@ import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
 import top.takeoutorderingsystem.backend.pojo.User;
 import top.takeoutorderingsystem.backend.pojo.dto.UserDto;
 import top.takeoutorderingsystem.backend.pojo.dto.UserDtoForLogin;
+import top.takeoutorderingsystem.backend.pojo.dto.UserForReturn;
 import top.takeoutorderingsystem.backend.service.IUserService;
 import top.takeoutorderingsystem.backend.util.JwtUtil;
 
@@ -68,7 +69,9 @@ public class FrontDeskLoginController {
         }
         String jwtToken = jwtUtil.generateToken(user.getUsername());
         Map<String, Object> data = new HashMap<>();
-        data.put("UserClass", user);
+        UserForReturn userForReturn = new UserForReturn();
+        BeanUtils.copyProperties(user, userForReturn);
+        data.put("UserClass", userForReturn);
         data.put("token", jwtToken);
         data.put("expiration", jwtUtil.getEXPIRATION());
         return new ResponseMessage<>(200, "登录成功", data);
