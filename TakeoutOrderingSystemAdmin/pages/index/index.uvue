@@ -1,5 +1,5 @@
 <template>
-	<headerbar></headerbar>
+	<headerbar @item-index="changePart"></headerbar>
 </template>
 
 <script>
@@ -22,7 +22,28 @@
 
 		},
 		methods: {
-
+			changePart(index) {
+                console.log('父组件接收到子组件传递的值:', index);
+                this.changePart = index; // 更新当前选中的导航索引
+                
+                // 根据索引值执行不同的操作
+                switch(index) {
+                    case 0:
+                        console.log('切换到订单管理');
+                        break;
+                    case 1:
+                        console.log('切换到菜品管理');
+                        break;
+                    case 2:
+                        console.log('切换到分类管理');
+                        break;
+                    case 3:
+                        console.log('切换到员工管理');
+                        break;
+                    default:
+                        console.log('未知的导航项');
+                }
+            }
 		}
 	}
 </script>
