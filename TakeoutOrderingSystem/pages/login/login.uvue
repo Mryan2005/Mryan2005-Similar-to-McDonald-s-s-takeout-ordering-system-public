@@ -69,9 +69,9 @@
                     <view class="input-group">
                         <input 
                             type="number" 
-                            placeholder="请输入手机号" 
-                            v-model="resetPhone"
-                            maxlength="11"
+                            placeholder="请输入邮箱" 
+                            v-model="resetEmail"
+                            maxlength="100"
                             class="input-field"
                         />
                     </view>
@@ -88,7 +88,7 @@
                             :disabled="!canSendCode"
                             class="code-btn"
                         >
-                            {{ codeButtonText }}
+                            <text>{{ codeButtonText }}</text>
                         </button>
                     </view>
                     <view class="input-group">
@@ -133,7 +133,7 @@
                 isLoading: false,
                 // 重置密码相关
                 showResetModal: false,
-                resetPhone: '',
+                resetEmail: '',
                 verificationCode: '',
                 newPassword: '',
                 confirmPassword: '',
@@ -148,13 +148,13 @@
                        !this.isLoading
             },
             canSendCode() {
-                return /^1[3-9]\d{9}$/.test(this.resetPhone) && this.countdown === 0
+                return true
             },
             codeButtonText() {
                 return this.countdown > 0 ? `${this.countdown}s后重发` : '发送验证码'
             },
             canResetPassword() {
-                return this.resetPhone.length === 11 &&
+                return this.resetEmail.length === 11 &&
                        this.verificationCode.length === 6 &&
                        this.newPassword.length >= 6 &&
                        this.confirmPassword === this.newPassword
@@ -482,7 +482,7 @@
             
             // 重置表单
             resetResetForm() {
-                this.resetPhone = ''
+                this.resetEmail = ''
                 this.verificationCode = ''
                 this.newPassword = ''
                 this.confirmPassword = ''
@@ -491,19 +491,19 @@
             
             // 发送验证码
             sendVerificationCode() {
-                if (!this.validateResetPhone()) {
+                if (!this.validateResetEmail()) {
                     return
                 }
                 
                 uni.request({
-                    url: 'https://your-api.com/send-verification-code',
+                    url: 'http://127.0.0.1:8081/auth/sendVerificationCode',
                     method: 'POST',
                     data: {
-                        phone: this.resetPhone,
+                        email: this.resetEmail,
                         type: 'reset_password'
                     },
                     success: (res) => {
-                        if (res.data.success) {
+                        if (res.statusCode === 200) {
                             uni.showToast({
                                 title: '验证码已发送',
                                 icon: 'success'
@@ -555,7 +555,7 @@
                     url: 'https://your-api.com/reset-password',
                     method: 'POST',
                     data: {
-                        phone: this.resetPhone,
+                        phone: this.resetEmail,
                         code: this.verificationCode,
                         newPassword: this.newPassword
                     },
@@ -583,18 +583,10 @@
             },
             
             // 验证重置手机号
-            validateResetPhone() {
-                if (!this.resetPhone) {
+            validateResetEmail() {
+                if (!this.resetEmail) {
                     uni.showToast({
                         title: '请输入手机号',
-                        icon: 'none'
-                    })
-                    return false
-                }
-                
-                if (!/^1[3-9]\d{9}$/.test(this.resetPhone)) {
-                    uni.showToast({
-                        title: '请输入正确的手机号',
                         icon: 'none'
                     })
                     return false
@@ -605,7 +597,7 @@
             
             // 验证重置表单
             validateResetForm() {
-                if (!this.validateResetPhone()) {
+                if (!this.validateResetEmail()) {
                     return false
                 }
                 
@@ -861,6 +853,7 @@
     .modal-header {
         display: flex;
         justify-content: space-between;
+		flex-direction: row;
         align-items: center;
         padding: 20px 20px 0 20px;
     }
@@ -902,6 +895,10 @@
         border: none;
         border-radius: 5px;
         font-size: 12px;
+		display: flex;
+		flex-direction: column;
+		align-self: flex-start;
+		justify-content: center;
     }
     
     .code-btn[disabled] {

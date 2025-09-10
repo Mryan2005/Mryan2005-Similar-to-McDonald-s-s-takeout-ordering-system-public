@@ -7,11 +7,13 @@ import org.springframework.web.bind.annotation.*;
 import top.mryan2005.simplifiedjava.Hash;
 import top.mryan2005.simplifiedjava.MD5;
 import top.takeoutorderingsystem.backend.exception.UserNotFound;
+import top.takeoutorderingsystem.backend.exception.unAbleToSendEmail;
 import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
 import top.takeoutorderingsystem.backend.pojo.User;
 import top.takeoutorderingsystem.backend.pojo.dto.UserDto;
 import top.takeoutorderingsystem.backend.pojo.dto.UserDtoForLogin;
 import top.takeoutorderingsystem.backend.pojo.dto.UserForReturn;
+import top.takeoutorderingsystem.backend.service.EmailService;
 import top.takeoutorderingsystem.backend.service.IUserService;
 import top.takeoutorderingsystem.backend.util.JwtUtil;
 
@@ -28,6 +30,9 @@ public class FrontDeskLoginController {
 
     @Autowired
     JwtUtil jwtUtil;
+
+    @Autowired
+    private EmailService emailService;
 
     @PostMapping("/auth/register")
     public ResponseMessage<User> register(@Validated @RequestBody UserDto userDto) {
@@ -124,5 +129,23 @@ public class FrontDeskLoginController {
         data.put("expiration", jwtUtil.getEXPIRATION());
         data.put("username", username);
         return new ResponseMessage<>(200, "Token刷新成功", data);
+    }
+
+    @PostMapping("/auth/sendVerificationCode")
+    public ResponseMessage<?> sendVerificationCode(@RequestBody Map<String, String> requestBody) {
+        String email = requestBody.get("email");
+        if (email == null || email.isEmpty()) {
+            return new ResponseMessage<>(400, "邮箱不能为空", null);
+        }
+        String to = email;
+        String subject = "网站密码找回";
+        String code = emailService.sendVerificationCode();
+        String text = "您的验证码是: " + code + "，请勿泄露给他人。如非本人操作，请忽略此邮件。";
+        emailService.sendSimpleEmail(to, subject, text);
+        if (code == null) {
+            throw new unAbleToSendEmail("验证码发送失败，请稍后重试");
+        }
+        Map<String, Object> data = new HashMap<>();
+        return new ResponseMessage<>(200, "验证码发送成功，请检查您的邮箱", data);
     }
 }
