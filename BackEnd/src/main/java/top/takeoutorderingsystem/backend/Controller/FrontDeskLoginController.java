@@ -46,9 +46,20 @@ public class FrontDeskLoginController {
 
     @PostMapping("/auth/login")
     public ResponseMessage<?> login(@Validated @RequestBody UserDtoForLogin userDto) {
-        User user = userService.find(userDto.getUsername());
-        if (user == null) {
-            return new ResponseMessage<>(401, "用户名或密码错误", null);
+        User user = null;
+        if (userDto.getUsername() == null && userDto.getPhone() == null) {
+            return new ResponseMessage<>(400, "用户名或手机号不能为空", null);
+        } else if (userDto.getUsername() != null) {
+            user = userService.find(userDto.getUsername());
+            if (user == null) {
+                return new ResponseMessage<>(401, "用户名或密码错误", null);
+            }
+        } else if (userDto.getPhone() != null) {
+            // 通过手机号查找用户
+            user = userService.findByPhone(userDto.getPhone());
+            if (user == null) {
+                return new ResponseMessage<>(401, "手机号或密码错误", null);
+            }
         }
         // 生成 JWT
         MD5 md5 = new MD5();

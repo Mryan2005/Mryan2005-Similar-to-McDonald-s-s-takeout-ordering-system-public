@@ -15,4 +15,6 @@ public interface IUserService {
     User find(String username);
     User getUserInfo(Integer uid);
     List<Order> getUserOrders(Integer uid);
+
+    User findByPhone(String phone);
 }

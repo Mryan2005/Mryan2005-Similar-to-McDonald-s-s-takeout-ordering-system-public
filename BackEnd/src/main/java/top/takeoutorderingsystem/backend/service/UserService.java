@@ -57,4 +57,13 @@ public class UserService implements IUserService {
     public List<Order> getUserOrders(Integer uid) {
         return orderRepo.findByUserId(uid);
     }
+
+    @Override
+    public User findByPhone(String phone) {
+        User user = userRepo.findByPhone(phone);
+        if (user == null) {
+            throw new UserNotFound("用户不存在");
+        }
+        return user;
+    }
 }
