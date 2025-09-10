@@ -16,9 +16,9 @@
                 </view>
                 <view class="input-group">
                     <input 
-                        type="password" 
                         placeholder="请输入密码" 
                         v-model="password"
+                        password="true"
                         class="input-field"
                     />
                 </view>
@@ -34,6 +34,9 @@
                 <!-- 重置密码链接 -->
                 <view class="reset-password">
                     <text @click="resetPassword" class="reset-link">忘记密码？点击重置</text>
+                </view>
+				<view class="reset-password">
+                    <text @click="gotoRegister" class="reset-link">去注册</text>
                 </view>
             </view>
             
@@ -90,17 +93,17 @@
                     </view>
                     <view class="input-group">
                         <input 
-                            type="password" 
                             placeholder="请输入新密码" 
                             v-model="newPassword"
+                            password="true"
                             class="input-field"
                         />
                     </view>
                     <view class="input-group">
                         <input 
-                            type="password" 
                             placeholder="请确认新密码" 
                             v-model="confirmPassword"
+                            password="true"
                             class="input-field"
                         />
                     </view>
@@ -334,6 +337,12 @@
                 this.showResetModal = true
                 this.resetResetForm()
             },
+
+			gotoRegister() {
+				uni.navigateTo({
+					url: '/pages/register/register'
+				})
+			},
             
             // 关闭重置密码弹窗
             closeResetModal() {
