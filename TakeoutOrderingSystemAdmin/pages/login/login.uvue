@@ -70,240 +70,264 @@
 </template>
 
 <script>
-	import { Employee } from "@/interface/employee.uts";
-    export default {
-        data() {
-            return {
-                loginForm: {
-                    id: '',
-                    password: '',
-                    rememberMe: false
-                },
-                errors: {
-                    id: '',
-                    password: ''
-                },
-                loading: false,
-                baseURL: 'http://localhost:8083/auth'
+import { Employee } from "@/interface/employee.uts";
+
+// 定义接口类型
+interface LoginResponse {
+    success: boolean;
+    data?: {
+        token: string;
+        expiration: string;
+        userInfo: Employee;
+    };
+    message?: string;
+}
+
+interface ApiResult {
+    code: number;
+    message?: string;
+    msg?: string;
+    data?: {
+        token?: string;
+        expiration: string;
+        employee: Employee;
+    };
+    token?: string;
+}
+
+export default {
+    data() {
+        return {
+            loginForm: {
+                id: '',
+                password: '',
+                rememberMe: false
+            },
+            errors: {
+                id: '',
+                password: ''
+            },
+            loading: false,
+            baseURL: 'http://localhost:8083/auth'
+        }
+    },
+    mounted() {
+        // 检查是否有记住的登录信息
+        this.loadRememberedCredentials();
+    },
+    onInit() {
+        uni.request({
+            url: `${this.baseURL}/employee/check`,
+            method: 'GET',
+            header: {
+                'Content-Type': 'application/json'
+            },
+            timeout: 10000,
+            success: (response) => {
+                console.log('检查响应:', response);
+            },
+            fail: (error) => {
+                console.error('检查请求失败:', error);
             }
+        });
+    },
+    methods: {
+        /**
+         * 验证用户名
+         * @return { boolean } 用户名是否为空
+        */
+        validateUsername(): boolean {
+            if (!this.loginForm.id.trim()) {
+                this.errors.id = '请输入编号';
+                return false;
+            }
+            this.errors.id = '';
+            return true;
         },
-        mounted() {
-            // 检查是否有记住的登录信息
-            this.loadRememberedCredentials();
+        
+        /**
+        * 验证密码
+        * @return { boolean } 密码是否为空
+        */
+        validatePassword(): boolean {
+            if (!this.loginForm.password) {
+                this.errors.password = '请输入密码';
+                return false;
+            }
+            if (this.loginForm.password.length < 6) {
+                this.errors.password = '密码至少6个字符';
+                return false;
+            }
+            this.errors.password = '';
+            return true;
         },
-		onInit() {
-            const response = uni.request({
-                url: `${this.baseURL}/employee/check`,
-                method: 'GET',
-                header: {
-                    'Content-Type': 'application/json'
-                },
-                timeout: 10000 // 10秒超时
-            });
+        
+        /** 
+         * 验证表单
+         *  @return { boolean } 用户名和密码是否符合要求
+         */
+        validateForm(): boolean {
+            const usernameValid = this.validateUsername();
+            const passwordValid = this.validatePassword();
+            return usernameValid && passwordValid;
         },
-        methods: {
-			/**
-			 * 验证用户名
-			 * @return { boolean } 用户名是否为空
-			*/
-            validateUsername(): boolean {
-                if (!this.loginForm.id.trim()) {
-                    this.errors.id = '请输入编号';
-                    return false;
-                }
-                this.errors.id = '';
-                return true;
-            },
+        
+        /** 
+         * 处理登录
+         */
+        async handleLogin() {
+            if (!this.validateForm()) {
+                return;
+            }
             
-			/**
-            * 验证密码
-			* @return { boolean } 密码是否为空
-			*/
-            validatePassword(): boolean {
-                if (!this.loginForm.password) {
-                    this.errors.password = '请输入密码';
-                    return false;
-                }
-                if (this.loginForm.password.length < 6) {
-                    this.errors.password = '密码至少6个字符';
-                    return false;
-                }
-                this.errors.password = '';
-                return true;
-            },
+            this.loading = true;
             
-            /** 
-			 * 验证表单
-			 *  @return { boolean } 用户名和密码是否符合要求
-			 */
-            validateForm(): boolean {
-                const usernameValid = this.validateUsername();
-                const passwordValid = this.validatePassword();
-                return usernameValid && passwordValid;
-            },
-            
-            /** 
-			 * 处理登录
-			 */
-            async handleLogin() {
-                if (!this.validateForm()) {
-                    return;
-                }
+            try {
+                // 调用登录API
+                const response = await this.loginApi(this.loginForm) as LoginResponse;
                 
-                this.loading = true;
-                
-                try {
-                    // 调用登录API
-                    const response = await this.loginApi(this.loginForm);
+                if (response.success) {
+                    // 保存登录状态
+                    this.saveLoginState(response.data!);
                     
-                    if (response.success) {
-                        // 保存登录状态
-                        this.saveLoginState(response.data);
-                        
-                        // 记住密码功能
-                        if (this.loginForm.rememberMe) {
-                            this.saveCredentials();
-                        } else {
-                            this.clearCredentials();
-                        }
-                        
-                        // 登录成功提示
-                        uni.showToast({
-                            title: '登录成功',
-                            icon: 'success'
-                        });
-                        
-                        // 跳转到主页
-                        setTimeout(() => {
-                            uni.reLaunch({
-                                url: '/pages/index/index'
-                            });
-                        }, 1000);
+                    // 记住密码功能
+                    if (this.loginForm.rememberMe) {
+                        this.saveCredentials();
                     } else {
-                        uni.showToast({
-                            title: response.message || '登录失败',
-                            icon: 'none'
-                        });
+                        this.clearCredentials();
                     }
-                } catch (error) {
-                    console.error('登录错误:', error);
+                    
+                    // 登录成功提示
                     uni.showToast({
-                        title: '网络错误，请重试',
+                        title: '登录成功',
+                        icon: 'success'
+                    });
+                    
+                    // 跳转到主页
+                    setTimeout(() => {
+                        uni.reLaunch({
+                            url: '/pages/index/index'
+                        });
+                    }, 1000);
+                } else {
+                    uni.showToast({
+                        title: response.message || '登录失败',
                         icon: 'none'
                     });
-                } finally {
-                    this.loading = false;
                 }
-            },
-            
-            // 登录API
-            async loginApi(loginData) {
-                try {
-                    const response = uni.request({
-                        url: `${this.baseURL}/employee/login`,
-                        method: 'POST',
-                        header: {
-                            'Content-Type': 'application/json'
-                        },
-                        data: {
-                            id: loginData.id,
-                            password: loginData.password
-                        },
-                        timeout: 10000 // 10秒超时
-                    });
-                    
-                    console.log('登录响应:', response);
-                    
-                    // 处理响应
-                    if (response.statusCode === 200) {
-                        const result = response.data;
-                        
-                        // 根据后端返回的数据结构调整
-                        if (result.code === 200) {
-                            return {
-                                success: true,
-                                data: {
-									expiration: result.data.expiration,
-                                    token: result.data.token || result.token,
-                                    userInfo: result.data.employee as Employee,
-                                }
-                            };
-                        } else {
-                            return {
-                                success: false,
-                                message: result.message || result.msg || '登录失败'
-                            };
-                        }
-                    } else {
-                        return {
-                            success: false,
-                            message: `请求失败，状态码: ${response.statusCode}`
-                        };
-                    }
-                } catch (error) {
-                    console.error('登录请求异常:', error);
-                    
-                    // 判断错误类型
-                    if (error.errMsg && error.errMsg.includes('timeout')) {
-                        throw new Error('请求超时，请检查网络连接');
-                    } else if (error.errMsg && error.errMsg.includes('fail')) {
-                        throw new Error('网络连接失败，请检查服务器地址');
-                    } else {
-                        throw new Error('登录请求失败');
-                    }
-                }
-            },
-            
-            // 保存登录状态
-            saveLoginState(data) {
-                uni.setStorageSync('token', data.token);
-				uni.setStorageSync('expiration', data.expiration);
-                uni.setStorageSync('userInfo', data.userInfo);
-
-                uni.addInterceptor('request', {
-                    invoke(args) {
-                        if (!args.header) {
-                            args.header = {};
-                        }
-                        args.header['Authorization'] = `Bearer ${data.token}`;
-                    }
+            } catch (error) {
+                console.error('登录错误:', error);
+                uni.showToast({
+                    title: '网络错误，请重试',
+                    icon: 'none'
                 });
-            },
-            
-            // 保存记住的凭据
-            saveCredentials() {
-                uni.setStorageSync('rememberedUsername', this.loginForm.id);
-                uni.setStorageSync('rememberedPassword', this.loginForm.password);
-            },
-            
-            // 清除记住的凭据
-            clearCredentials() {
-                uni.removeStorageSync('rememberedUsername');
-                uni.removeStorageSync('rememberedPassword');
-            },
-            
-            // 加载记住的凭据
-            loadRememberedCredentials() {
-                const username = uni.getStorageSync('rememberedUsername');
-                const password = uni.getStorageSync('rememberedPassword');
-                
-                if (username && password) {
-                    this.loginForm.id = username;
-                    this.loginForm.password = password;
-                    this.loginForm.rememberMe = true;
-                }
-            },
-            
-            // 处理忘记密码
-            handleForgotPassword() {
-                uni.showModal({
-                    title: '重置密码',
-                    content: '请联系系统管理员重置密码',
-                    showCancel: false
-                });
+            } finally {
+                this.loading = false;
             }
+        },
+        
+        // 登录API
+        async loginApi(loginData: any): Promise<LoginResponse> {
+            return new Promise((resolve, reject) => {
+                uni.request({
+                    url: `${this.baseURL}/employee/login`,
+                    method: 'POST',
+                    header: {
+                        'Content-Type': 'application/json'
+                    },
+                    data: {
+                        id: loginData.id,
+                        password: loginData.password
+                    },
+                    timeout: 10000,
+                    success: (response) => {
+                        console.log('登录响应:', response);
+                        
+                        // 处理响应
+                        if (response.statusCode === 200) {
+                            const result = response.data as ApiResult;
+                            
+                            // 根据后端返回的数据结构调整
+                            if (result.code === 200) {
+                                resolve({
+                                    success: true,
+                                    data: {
+                                        expiration: result.data!.expiration,
+                                        token: result.data!.token || result.token || '',
+                                        userInfo: result.data!.employee,
+                                    }
+                                });
+                            } else {
+                                resolve({
+                                    success: false,
+                                    message: result.message || result.msg || '登录失败'
+                                });
+                            }
+                        } else {
+                            resolve({
+                                success: false,
+                                message: `请求失败，状态码: ${response.statusCode}`
+                            });
+                        }
+                    },
+                    fail: (error) => {
+                        console.error('登录请求异常:', error);
+                        reject(new Error('网络连接失败，请检查服务器地址'));
+                    }
+                });
+            });
+        },
+        
+        // 保存登录状态
+        saveLoginState(data: { token: string; expiration: string; userInfo: Employee }) {
+            uni.setStorageSync('token', data.token);
+            uni.setStorageSync('expiration', data.expiration);
+            uni.setStorageSync('userInfo', data.userInfo);
+
+            uni.addInterceptor('request', {
+                invoke(args) {
+                    if (!args.header) {
+                        args.header = {};
+                    }
+                    args.header['Authorization'] = `Bearer ${data.token}`;
+                }
+            });
+        },
+        
+        // 保存记住的凭据
+        saveCredentials() {
+            uni.setStorageSync('rememberedUsername', this.loginForm.id);
+            uni.setStorageSync('rememberedPassword', this.loginForm.password);
+        },
+        
+        // 清除记住的凭据
+        clearCredentials() {
+            uni.removeStorageSync('rememberedUsername');
+            uni.removeStorageSync('rememberedPassword');
+        },
+        
+        // 加载记住的凭据
+        loadRememberedCredentials() {
+            const username = uni.getStorageSync('rememberedUsername') as string;
+            const password = uni.getStorageSync('rememberedPassword') as string;
+            
+            if (username && password) {
+                this.loginForm.id = username;
+                this.loginForm.password = password;
+                this.loginForm.rememberMe = true;
+            }
+        },
+        
+        // 处理忘记密码
+        handleForgotPassword() {
+            uni.showModal({
+                title: '重置密码',
+                content: '请联系系统管理员重置密码',
+                showCancel: false
+            });
         }
     }
+}
 </script>
 
 <style>

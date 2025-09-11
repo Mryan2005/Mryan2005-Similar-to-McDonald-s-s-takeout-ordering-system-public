@@ -1,106 +1,136 @@
 <template>
-  <div class="mac-style-container">
-    <!-- 页面标题 -->
-    <div class="page-header">
-      <h1 class="page-title">菜品管理</h1>
-      <p class="page-subtitle">管理您的餐厅菜品信息</p>
-    </div>
-
+  <div class="dish-container">
+    <!-- 工具栏 -->
     <div class="toolbar">
-      <div class="search-container">
+      <div class="search-section">
         <div class="search-wrapper">
           <i class="search-icon">🔍</i>
-          <input type="text" v-model="searchText" placeholder="搜索菜品名称..." class="search-input" />
+          <input 
+            type="text" 
+            v-model="searchText" 
+            placeholder="搜索菜品名称、分类或描述..." 
+            class="search-input" 
+          />
           <span v-if="searchText" @click="clearSearch" class="clear-search">×</span>
         </div>
       </div>
-      <div class="actions">
+      
+      <div class="toolbar-actions">
         <div class="stats-info">
-          <span class="stats-item">总计: {{ dishes.length }}</span>
-          <span class="stats-item">在售: {{ onSaleCount }}</span>
+          <span class="stats-item">总菜品: {{ dishes.length }}</span>
+          <span class="stats-item">在售: {{ availableCount }}</span>
         </div>
-        <button @click="openAddModal" class="action-btn add-btn">
+        <button @click="openAddModal" class="btn btn-primary">
           <i class="btn-icon">+</i>
           添加菜品
         </button>
       </div>
     </div>
 
+    <!-- 菜品列表 -->
     <div class="dish-list-container">
       <!-- 加载状态 -->
-      <div v-if="loading" class="loading-container">
+      <div v-if="loading" class="loading-state">
         <div class="loading-spinner"></div>
         <p>加载中...</p>
       </div>
 
-      <!-- 菜品列表 -->
-      <div v-else-if="filteredDishes.length > 0" class="dish-grid">
-        <div v-for="dish in filteredDishes" :key="dish.id" class="dish-card">
-          <div class="dish-header">
-            <div class="dish-status-badge" :class="{ 'on-sale': dish.is_on_sale }">
-              {{ dish.is_on_sale ? '在售' : '停售' }}
-            </div>
-            <div class="dish-actions-menu">
-              <button @click="toggleActionsMenu(dish.id)" class="menu-toggle">⋯</button>
-              <div v-if="activeMenuId === dish.id" class="actions-dropdown">
-                <button @click="openEditModal(dish)" class="dropdown-item">
-                  <i class="item-icon">✏️</i>编辑
-                </button>
-                <button @click="toggleStatus(dish)" class="dropdown-item">
-                  <i class="item-icon">{{ dish.is_on_sale ? '📦' : '🛒' }}</i>
-                  {{ dish.is_on_sale ? '下架' : '上架' }}
-                </button>
-                <button @click="deleteDish(dish.id)" class="dropdown-item delete-item">
-                  <i class="item-icon">🗑️</i>删除
-                </button>
-              </div>
-            </div>
-          </div>
-          
-          <div class="dish-content">
-            <h3 class="dish-name">{{ dish.name }}</h3>
-            <div class="dish-price-container">
-              <span class="currency">¥</span>
-              <span class="price">{{ dish.price.toFixed(2) }}</span>
-            </div>
-          </div>
-
-          <div class="dish-footer">
-            <button @click="toggleStatus(dish)" class="quick-toggle-btn" :class="{ 'active': dish.is_on_sale }">
-              {{ dish.is_on_sale ? '立即下架' : '立即上架' }}
-            </button>
-          </div>
-        </div>
+      <!-- 菜品表格 -->
+      <div v-else-if="filteredDishes.length > 0" class="dish-table-wrapper">
+        <table class="dish-table">
+          <thead>
+            <tr>
+              <th>菜品信息</th>
+              <th>分类</th>
+              <th>价格</th>
+              <th>库存</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="dish in filteredDishes" :key="dish.id" class="dish-row">
+              <td>
+                <div class="dish-info">
+                  <div class="dish-image">
+                    <img v-if="dish.image" :src="dish.image" :alt="dish.name" />
+                    <div v-else class="dish-placeholder">🍽️</div>
+                  </div>
+                  <div class="dish-details">
+                    <div class="dish-name">{{ dish.name }}</div>
+                    <div class="dish-description">{{ dish.description }}</div>
+                    <div class="dish-id">ID: {{ dish.id }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="category-tag">{{ dish.category }}</span>
+              </td>
+              <td>
+                <div class="price-info">
+                  <div class="current-price">¥{{ dish.price }}</div>
+                  <div v-if="dish.originalPrice && dish.originalPrice > dish.price" class="original-price">
+                    原价: ¥{{ dish.originalPrice }}
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="stock-info">
+                  <span class="stock-number" :class="{ 'low-stock': dish.stock < 10 }">
+                    {{ dish.stock }}
+                  </span>
+                  <span class="stock-unit">份</span>
+                </div>
+              </td>
+              <td>
+                <span class="status-badge" :class="{ 'available': dish.isAvailable }">
+                  {{ dish.isAvailable ? '在售' : '停售' }}
+                </span>
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <button @click="openEditModal(dish)" class="btn-action btn-edit" title="编辑">
+                    ✏️
+                  </button>
+                  <button @click="toggleStatus(dish)" class="btn-action btn-toggle" title="切换状态">
+                    {{ dish.isAvailable ? '⏸️' : '▶️' }}
+                  </button>
+                  <button @click="deleteDish(dish.id)" class="btn-action btn-delete" title="删除">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <!-- 空状态 -->
       <div v-else class="empty-state">
         <div class="empty-icon">🍽️</div>
         <h3>{{ searchText ? '未找到相关菜品' : '暂无菜品' }}</h3>
-        <p>{{ searchText ? '请尝试其他关键词' : '点击"添加菜品"开始创建您的第一道菜品' }}</p>
-        <button v-if="!searchText" @click="openAddModal" class="action-btn add-btn">
+        <p>{{ searchText ? '请尝试其他关键词' : '点击"添加菜品"开始添加您的第一道菜品' }}</p>
+        <button v-if="!searchText" @click="openAddModal" class="btn btn-primary">
           添加第一道菜品
         </button>
       </div>
     </div>
 
     <!-- 模态框 -->
-    <transition name="modal" appear>
+    <transition name="modal">
       <div v-if="showModal" class="modal-overlay" @click="closeModal">
         <div class="modal" @click.stop>
           <div class="modal-header">
             <div class="modal-title-section">
-              <h3>{{ isEditMode ? '编辑菜品' : '添加新菜品' }}</h3>
+              <h3>{{ isEditMode ? '编辑菜品' : '添加菜品' }}</h3>
               <p class="modal-subtitle">{{ isEditMode ? '修改菜品信息' : '填写菜品详细信息' }}</p>
             </div>
-            <button class="close-modal" @click="closeModal">
-              <i>×</i>
-            </button>
+            <button class="btn-close" @click="closeModal">×</button>
           </div>
           
           <div class="modal-body">
             <form @submit.prevent="saveDish">
-              <div class="form-row">
+              <div class="form-grid">
                 <div class="form-group">
                   <label for="dish-name">
                     <i class="label-icon">🍽️</i>
@@ -114,50 +144,116 @@
                     required 
                   />
                 </div>
-              </div>
 
-              <div class="form-row">
+                <div class="form-group">
+                  <label for="dish-category">
+                    <i class="label-icon">🏷️</i>
+                    分类
+                  </label>
+                  <select id="dish-category" v-model="currentDish.category" required>
+                    <option value="">请选择分类</option>
+                    <option value="热菜">热菜</option>
+                    <option value="凉菜">凉菜</option>
+                    <option value="汤类">汤类</option>
+                    <option value="主食">主食</option>
+                    <option value="饮品">饮品</option>
+                    <option value="甜品">甜品</option>
+                  </select>
+                </div>
+
                 <div class="form-group">
                   <label for="dish-price">
                     <i class="label-icon">💰</i>
-                    价格 (元)
+                    现价 (元)
                   </label>
-                  <div class="price-input-wrapper">
-                    <span class="currency-symbol">¥</span>
-                    <input 
-                      type="number" 
-                      id="dish-price" 
-                      v-model.number="currentDish.price" 
-                      placeholder="0.00"
-                      step="0.01" 
-                      min="0"
-                      required 
-                    />
-                  </div>
+                  <input 
+                    type="number" 
+                    id="dish-price" 
+                    v-model="currentDish.price" 
+                    placeholder="请输入菜品价格"
+                    step="0.01"
+                    min="0"
+                    required 
+                  />
                 </div>
-              </div>
 
-              <div class="form-row">
-                <div class="form-group-toggle">
+                <div class="form-group">
+                  <label for="dish-original-price">
+                    <i class="label-icon">🏷️</i>
+                    原价 (元)
+                  </label>
+                  <input 
+                    type="number" 
+                    id="dish-original-price" 
+                    v-model="currentDish.originalPrice" 
+                    placeholder="可选，用于显示优惠"
+                    step="0.01"
+                    min="0"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="dish-stock">
+                    <i class="label-icon">📦</i>
+                    库存 (份)
+                  </label>
+                  <input 
+                    type="number" 
+                    id="dish-stock" 
+                    v-model="currentDish.stock" 
+                    placeholder="请输入库存数量"
+                    min="0"
+                    required 
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="dish-image">
+                    <i class="label-icon">📷</i>
+                    图片URL
+                  </label>
+                  <input 
+                    type="url" 
+                    id="dish-image" 
+                    v-model="currentDish.image" 
+                    placeholder="请输入图片链接"
+                  />
+                </div>
+
+                <div class="form-group form-group-full">
+                  <label for="dish-description">
+                    <i class="label-icon">📝</i>
+                    描述
+                  </label>
+                  <textarea 
+                    id="dish-description" 
+                    v-model="currentDish.description" 
+                    placeholder="请输入菜品描述"
+                    rows="3"
+                    required
+                  ></textarea>
+                </div>
+
+                <div class="form-group form-group-toggle">
                   <label class="toggle-main-label">
-                    <i class="label-icon">🛒</i>
+                    <i class="label-icon">✅</i>
                     销售状态
                   </label>
                   <div class="toggle-container">
-                    <span class="toggle-text">{{ currentDish.is_on_sale ? '立即上架' : '暂不上架' }}</span>
-                    <div class="toggle-switch-container">
-                      <input type="checkbox" id="on-sale-toggle" v-model="currentDish.is_on_sale" />
-                      <label for="on-sale-toggle" class="toggle-label"></label>
+                    <span class="toggle-text">{{ currentDish.isAvailable ? '在售' : '停售' }}</span>
+                    <div class="toggle-switch">
+                      <input type="checkbox" id="status-toggle" v-model="currentDish.isAvailable" />
+                      <label for="status-toggle" class="toggle-label"></label>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div class="modal-actions">
-                <button type="button" @click="closeModal" class="action-btn cancel-btn">
+                <button type="button" @click="closeModal" class="btn btn-secondary">
                   取消
                 </button>
-                <button type="submit" class="action-btn save-btn">
+                <button type="submit" class="btn btn-primary">
                   <i class="btn-icon">💾</i>
                   {{ isEditMode ? '保存修改' : '添加菜品' }}
                 </button>
@@ -172,27 +268,70 @@
 
 <script>
 export default {
+  name: "dishManager",
   data() {
     return {
       dishes: [
-        { id: 1, name: '招牌红烧肉', price: 58.00, is_on_sale: true },
-        { id: 2, name: '酸菜鱼', price: 42.00, is_on_sale: true },
-        { id: 3, name: '宫保鸡丁', price: 35.00, is_on_sale: false },
-        { id: 4, name: '麻婆豆腐', price: 28.00, is_on_sale: true },
-        { id: 5, name: '糖醋里脊', price: 32.00, is_on_sale: true },
-        { id: 6, name: '清蒸鲈鱼', price: 68.00, is_on_sale: false },
+        {
+          id: 1,
+          name: '宫保鸡丁',
+          category: '热菜',
+          description: '经典川菜，鸡肉嫩滑，花生酥脆',
+          price: 28.00,
+          originalPrice: 32.00,
+          stock: 25,
+          image: 'https://example.com/gongbao.jpg',
+          isAvailable: true
+        },
+        {
+          id: 2,
+          name: '麻婆豆腐',
+          category: '热菜',
+          description: '四川传统名菜，麻辣鲜香',
+          price: 18.00,
+          originalPrice: null,
+          stock: 30,
+          image: '',
+          isAvailable: true
+        },
+        {
+          id: 3,
+          name: '西湖牛肉羹',
+          category: '汤类',
+          description: '杭州名菜，汤鲜味美',
+          price: 22.00,
+          originalPrice: null,
+          stock: 8,
+          image: '',
+          isAvailable: false
+        },
+        {
+          id: 4,
+          name: '扬州炒饭',
+          category: '主食',
+          description: '粒粒分明，配菜丰富',
+          price: 15.00,
+          originalPrice: null,
+          stock: 20,
+          image: '',
+          isAvailable: true
+        }
       ],
       searchText: '',
       showModal: false,
       isEditMode: false,
       loading: false,
-      activeMenuId: null,
       currentDish: {
         id: null,
         name: '',
-        price: null,
-        is_on_sale: true,
-      },
+        category: '',
+        description: '',
+        price: 0,
+        originalPrice: null,
+        stock: 0,
+        image: '',
+        isAvailable: true
+      }
     };
   },
   computed: {
@@ -201,32 +340,53 @@ export default {
         return this.dishes;
       }
       return this.dishes.filter(dish =>
-        dish.name.toLowerCase().includes(this.searchText.toLowerCase())
+        dish.name.toLowerCase().includes(this.searchText.toLowerCase()) ||
+        dish.category.toLowerCase().includes(this.searchText.toLowerCase()) ||
+        dish.description.toLowerCase().includes(this.searchText.toLowerCase())
       );
     },
-    onSaleCount() {
-      return this.dishes.filter(dish => dish.is_on_sale).length;
+    availableCount() {
+      return this.dishes.filter(dish => dish.isAvailable).length;
     }
   },
   methods: {
     openAddModal() {
       this.isEditMode = false;
-      this.currentDish = { id: Date.now(), name: '', price: null, is_on_sale: true };
+      this.currentDish = {
+        id: Date.now(),
+        name: '',
+        category: '',
+        description: '',
+        price: 0,
+        originalPrice: null,
+        stock: 0,
+        image: '',
+        isAvailable: true
+      };
       this.showModal = true;
     },
     openEditModal(dish) {
       this.isEditMode = true;
       this.currentDish = { ...dish };
       this.showModal = true;
-      this.activeMenuId = null;
     },
     closeModal() {
       this.showModal = false;
-      this.currentDish = { id: null, name: '', price: null, is_on_sale: true };
+      this.currentDish = {
+        id: null,
+        name: '',
+        category: '',
+        description: '',
+        price: 0,
+        originalPrice: null,
+        stock: 0,
+        image: '',
+        isAvailable: true
+      };
     },
     saveDish() {
       if (this.isEditMode) {
-        const index = this.dishes.findIndex(d => d.id === this.currentDish.id);
+        const index = this.dishes.findIndex(dish => dish.id === this.currentDish.id);
         if (index !== -1) {
           this.$set(this.dishes, index, { ...this.currentDish });
         }
@@ -236,27 +396,16 @@ export default {
       this.closeModal();
     },
     deleteDish(dishId) {
-      if (confirm('确定要删除这个菜品吗？此操作无法撤销。')) {
-        this.dishes = this.dishes.filter(d => d.id !== dishId);
-        this.activeMenuId = null;
+      if (confirm('确定要删除这道菜品吗？此操作无法撤销。')) {
+        this.dishes = this.dishes.filter(dish => dish.id !== dishId);
       }
     },
     toggleStatus(dish) {
-      dish.is_on_sale = !dish.is_on_sale;
-      this.activeMenuId = null;
+      dish.isAvailable = !dish.isAvailable;
     },
     clearSearch() {
       this.searchText = '';
-    },
-    toggleActionsMenu(dishId) {
-      this.activeMenuId = this.activeMenuId === dishId ? null : dishId;
     }
-  },
-  mounted() {
-    // 点击外部关闭菜单
-    document.addEventListener('click', () => {
-      this.activeMenuId = null;
-    });
   }
 };
 </script>
@@ -269,36 +418,13 @@ export default {
   box-sizing: border-box;
 }
 
-.mac-style-container {
+.dish-container {
   width: 100%;
   min-height: 100vh;
-  padding: 24px;
+  padding: 16px;
   background: #f5f7fa;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: #2d3748;
-}
-
-/* 页面标题 */
-.page-header {
-  margin-bottom: 32px;
-  text-align: center;
-}
-
-.page-title {
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: #1a202c;
-  margin: 0 0 8px 0;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.page-subtitle {
-  font-size: 1.1rem;
-  color: #718096;
-  margin: 0;
 }
 
 /* 工具栏 */
@@ -306,16 +432,16 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 32px;
+  margin-bottom: 20px;
   background: white;
-  padding: 20px;
-  border-radius: 16px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
 }
 
-.search-container {
+.search-section {
   flex: 1;
-  max-width: 400px;
+  max-width: 350px;
 }
 
 .search-wrapper {
@@ -326,18 +452,19 @@ export default {
 
 .search-icon {
   position: absolute;
-  left: 12px;
+  left: 10px;
   color: #a0aec0;
   z-index: 1;
+  font-size: 14px;
 }
 
 .search-input {
   width: 100%;
-  padding: 12px 16px 12px 40px;
-  border: 2px solid #e2e8f0;
-  border-radius: 12px;
+  padding: 10px 14px 10px 32px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
   background-color: #f7fafc;
-  font-size: 14px;
+  font-size: 13px;
   transition: all 0.2s;
   outline: none;
 }
@@ -345,15 +472,15 @@ export default {
 .search-input:focus {
   border-color: #667eea;
   background-color: white;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
 }
 
 .clear-search {
   position: absolute;
-  right: 12px;
+  right: 10px;
   cursor: pointer;
   color: #a0aec0;
-  font-size: 18px;
+  font-size: 16px;
   transition: color 0.2s;
 }
 
@@ -361,265 +488,303 @@ export default {
   color: #718096;
 }
 
-.actions {
+.toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 16px;
 }
 
 .stats-info {
   display: flex;
-  gap: 16px;
+  gap: 12px;
 }
 
 .stats-item {
-  font-size: 14px;
+  font-size: 13px;
   color: #718096;
   font-weight: 500;
 }
 
 /* 按钮样式 */
-.action-btn {
+.btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 20px;
+  gap: 6px;
+  padding: 10px 16px;
   border: none;
-  border-radius: 12px;
-  font-size: 14px;
+  border-radius: 10px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
   text-decoration: none;
 }
 
-.action-btn:active {
+.btn:active {
   transform: translateY(1px);
 }
 
-.add-btn {
+.btn-primary {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
 }
 
-.add-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
 }
 
-/* 菜品网格布局 */
+.btn-secondary {
+  background: #edf2f7;
+  color: #4a5568;
+}
+
+.btn-secondary:hover {
+  background: #e2e8f0;
+}
+
+/* 菜品列表容器 */
 .dish-list-container {
-  min-height: 400px;
-}
-
-.dish-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 20px;
-  padding: 4px;
-}
-
-.dish-card {
   background: white;
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s;
-  position: relative;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
   overflow: hidden;
 }
 
-.dish-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+/* 表格样式 */
+.dish-table-wrapper {
+  overflow-x: auto;
 }
 
-.dish-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 16px;
+.dish-table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.dish-status-badge {
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  color: white;
-  background-color: #e53e3e;
-}
-
-.dish-status-badge.on-sale {
-  background-color: #38a169;
-}
-
-.dish-actions-menu {
-  position: relative;
-}
-
-.menu-toggle {
-  width: 32px;
-  height: 32px;
-  border: none;
+.dish-table th {
   background: #f7fafc;
+  padding: 12px;
+  text-align: left;
+  font-weight: 600;
+  color: #4a5568;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13px;
+}
+
+.dish-table td {
+  padding: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 13px;
+}
+
+.dish-row:hover {
+  background: #f7fafc;
+}
+
+.dish-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dish-image {
+  width: 48px;
+  height: 48px;
   border-radius: 8px;
-  cursor: pointer;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
-}
-
-.menu-toggle:hover {
-  background: #edf2f7;
-}
-
-.actions-dropdown {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  padding: 8px;
-  min-width: 140px;
-  z-index: 10;
-}
-
-.dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 12px;
-  border: none;
-  background: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.2s;
-  text-align: left;
-}
-
-.dropdown-item:hover {
   background: #f7fafc;
 }
 
-.dropdown-item.delete-item:hover {
-  background: #fed7d7;
-  color: #e53e3e;
+.dish-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.dish-content {
-  margin-bottom: 20px;
+.dish-placeholder {
+  font-size: 20px;
+  color: #a0aec0;
+}
+
+.dish-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .dish-name {
-  font-size: 1.25rem;
   font-weight: 600;
   color: #2d3748;
-  margin: 0 0 12px 0;
-  line-height: 1.4;
+  font-size: 14px;
 }
 
-.dish-price-container {
+.dish-description {
+  font-size: 12px;
+  color: #718096;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dish-id {
+  font-size: 11px;
+  color: #a0aec0;
+}
+
+.category-tag {
+  background: #e6fffa;
+  color: #319795;
+  padding: 3px 10px;
+  border-radius: 16px;
+  font-size: 11px;
+  font-weight: 500;
+  display: inline-block;
+}
+
+.price-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.current-price {
+  font-weight: 600;
+  color: #e53e3e;
+  font-size: 14px;
+}
+
+.original-price {
+  font-size: 11px;
+  color: #a0aec0;
+  text-decoration: line-through;
+}
+
+.stock-info {
   display: flex;
   align-items: baseline;
   gap: 2px;
 }
 
-.currency {
-  font-size: 1rem;
-  font-weight: 500;
-  color: #e53e3e;
-}
-
-.price {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #e53e3e;
-}
-
-.dish-footer {
-  margin-top: auto;
-}
-
-.quick-toggle-btn {
-  width: 100%;
-  padding: 10px;
-  border: 2px solid #e2e8f0;
-  background: white;
-  border-radius: 10px;
+.stock-number {
   font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
+  color: #38a169;
+  font-size: 14px;
+}
+
+.stock-number.low-stock {
+  color: #e53e3e;
+}
+
+.stock-unit {
+  font-size: 11px;
   color: #718096;
 }
 
-.quick-toggle-btn.active {
-  border-color: #38a169;
-  color: #38a169;
-  background: #f0fff4;
+.status-badge {
+  padding: 3px 10px;
+  border-radius: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  background-color: #e53e3e;
+  display: inline-block;
 }
 
-.quick-toggle-btn:not(.active) {
-  border-color: #e53e3e;
-  color: #e53e3e;
+.status-badge.available {
+  background-color: #38a169;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-action {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-size: 12px;
+}
+
+.btn-edit {
+  background: #e6fffa;
+  color: #319795;
+}
+
+.btn-edit:hover {
+  background: #b2f5ea;
+}
+
+.btn-toggle {
   background: #fef5e7;
+  color: #d69e2e;
 }
 
-.quick-toggle-btn:hover {
-  transform: translateY(-1px);
+.btn-toggle:hover {
+  background: #faf089;
+}
+
+.btn-delete {
+  background: #fed7d7;
+  color: #e53e3e;
+}
+
+.btn-delete:hover {
+  background: #feb2b2;
 }
 
 /* 空状态 */
 .empty-state {
   text-align: center;
-  padding: 60px 20px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  padding: 40px 20px;
 }
 
 .empty-icon {
-  font-size: 4rem;
-  margin-bottom: 20px;
+  font-size: 3rem;
+  margin-bottom: 16px;
 }
 
 .empty-state h3 {
-  font-size: 1.5rem;
+  font-size: 1.3rem;
   font-weight: 600;
   color: #2d3748;
-  margin: 0 0 8px 0;
+  margin: 0 0 6px 0;
 }
 
 .empty-state p {
   color: #718096;
-  margin: 0 0 24px 0;
+  margin: 0 0 20px 0;
+  font-size: 14px;
 }
 
 /* 加载状态 */
-.loading-container {
+.loading-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 60px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  padding: 40px;
 }
 
 .loading-spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid #e2e8f0;
-  border-top: 4px solid #667eea;
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e2e8f0;
+  border-top: 3px solid #667eea;
   border-radius: 50%;
   animation: spin 1s linear infinite;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 @keyframes spin {
@@ -639,150 +804,156 @@ export default {
   justify-content: center;
   align-items: center;
   z-index: 1000;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(6px);
 }
 
 .modal {
   background: white;
-  border-radius: 20px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-  width: 500px;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  width: 600px;
   max-width: 90vw;
   max-height: 90vh;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 24px 24px 0 24px;
+  padding: 20px 20px 0 20px;
 }
 
 .modal-title-section h3 {
-  font-size: 1.5rem;
+  font-size: 1.3rem;
   font-weight: 700;
   color: #1a202c;
-  margin: 0 0 4px 0;
+  margin: 0 0 3px 0;
 }
 
 .modal-subtitle {
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   color: #718096;
   margin: 0;
 }
 
-.close-modal {
-  width: 36px;
-  height: 36px;
+.btn-close {
+  width: 32px;
+  height: 32px;
   border: none;
   background: #f7fafc;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.2s;
-  font-size: 20px;
+  font-size: 18px;
   color: #a0aec0;
 }
 
-.close-modal:hover {
+.btn-close:hover {
   background: #edf2f7;
   color: #718096;
 }
 
 .modal-body {
-  padding: 24px;
+  padding: 20px;
 }
 
-.form-row {
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
   margin-bottom: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group-full {
+  grid-column: 1 / -1;
 }
 
 .form-group label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 6px;
   font-weight: 600;
   color: #4a5568;
-  font-size: 14px;
+  font-size: 13px;
 }
 
-.form-group input {
+.form-group input,
+.form-group select,
+.form-group textarea {
   width: 100%;
-  padding: 12px 16px;
-  border: 2px solid #e2e8f0;
-  border-radius: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
   background: #f7fafc;
-  font-size: 14px;
+  font-size: 13px;
   transition: all 0.2s;
   outline: none;
+  font-family: inherit;
 }
 
-.form-group input:focus {
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
   border-color: #667eea;
   background: white;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
 }
 
-.price-input-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.currency-symbol {
-  position: absolute;
-  left: 16px;
-  color: #e53e3e;
-  font-weight: 600;
-  z-index: 1;
-}
-
-.price-input-wrapper input {
-  padding-left: 40px;
+.form-group textarea {
+  resize: vertical;
+  min-height: 80px;
 }
 
 .form-group-toggle {
+  grid-column: 1 / -1;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px;
+  padding: 12px;
   background: #f7fafc;
-  border-radius: 12px;
-  margin-bottom: 24px;
+  border-radius: 10px;
+  margin-bottom: 20px;
 }
 
 .toggle-main-label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-weight: 600;
   color: #4a5568;
   margin: 0;
+  font-size: 13px;
 }
 
 .toggle-container {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .toggle-text {
-  font-size: 14px;
+  font-size: 13px;
   color: #718096;
   font-weight: 500;
 }
 
-.toggle-switch-container {
+.toggle-switch {
   position: relative;
-  width: 48px;
-  height: 28px;
+  width: 44px;
+  height: 24px;
 }
 
-.toggle-switch-container input[type="checkbox"] {
+.toggle-switch input[type="checkbox"] {
   display: none;
 }
 
@@ -793,7 +964,7 @@ export default {
   width: 100%;
   height: 100%;
   background-color: #cbd5e0;
-  border-radius: 14px;
+  border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s;
 }
@@ -803,48 +974,28 @@ export default {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   background-color: white;
   border-radius: 50%;
   transition: all 0.3s;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-.toggle-switch-container input[type="checkbox"]:checked + .toggle-label {
+.toggle-switch input[type="checkbox"]:checked + .toggle-label {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
-.toggle-switch-container input[type="checkbox"]:checked + .toggle-label:after {
+.toggle-switch input[type="checkbox"]:checked + .toggle-label:after {
   transform: translateX(20px);
 }
 
 .modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  padding-top: 16px;
+  gap: 10px;
+  padding-top: 12px;
   border-top: 1px solid #e2e8f0;
-}
-
-.save-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-}
-
-.save-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-}
-
-.cancel-btn {
-  background: #edf2f7;
-  color: #4a5568;
-}
-
-.cancel-btn:hover {
-  background: #e2e8f0;
 }
 
 /* 动画 */
@@ -859,46 +1010,57 @@ export default {
 
 /* 响应式设计 */
 @media (max-width: 768px) {
-  .mac-style-container {
-    padding: 16px;
+  .dish-container {
+    padding: 12px;
   }
   
   .toolbar {
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     align-items: stretch;
   }
   
-  .actions {
+  .toolbar-actions {
     justify-content: space-between;
   }
   
-  .dish-grid {
-    grid-template-columns: 1fr;
+  .dish-table {
+    font-size: 12px;
+  }
+  
+  .dish-table th,
+  .dish-table td {
+    padding: 8px 6px;
   }
   
   .modal {
     width: 95vw;
-    margin: 20px;
+    margin: 16px;
   }
   
-  .page-title {
-    font-size: 2rem;
+  .form-grid {
+    grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 480px) {
   .stats-info {
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
   
   .modal-actions {
     flex-direction: column;
   }
   
-  .action-btn {
-    justify-content: center;
+  .action-buttons {
+    flex-direction: column;
+  }
+  
+  .dish-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
 }
 </style>

@@ -17,9 +17,6 @@
 		},
 		{
 			"path" : "pages/login/login"
-		},
-		{
-			"path" : "pages/personalCenter/personalCenter"
 		}
 	],
 	"globalStyle": {
