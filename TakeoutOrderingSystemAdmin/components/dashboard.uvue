@@ -71,138 +71,206 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: 'Dashboard',
-  data() {
-    return {
-      statistics: {
-        productsCount: 0,
-        completedOrders: 0,
-        employeesCount: 0,
-        todayRevenue: 0
-      },
-      recentOrders: []
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+
+// 定义类型接口
+interface Statistics {
+  productsCount: number
+  completedOrders: number
+  employeesCount: number
+  todayRevenue: number
+}
+
+interface Order {
+  id: number
+  customerName: string
+  itemsCount: number
+  totalAmount: string
+  status: string
+  statusText: string
+  createdAt: Date
+}
+
+// 响应式数据
+const statistics = ref<Statistics>({
+  productsCount: 0,
+  completedOrders: 0,
+  employeesCount: 0,
+  todayRevenue: 0
+})
+
+const recentOrders = ref<Order[]>([])
+
+// 发射事件定义
+const emit = defineEmits<{
+  'item-index': [index: number]
+}>()
+
+// 组件挂载时加载数据
+onMounted(() => {
+  loadStatistics()
+  loadRecentOrders()
+})
+
+// 加载统计数据
+const loadStatistics = async (): Promise<void> => {
+  try {
+    // 并行获取员工数量和其他统计数据
+    const [employeesResponse] = await Promise.all([
+      getActiveEmployeesCount()
+    ])
+    
+    // 设置统计数据，员工数量使用真实API数据，其他使用模拟数据
+    statistics.value = {
+      productsCount: 156, // 模拟数据，后续可替换为真实API
+      completedOrders: 1248, // 模拟数据，后续可替换为真实API
+      employeesCount: employeesResponse, // 使用真实API数据
+      todayRevenue: 15680.50 // 模拟数据，后续可替换为真实API
     }
-  },
-  onMounted() {
-    this.loadStatistics();
-    this.loadRecentOrders();
-  },
-  methods: {
-    // 加载统计数据
-    async loadStatistics() {
-      try {
-        // 模拟API调用，实际项目中替换为真实API
-        const response = await this.mockApiCall('/api/dashboard/statistics');
-        this.statistics = response.data;
-      } catch (error) {
-        console.error('加载统计数据失败:', error);
-        // 使用模拟数据
-        this.statistics = {
-          productsCount: 156,
-          completedOrders: 1248,
-          employeesCount: 12,
-          todayRevenue: 15680.50
-        };
-      }
-    },
-    
-    // 加载最新订单
-    async loadRecentOrders() {
-      try {
-        // 模拟API调用
-        const response = await this.mockApiCall('/api/orders/recent?limit=10');
-        this.recentOrders = response.data;
-      } catch (error) {
-        console.error('加载最新订单失败:', error);
-        // 使用模拟数据
-        this.recentOrders = this.generateMockOrders();
-      }
-    },
-    
-    // 模拟API调用
-    mockApiCall(url: string) {
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          if (url.includes('statistics')) {
-            resolve({
-              data: {
-                productsCount: 156,
-                completedOrders: 1248,
-                employeesCount: 12,
-                todayRevenue: 15680.50
-              }
-            });
-          } else if (url.includes('recent')) {
-            resolve({
-              data: this.generateMockOrders()
-            });
-          }
-        }, 500);
-      });
-    },
-    
-    // 生成模拟订单数据
-    generateMockOrders() {
-      const orders = [];
-      const customers = ['张三', '李四', '王五', '赵六', '钱七', '孙八', '周九', '吴十'];
-      const statuses = [
-        { value: 'pending', text: '待处理' },
-        { value: 'preparing', text: '制作中' },
-        { value: 'completed', text: '已完成' },
-        { value: 'delivered', text: '已送达' }
-      ];
-      
-      for (let i = 0; i < 10; i++) {
-        const status = statuses[Math.floor(Math.random() * statuses.length)];
-        orders.push({
-          id: 1000 + i,
-          customerName: customers[Math.floor(Math.random() * customers.length)],
-          itemsCount: Math.floor(Math.random() * 5) + 1,
-          totalAmount: (Math.random() * 200 + 50).toFixed(2),
-          status: status.value,
-          statusText: status.text,
-          createdAt: new Date(Date.now() - Math.random() * 86400000) // 24小时内的随机时间
-        });
-      }
-      
-      return orders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    },
-    
-    // 获取状态样式类
-    getStatusClass(status: string): string {
-      const statusMap = {
-        'pending': 'status-pending',
-        'preparing': 'status-preparing',
-        'completed': 'status-completed',
-        'delivered': 'status-delivered'
-      };
-      return statusMap[status] || 'status-pending';
-    },
-    
-    // 格式化时间
-    formatTime(date: Date): string {
-      const now = new Date();
-      const time = new Date(date);
-      const diff = now.getTime() - time.getTime();
-      
-      if (diff < 60000) { // 1分钟内
-        return '刚刚';
-      } else if (diff < 3600000) { // 1小时内
-        return Math.floor(diff / 60000) + '分钟前';
-      } else if (diff < 86400000) { // 24小时内
-        return Math.floor(diff / 3600000) + '小时前';
-      } else {
-        return time.toLocaleDateString() + ' ' + time.toLocaleTimeString();
-      }
-    },
-    
-    // 查看全部订单
-    viewAllOrders() {
-      this.$emit('item-index', 0); // 切换到订单管理页面
+  } catch (error) {
+    console.error('加载统计数据失败:', error)
+    // 使用模拟数据作为备用
+    statistics.value = {
+      productsCount: 156,
+      completedOrders: 1248,
+      employeesCount: 12,
+      todayRevenue: 15680.50
     }
   }
+}
+
+// 获取当前活跃员工数量
+const getActiveEmployeesCount = (): Promise<number> => {
+  return new Promise((resolve, reject) => {
+    const token = uni.getStorageSync('token')
+    
+    if (!token) {
+      console.error('未找到token')
+      reject(new Error('未找到token'))
+      return
+    }
+    
+    uni.request({
+      url: 'http://127.0.0.1:8083/api/employees/active',
+      method: 'GET',
+      timeout: 10000, // 10秒超时
+      header: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': '*/*'
+      },
+      success: (res) => {
+        console.log('获取员工数量响应:', res)
+        console.log('响应状态码:', res.statusCode)
+        console.log('响应数据:', res.data)
+        
+        if (res.statusCode === 200) {
+          // 检查不同的响应数据结构
+          let employeesCount = 0
+          
+           if (res.data && typeof res.data === 'object') {
+				let employeesCount = res.data.data
+				resolve(employeesCount)
+			}
+        } else {
+          console.error('HTTP请求失败，状态码:', res.statusCode)
+          const errorMsg = res.data?.message || `HTTP ${res.statusCode} 错误`
+          reject(new Error(errorMsg))
+        }
+      },
+      fail: (err) => {
+        console.error('获取员工数量请求失败:', err)
+        reject(new Error('网络请求失败: ' + (err.errMsg || '未知错误')))
+      }
+    })
+  })
+}
+
+// 加载最新订单
+const loadRecentOrders = async (): Promise<void> => {
+  try {
+    // 模拟API调用
+    const response = await mockApiCall('/api/orders/recent?limit=10')
+    recentOrders.value = response.data
+  } catch (error) {
+    console.error('加载最新订单失败:', error)
+    // 使用模拟数据
+    recentOrders.value = generateMockOrders()
+  }
+}
+
+// 模拟API调用
+const mockApiCall = (url: string): Promise<{ data: Order[] }> => {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      if (url.includes('recent')) {
+        resolve({
+          data: generateMockOrders()
+        })
+      }
+    }, 500)
+  })
+}
+
+// 生成模拟订单数据
+const generateMockOrders = (): Order[] => {
+  const orders: Order[] = []
+  const customers = ['张三', '李四', '王五', '赵六', '钱七', '孙八', '周九', '吴十']
+  const statuses = [
+    { value: 'pending', text: '待处理' },
+    { value: 'preparing', text: '制作中' },
+    { value: 'completed', text: '已完成' },
+    { value: 'delivered', text: '已送达' }
+  ]
+  
+  for (let i = 0; i < 10; i++) {
+    const status = statuses[Math.floor(Math.random() * statuses.length)]
+    orders.push({
+      id: 1000 + i,
+      customerName: customers[Math.floor(Math.random() * customers.length)],
+      itemsCount: Math.floor(Math.random() * 5) + 1,
+      totalAmount: (Math.random() * 200 + 50).toFixed(2),
+      status: status.value,
+      statusText: status.text,
+      createdAt: new Date(Date.now() - Math.random() * 86400000) // 24小时内的随机时间
+    })
+  }
+  
+  return orders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+}
+
+// 获取状态样式类
+const getStatusClass = (status: string): string => {
+  const statusMap: Record<string, string> = {
+    'pending': 'status-pending',
+    'preparing': 'status-preparing',
+    'completed': 'status-completed',
+    'delivered': 'status-delivered'
+  }
+  return statusMap[status] || 'status-pending'
+}
+
+// 格式化时间
+const formatTime = (date: Date): string => {
+  const now = new Date()
+  const time = new Date(date)
+  const diff = now.getTime() - time.getTime()
+  
+  if (diff < 60000) { // 1分钟内
+    return '刚刚'
+  } else if (diff < 3600000) { // 1小时内
+    return Math.floor(diff / 60000) + '分钟前'
+  } else if (diff < 86400000) { // 24小时内
+    return Math.floor(diff / 3600000) + '小时前'
+  } else {
+    return time.toLocaleDateString() + ' ' + time.toLocaleTimeString()
+  }
+}
+
+// 查看全部订单
+const viewAllOrders = (): void => {
+  emit('item-index', 0) // 切换到订单管理页面
 }
 </script>
 

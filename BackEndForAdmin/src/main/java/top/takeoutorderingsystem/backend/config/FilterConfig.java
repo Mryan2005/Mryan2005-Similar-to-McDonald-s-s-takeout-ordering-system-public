@@ -16,6 +16,7 @@ public class FilterConfig {
         FilterRegistrationBean<JwtFilter> registrationBean = new FilterRegistrationBean<>();
         registrationBean.setFilter(new JwtFilter());
         registrationBean.addUrlPatterns("/api/*"); // 保护的接口路径
+        registrationBean.setOrder(1);     // 设置过滤器的优先级
         return registrationBean;
     }
 }

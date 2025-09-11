@@ -1,4 +1,3 @@
-// src/main/java/top/takeoutorderingsystem/backend/filter/JwtFilter.java
 package top.takeoutorderingsystem.backend.filter;
 
 import jakarta.servlet.*;
@@ -18,6 +17,15 @@ public class JwtFilter implements Filter {
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         HttpServletRequest req = (HttpServletRequest) request;
+        String requestURI = req.getRequestURI();
+        String method = req.getMethod();
+
+        // 放行不需要验证的路径或OPTIONS请求
+        if (shouldSkipFilter(requestURI, method)) {
+            chain.doFilter(request, response);
+            return;
+        }
+
         String authHeader = req.getHeader("Authorization");
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             String token = authHeader.substring(7);
@@ -33,4 +41,18 @@ public class JwtFilter implements Filter {
         ((HttpServletResponse) response).setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.getWriter().write("未提供 Token");
     }
+
+    private boolean shouldSkipFilter(String requestURI, String method) {
+        // 放行OPTIONS请求（CORS预检请求）
+        if ("OPTIONS".equals(method)) {
+            return true;
+        }
+
+        // 定义不需要JWT验证的路径
+        return requestURI.startsWith("/api/auth/") ||
+                requestURI.startsWith("/api/public/") ||
+                requestURI.equals("/api/login") ||
+                requestURI.equals("/api/register");
+    }
+
 }
