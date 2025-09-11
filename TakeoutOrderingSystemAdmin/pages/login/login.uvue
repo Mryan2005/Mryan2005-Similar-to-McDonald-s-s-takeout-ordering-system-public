@@ -280,8 +280,11 @@ export default {
         
         // 保存登录状态
         saveLoginState(data: { token: string; expiration: string; userInfo: Employee }) {
+            const currentTime = Date.now();
+            const expirationTime = currentTime + (parseInt(data.expiration) * 1000); // 转换为毫秒并加上当前时间
+
             uni.setStorageSync('token', data.token);
-            uni.setStorageSync('expiration', data.expiration);
+            uni.setStorageSync('expiration', expirationTime.toString());
             uni.setStorageSync('userInfo', data.userInfo);
 
             uni.addInterceptor('request', {

@@ -101,9 +101,9 @@ public class FrontDeskLoginController {
         return new ResponseMessage<>(200, "Token有效", data);
     }
 
-    @GetMapping("/auth/refreshToken")
-    public ResponseMessage<?> refreshToken(@RequestBody Map<String, String> requestBody) {
-        String token = requestBody.get("token");
+    @GetMapping("/auth/employee/refreshToken")
+    public ResponseMessage<?> refreshToken(@RequestHeader("Authorization") String authorizationHeader) {
+        String token = authorizationHeader;
         if (token == null || token.isEmpty()) {
             return new ResponseMessage<>(401, "Token不能为空", null);
         }
