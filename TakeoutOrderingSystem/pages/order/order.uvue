@@ -206,10 +206,33 @@ export default {
     },
     
     viewOrderDetail(orderId) {
-      uni.navigateTo({
-        url: `/pages/order/detail?id=${orderId}`
-      });
-    },
+        try {
+          // 添加跳转前的校验
+          if (!orderId) {
+            uni.showToast({ title: '订单号无效', icon: 'none' });
+            return;
+          }
+    
+          // 显示加载状态
+          uni.showLoading({ title: '加载中...', mask: true });
+    
+          uni.navigateTo({
+            url: `/pages/orderDetail/orderDetail?id=${orderId}`,
+            success: () => {
+              console.log('跳转成功，订单ID:', orderId);
+            },
+            fail: (err) => {
+              console.error('跳转失败:', err);
+              uni.showToast({ title: '打开订单失败', icon: 'none' });
+            },
+            complete: () => {
+              uni.hideLoading();
+            }
+          });
+        } catch (e) {
+          console.error('跳转异常:', e);
+        }
+      },
     
     async payOrder(orderId) {
       uni.showLoading({ title: '支付中...', mask: true });
@@ -242,7 +265,7 @@ export default {
     },
     
     goShopping() {
-      uni.switchTab({
+      uni.navigateTo({
         url: '/pages/index/index'
       });
     }
