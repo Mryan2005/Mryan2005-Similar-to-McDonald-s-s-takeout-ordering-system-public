@@ -1,13 +1,14 @@
 <template>
-  <div class="layout">
-    <headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
-    <div class="main">
-      <div class="content">
-        <!-- 根据当前选中的导航项显示对应的组件 -->
-        <dashboard></dashboard>
-      </div>
-    </div>
-  </div>
+	<loginStatusChecker></loginStatusChecker>
+  	<div class="layout">
+		<headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
+		<div class="main">
+		<div class="content">
+			<!-- 根据当前选中的导航项显示对应的组件 -->
+			<dashboard></dashboard>
+		</div>
+		</div>
+  	</div>
 </template>
 <script>
     import headerbar from '@/components/headerbar.uvue';
@@ -16,7 +17,7 @@
     import orderManager from '@/components/orderManager.uvue';
     import employeeManager from '@/components/employeeManager.uvue';
     import personalCenter from '@/components/personalCenter.uvue';
-
+    import loginStatusChecker from '@/components/loginStatusChecker.uvue';
     export default {
         data() {
             return {
@@ -29,7 +30,8 @@
             menuManager,
             orderManager,
             employeeManager,
-            personalCenter
+            personalCenter,
+			loginStatusChecker
         },
         onLoad() {
             // 默认显示主页，不再直接跳转

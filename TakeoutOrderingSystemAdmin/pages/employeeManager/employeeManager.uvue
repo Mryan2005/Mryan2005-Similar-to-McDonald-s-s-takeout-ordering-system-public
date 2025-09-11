@@ -1,12 +1,16 @@
 <template>
+	<loginStatusChecker></loginStatusChecker>
 	<headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
 </template>
 
 <script>
 	import headerbar from '@/components/headerbar.uvue';
+	import loginStatusChecker from '@/components/loginStatusChecker.uvue';
+
 	export default {
 		components: {
-			headerbar
+			headerbar,
+			loginStatusChecker
 		},
 		data() {
 			return {

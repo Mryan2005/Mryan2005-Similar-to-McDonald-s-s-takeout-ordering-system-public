@@ -253,7 +253,7 @@ export default {
                                     success: true,
                                     data: {
                                         expiration: result.data!.expiration,
-                                        token: result.data!.token || result.token || '',
+                                        token: result.data!.token!,
                                         userInfo: result.data!.employee,
                                     }
                                 });

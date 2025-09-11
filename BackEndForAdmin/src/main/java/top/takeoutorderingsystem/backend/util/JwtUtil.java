@@ -20,7 +20,7 @@ public class JwtUtil {
     @Value("${app.jwt.expiration}")
     private long expiration;
 
-    private Key key;
+    private static Key key;
 
     public JwtUtil(@Value("${app.jwt.secret}") String secret, @Value("${app.jwt.expiration}") long expiration) {
         byte[] keyBytes = secret.getBytes();
@@ -59,7 +59,7 @@ public class JwtUtil {
     }
 
     // 验证令牌
-    public boolean validateToken(String token) {
+    public static boolean validateToken(String token) {
         try {
             Jwts.parserBuilder()
                     .setSigningKey(key)
@@ -73,7 +73,7 @@ public class JwtUtil {
     }
 
     // 获取令牌中的用户名
-    public String getUsername(String token) {
+    public String getId(String token) {
         try {
             Claims claims = Jwts.parserBuilder()
                     .setSigningKey(key)

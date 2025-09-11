@@ -1,4 +1,5 @@
 <template>
+  <loginStatusChecker></loginStatusChecker>
 	<headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
   <div class="order-container">
     <!-- 工具栏 -->
@@ -254,10 +255,13 @@
 
 <script>
 	import headerbar from '@/components/headerbar.uvue';
+	import loginStatusChecker from '@/components/loginStatusChecker.uvue';
+
 export default {
   name: "orderManager",
   components: {
-	  headerbar
+    headerbar,
+    loginStatusChecker
   },
   data() {
     return {
