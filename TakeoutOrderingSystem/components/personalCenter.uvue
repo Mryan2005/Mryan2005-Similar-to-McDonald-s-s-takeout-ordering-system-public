@@ -4,11 +4,9 @@
 	    <view class="user-header">
 	        <view class="avatar">
 				<image src="/static/imgs/avatar.jpg" mode="aspectFill" class="auto-size-image"></image>
-	            <!--<image v-if="userInfo.avatar" :src="userInfo.avatar" mode="aspectFill" class="avatar-image"></image>
-	            <uni-icons v-else type="person" size="40" color="#6a93cb"></uni-icons>-->
 	        </view>
 	        <view class="user-info">
-	            <text class="nickname">有只黑猫叫影猫</text>
+	            <text class="nickname">{{ userInfo.name || '未设置用户名' }}</text>
 	        </view>
 	    </view>
 	    
@@ -61,9 +59,9 @@
 	        <text class="menu-text">条款与规则</text>
 	        <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
 	    </view>
-	    <view class="menu-item" @click="navigateTo('settings')">
-	        <text class="menu-text" style="color: red;">删除账号</text>
-	        <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
+	    <view class="menu-item" @click="showDeleteConfirm">
+	      <text class="menu-text" style="color: red;">删除账号</text>
+	      <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
 	    </view>
 	    
 	    <view class="footer">
@@ -73,74 +71,183 @@
 </template>
 
 <script>
-	export default {
-		name:"personalCenter",
-		data() {
-			return {
-				
-			};
-		},
-		//mounted() {
-		//	let token = uni.getStorageSync('token')
-		//	console.debug(token);
-		//	if (token) {
-		//		this.validateToken(token);
-		//	} else {
-		//		uni.navigateTo({
-		//			url: '/pages/login/login',
-		//			success: res => {},
-		//			fail: () => {},
-		//			complete: () => {}
-		//		});
-		//	}
-		//},
-		methods: {
-			gotoQACenter() {
-				uni.navigateTo({
-					url: '/pages/QACenter/QACenter',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-			},
-			validateToken(token) {
-			    uni.request({
-			        url: 'http://127.0.0.1:8081/auth/validate-token',
-			        method: 'POST',
-			        header: {
-			            'Authorization': `Bearer ${token}`
-			        },
-			        success: (res) => {
-			            if (res.statusCode === 200) {
-			                console.log('Token有效')
-							uni.setStorageSync("userInfo", res.data.data.UserClass)
-			                // 可以选择直接跳转到首页
-			                // uni.switchTab({
-			                //     url: '/pages/index/index'
-			                // })
-			            } else {
-			                console.log('Token无效，清除存储')
-			                this.clearLoginInfo()
-							uni.navigateTo({
-								url: '/pages/login/login',
-								success: res => {},
-								fail: () => {},
-								complete: () => {}
-							});
-			            }
-			        },
-			        fail: (e) => {
-			            console.error('验证token失败:', e)
-			        }
-			    })
-			},
-			navigateTo(page) {
-			    uni.navigateTo({
-			        url: '/pages/' + page + '/' + page
-			    })
-			}
-		}
+interface UserInfo {
+	"id": 0,
+	"username": null,
+	"name": null,
+	"password": null,
+	"phone": null,
+	"email": null,
+	"level": 0,
+	"createdAt": null,
+	"updatedAt": null,
+	"passSalt": null,
+	"deleted": false
 	}
+export default {
+    name: "personalCenter",
+    data() {
+        return {
+            userInfo: {} as UserInfo,
+            isLoading: false // 新增：加载状态
+        };
+    },
+    mounted() {
+        let token = uni.getStorageSync('token')
+        console.debug(token);
+        if (token) {
+            this.validateToken(token);
+        } else {
+            uni.navigateTo({
+                url: '/pages/login/login'
+            });
+        }
+    },
+    methods: {
+        // 新增：获取用户信息方法
+        async fetchUserInfo() {
+            try {
+                this.isLoading = true;
+                const token = uni.getStorageSync('token');
+                
+                const response = await uni.request({
+                    url: 'http://localhost:8081/user/info',
+                    method: 'GET',
+                    header: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+            
+				//console.log('用户信息', response);
+				//console.log('用户信息2', response.data);
+                // 根据您提供的响应结构，直接访问数据
+                if (response.data.code === 200) {
+                    this.userInfo = response.data.data;
+                    uni.setStorageSync('userInfo', this.userInfo);
+                    console.log('用户信息获取成功', this.userInfo);
+                    
+                } else {
+                    console.error('获取用户信息失败', response[0].data.message);
+                }
+            } catch (error) {
+                console.error('获取用户信息异常', error);
+            } finally {
+                this.isLoading = false;
+            }
+        },
+
+        // 修改：验证Token成功后获取用户信息
+        validateToken(token) {
+            uni.request({
+                url: 'http://127.0.0.1:8081/auth/validate-token',
+                method: 'POST',
+                header: {
+                    'Authorization': `Bearer ${token}`
+                },
+                success: (res) => {
+                    if (res.statusCode === 200) {
+                        console.log('Token有效');
+						console.log('Token有效',token);
+                        // 新增：验证成功后获取用户信息
+                        this.fetchUserInfo();
+                    } else {
+                        console.log('Token无效，清除存储');
+                        this.clearLoginInfo();
+                        uni.navigateTo({
+                            url: '/pages/login/login'
+                        });
+                    }
+                },
+                fail: (e) => {
+                    console.error('验证token失败:', e);
+                }
+            });
+        },
+
+        // 新增：清理登录信息方法
+        clearLoginInfo() {
+            uni.removeStorageSync('token');
+            uni.removeStorageSync('userInfo');
+        },
+		
+		// 显示删除确认对话框
+		  showDeleteConfirm() {
+		    uni.showModal({
+		      title: '警告',
+		      content: '确定要永久删除账号吗？此操作不可撤销！',
+		      confirmColor: '#FF0000',
+		      confirmText: '确认删除',
+		      cancelText: '再想想',
+		      success: (res) => {
+		        if (res.confirm) {
+		          this.deleteAccount();
+		        }
+		      }
+		    });
+		  },
+		  
+		  // 实际删除账号的方法
+		  deleteAccount() {
+		    uni.showLoading({
+		      title: '正在删除...',
+		      mask: true
+		    });
+		    const token = uni.getStorageSync('token');
+		    uni.request({
+		      url: 'http://127.0.0.1:8081/user/delete',
+		      method: 'PUT',
+		      header: {
+		        'Authorization': `Bearer ${token}`,
+		        'Content-Type': 'application/x-www-form-urlencoded' // 新增关键头
+		      },
+		      data: {
+		        id: 4
+		      },
+		      success: (res) => {
+		        if (res.statusCode === 200) {
+		          uni.showToast({
+		            title: '账号已删除',
+		            icon: 'success'
+		          });
+		          this.clearLoginInfo();
+		          setTimeout(() => {
+		            uni.reLaunch({
+		              url: '/pages/login/login'
+		            });
+		          }, 1500);
+		        } else {
+		          uni.showToast({
+		            title: res.data.message || '删除失败',
+		            icon: 'none'
+		          });
+		        }
+		      },
+		      fail: (err) => {
+		        console.error('删除请求失败:', err);
+		        uni.showToast({
+		          title: '网络错误',
+		          icon: 'none'
+		        });
+		      },
+		      complete: () => {
+		        uni.hideLoading();
+		      }
+		    });
+		  },
+
+        gotoQACenter() {
+            uni.navigateTo({
+                url: '/pages/QACenter/QACenter'
+            });
+        },
+        
+        navigateTo(page) {
+            uni.navigateTo({
+                url: '/pages/' + page + '/' + page
+            });
+        }
+    }
+}
 </script>
 
 <style>

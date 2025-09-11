@@ -1,5 +1,6 @@
 package top.takeoutorderingsystem.backend.service;
 
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import top.takeoutorderingsystem.backend.exception.UserNotFound;
@@ -11,6 +12,7 @@ import top.takeoutorderingsystem.backend.repository.OrderRepository;
 import top.takeoutorderingsystem.backend.repository.UserRepo;
 
 import java.util.List;
+import java.util.Optional;
 
 
 @Service
@@ -51,6 +53,19 @@ public class UserService implements IUserService {
         //userInfo.setCoupons(user.getCoupons());
         //userInfo.setGiftCards(user.getGiftCards());
         return userInfo;
+    }
+
+    @Transactional
+    public void softDeleteByUsername(String username) {
+        Optional<User> userOptional = Optional.ofNullable(userRepo.findByUsername(username));
+        User user = userOptional.orElseThrow(() -> new RuntimeException("用户不存在"));
+
+        if (user.getDeleted() == 1) {
+            throw new RuntimeException("账号已处于删除状态");
+        }
+
+        user.setDeleted(1);
+        userRepo.save(user);
     }
 
     @Override

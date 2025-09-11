@@ -42,6 +42,6 @@ public class User {
     @Column(name = "pass_salt", nullable = false)
     private String passSalt; // 密码盐，用于加密密码的安全性增强
 
-    @Column(name = "deleted", nullable = false)
-    private boolean deleted; // 是否被删除
+    @Column(name = "deleted", nullable = false, columnDefinition = "tinyint(1) default 0")
+    private Integer deleted = 0;// 是否被删除
 }
