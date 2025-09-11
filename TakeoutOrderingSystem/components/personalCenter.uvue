@@ -1,6 +1,74 @@
 <template>
-	<view>
-		<text>This is PersonalCenter</text>
+	<view class="container">
+	    <!-- 顶部用户信息 -->
+	    <view class="user-header">
+	        <view class="avatar">
+				<image src="/static/imgs/avatar.jpg" mode="aspectFill" class="auto-size-image"></image>
+	            <!--<image v-if="userInfo.avatar" :src="userInfo.avatar" mode="aspectFill" class="avatar-image"></image>
+	            <uni-icons v-else type="person" size="40" color="#6a93cb"></uni-icons>-->
+	        </view>
+	        <view class="user-info">
+	            <text class="nickname">有只黑猫叫影猫</text>
+	        </view>
+	    </view>
+	    
+	    <!-- 积分卡券区域 -->
+	    <view class="stats">
+	        <view class="stat-item">
+	            <text class="stat-value">0</text>
+	            <text class="stat-label">积分</text>
+	        </view>
+	        <view class="stat-item">
+	            <text class="stat-value">0</text>
+	            <text class="stat-label">余额</text>
+	        </view>
+	    </view>
+	    
+		<view class="stats">
+			<!-- 我的订单 -->
+			<view class="module" @click="navigateTo('order')">
+				<view class="module-icon blue-icon">
+					<uni-icons type="list" size="16" color="#ffffff"></uni-icons>
+				</view>
+				<view class="module-text">
+					<text class="module-title">我的订单</text>
+					<text class="module-desc">查看最近的订单</text>
+				</view>
+			</view>
+			
+			<!-- 联系客服-->
+			<view class="module">
+				<view class="module-icon purple-icon">
+					<uni-icons type="phone" size="16" color="#ffffff"></uni-icons>
+				</view>
+				<view class="module-text">
+					<text class="module-title">联系客服</text>
+					<text class="module-desc">欢迎您提出建议</text>
+				</view>
+			</view>
+		</view>
+	    
+	    <!-- 菜单项 -->
+	    <view class="menu-item" @click="navigateTo('changePassword')">
+	        <text class="menu-text">修改密码</text>
+	        <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
+	    </view>
+	    <view class="menu-item" @click="navigateTo('address')">
+	        <text class="menu-text">我的地址</text>
+	        <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
+	    </view>
+	    <view class="menu-item" @click="navigateTo('terms')">
+	        <text class="menu-text">条款与规则</text>
+	        <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
+	    </view>
+	    <view class="menu-item" @click="navigateTo('settings')">
+	        <text class="menu-text" style="color: red;">删除账号</text>
+	        <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
+	    </view>
+	    
+	    <view class="footer">
+	        <text>© 2025 个人中心 | 版本 1.0.0</text>
+	    </view>
 	</view>
 </template>
 
@@ -12,20 +80,20 @@
 				
 			};
 		},
-		mounted() {
-			let token = uni.getStorageSync('token')
-			console.debug(token);
-			if (token) {
-				this.validateToken(token);
-			} else {
-				uni.navigateTo({
-					url: '/pages/login/login',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-			}
-		},
+		//mounted() {
+		//	let token = uni.getStorageSync('token')
+		//	console.debug(token);
+		//	if (token) {
+		//		this.validateToken(token);
+		//	} else {
+		//		uni.navigateTo({
+		//			url: '/pages/login/login',
+		//			success: res => {},
+		//			fail: () => {},
+		//			complete: () => {}
+		//		});
+		//	}
+		//},
 		methods: {
 			gotoQACenter() {
 				uni.navigateTo({
@@ -66,10 +134,157 @@
 			        }
 			    })
 			},
+			navigateTo(page) {
+			    uni.navigateTo({
+			        url: '/pages/' + page + '/' + page
+			    })
+			}
 		}
 	}
 </script>
 
 <style>
-
+    .container {
+        background: white;
+    }
+    
+    .user-header {
+        display: flex;
+        align-items: center;
+		flex-direction: row;
+		background-color: aliceblue;
+		padding-top: 10px;
+		padding-bottom: 10px;
+    }
+    
+    .avatar {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+		margin-left: 15px;
+        margin-right: 15px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+    }
+    
+	.auto-size-image {
+	    width: 100%;
+	    height: 100%;
+	    object-fit: cover;
+	}
+	
+    .user-info {
+        flex: 1;
+    }
+    
+    .nickname {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 5px;
+        display: block;
+    }
+    
+    .stats {
+        display: flex;
+        padding: 5px;
+        background: white;
+        text-align: center;
+		flex-direction: row;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .stat-item {
+        flex: 1;
+        padding: 10px;
+		align-items: center;
+    }
+    
+    .stat-value {
+        font-size: 24px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 5px;
+        display: block;
+    }
+    
+    .stat-label {
+        font-size: 13px;
+        color: #888;
+        display: block;
+    }
+    
+    .module {
+        flex: 1;
+        margin-top: 5px;
+		margin-bottom: 5px;
+        align-items: center;
+		flex-direction: row;
+		border-left: 1px solid #eee;
+		border-right: 1px solid #eee;
+    }
+    
+    .module-text {
+        display: flex;
+        align-items: left;
+        margin-bottom: 8px;
+    }
+    
+    .module-icon {
+        width: 34px;
+        height: 34px;
+		margin-left: 10px;
+		margin-right: 15px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+    }
+    
+    .blue-icon {
+        background-color: #3498db;
+    }
+    
+    .purple-icon {
+        background-color: #40c200;
+    }
+    
+    .module-title {
+        font-size: 16px;
+        font-weight: 600;
+		margin-top: 3px;
+		margin-bottom: 3px;
+    }
+    
+    .module-desc {
+        font-size: 13px;
+        color: #888;
+        display: block;
+    }
+    
+    .menu-item {
+        padding: 16px 20px;
+        background: white;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    
+    .menu-text {
+        font-size: 15px;
+    }
+    
+    .footer {
+        padding-left: 20px;
+        text-align: center;
+        color: #999;
+        font-size: 10px;
+        background: white;
+        margin-top: 10px;
+		margin-bottom: 20px;
+    }
 </style>
