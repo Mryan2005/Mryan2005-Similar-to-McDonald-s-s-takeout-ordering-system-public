@@ -17,6 +17,20 @@
 		},
 		{
 			"path" : "pages/login/login"
+		},
+		{
+			"path" : "pages/personalCenter/personalCenter",
+			"style" : 
+			{
+				"navigationBarTitleText" : ""
+			}
+		},
+		{
+			"path" : "pages/adsRelease/adsRelease",
+			"style" : 
+			{
+				"navigationBarTitleText" : ""
+			}
 		}
 	],
 	"globalStyle": {

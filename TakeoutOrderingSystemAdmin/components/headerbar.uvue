@@ -23,6 +23,9 @@
 				<view class="dropdown-item" @click.stop="navClick(9394)">
 				    <text>个人中心</text>
 				</view>
+				<view class="dropdown-item" @click.stop="navClick(900001)">
+				    <text>帮助</text>
+				</view>
                 <view class="dropdown-item" @click.stop="logout">
                     <text>退出登录</text>
                 </view>
@@ -48,6 +51,7 @@
                 // 导航列表
                 navList: [
 					{ name: '概览' },
+					{ name: '广告定制' },
                     { name: '订单管理' },
                     { name: '菜品管理' },
                     { name: '员工管理' }
@@ -63,9 +67,11 @@
         methods: {
             // 导航点击事件
             navClick(index: number) {
-                if (this.currentActiveIndex === index) return;
                 this.currentActiveIndex = index;
                 this.$emit('item-index', index);
+				if(index === 900001 || index === 9394) {
+					this.showDropdown = false; // 关闭下拉菜单
+				}
             },
             // 切换下拉菜单显示状态
             toggleDropdown() {
@@ -105,7 +111,7 @@
 }
 
 .logo-area {
-    margin-right: 60px;
+    margin-right: 10px;
     .title {
         font-size: 22px;
         font-weight: bold;
@@ -124,7 +130,7 @@
     display: flex;
     align-items: center;
     height: 100%;
-    padding: 0 20px;
+    padding: 0 10px;
     cursor: pointer;
     position: relative;
     transition: color 0.3s;
@@ -143,15 +149,6 @@
     .nav-text {
         color: #2979ff;
         font-weight: 500;
-    }
-    &::after {
-        content: '';
-        position: absolute;
-        bottom: 0;
-        left: 20px;
-        right: 20px;
-        height: 2px;
-        background-color: #2979ff;
     }
 }
 

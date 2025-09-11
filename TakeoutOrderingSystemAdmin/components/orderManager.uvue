@@ -48,11 +48,23 @@
         <table class="order-table">
           <thead>
             <tr>
-              <th>订单信息</th>
-              <th>客户信息</th>
+              <th @click="toggleSort('orderNumber')" class="sortable-header">
+                订单信息
+                <span class="sort-indicator" :class="getSortClass('orderNumber')">↕️</span>
+              </th>
+              <th @click="toggleSort('customerName')" class="sortable-header">
+                客户信息
+                <span class="sort-indicator" :class="getSortClass('customerName')">↕️</span>
+              </th>
               <th>订单详情</th>
-              <th>金额</th>
-              <th>状态</th>
+              <th @click="toggleSort('totalAmount')" class="sortable-header">
+                金额
+                <span class="sort-indicator" :class="getSortClass('totalAmount')">↕️</span>
+              </th>
+              <th @click="toggleSort('status')" class="sortable-header">
+                状态
+                <span class="sort-indicator" :class="getSortClass('status')">↕️</span>
+              </th>
               <th>操作</th>
             </tr>
           </thead>

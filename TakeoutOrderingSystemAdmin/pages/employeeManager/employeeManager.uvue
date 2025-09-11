@@ -1,26 +1,113 @@
 <template>
-	<!-- #ifdef APP -->
-	<scroll-view style="flex:1">
-	<!-- #endif -->
-		
-	<!-- #ifdef APP -->
-	</scroll-view>
-	<!-- #endif -->
+	<headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
 </template>
 
 <script>
+	import headerbar from '@/components/headerbar.uvue';
 	export default {
+		components: {
+			headerbar
+		},
 		data() {
 			return {
-				
+				indexDockbar: 4 // 默认显示主页仪表板
 			}
 		},
 		methods: {
-			
+			/**
+			 * 更改Part的函数
+			 * @param { number } index 顶部栏指向的页面
+			 * @return { void } 没有返回值
+			 */
+			changePart(index: number): void {
+				console.log('父组件接收到子组件传递的值:', index);
+				this.indexDockbar = index; // 更新当前选中的导航索引
+				
+				// 根据索引值执行不同的操作
+				switch(index) {
+					case 0:
+						console.log('切换到主页');
+						uni.navigateTo({
+							url: '/pages/index/index',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 1:
+						console.log('切换到广告定制');
+						uni.navigateTo({
+							url: '/pages/adsRelease/adsRelease',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 2:
+						console.log('切换到订单管理');
+						uni.navigateTo({
+							url: '/pages/orderManage/orderManage',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 3:
+						console.log('切换到菜品管理');
+						uni.navigateTo({
+							url: '/pages/menuManager/menuManager',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 4:
+						console.log('切换到员工管理');
+						uni.navigateTo({
+							url: '/pages/employeeManager/employeeManager',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 9394:
+						console.log('切换到个人中心');
+						uni.navigateTo({
+							url: '/pages/personalCenter/personalCenter',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						})
+						break;	
+					default:
+						console.log('未知的导航项');
+				}
+			}
 		}
 	}
 </script>
 
 <style>
-
+	.layout {
+		display: flex;
+		flex-direction: column;
+		height: 100vh; /* 撑满浏览器窗口 */
+    }
+    
+    .header {
+		height: 60px; /* header 高度 */
+		flex-shrink: 0;
+    }
+    
+    .main {
+        display: flex;
+        flex-direction: column;
+        flex: 1; /* 剩余空间全部交给 main */
+    }
+    
+    .content {
+		width: 100%;
+		height: 100%; /* 占满 main 区域 */
+		overflow-y: auto; /* 允许垂直滚动 */
+    }
 </style>
