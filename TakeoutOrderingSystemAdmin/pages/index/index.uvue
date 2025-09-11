@@ -2,7 +2,7 @@
   <div class="layout">
     <headerbar class="header" @item-index="changePart"></headerbar>
     <div class="main">
-      <menuManager class="content"></menuManager>
+      <menuManager class="content" v-if="indexDockbar===1"></menuManager>
     </div>
   </div>
 </template>
@@ -14,7 +14,8 @@
 	export default {
 		data() {
 			return {
-				title: 'Hello'
+				title: 'Hello',
+				indexDockbar: 0
 			}
 		},
 		components: {
@@ -26,9 +27,14 @@
 
 		},
 		methods: {
-			changePart(index) {
+			/**
+			 * 更改Part的函数
+			 * @param { number } index 顶部栏指向的页面
+			 * @return { void } 没有返回值
+			 */
+			changePart(index: number): void {
                 console.log('父组件接收到子组件传递的值:', index);
-                this.changePart = index; // 更新当前选中的导航索引
+                this.indexDockbar = index; // 更新当前选中的导航索引
                 
                 // 根据索引值执行不同的操作
                 switch(index) {
