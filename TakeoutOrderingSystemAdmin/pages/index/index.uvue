@@ -3,6 +3,8 @@
     <headerbar class="header" @item-index="changePart"></headerbar>
     <div class="main">
       <menuManager class="content" v-if="indexDockbar===1"></menuManager>
+      <orderManager class="content" v-if="indexDockbar===0"></orderManager>
+      <employeeManager class="content" v-if="indexDockbar===3"></employeeManager>
     </div>
   </div>
 </template>
@@ -10,6 +12,7 @@
 	import headerbar from '@/components/headerbar.uvue';
 	import menuManager from '@/components/menuManager.uvue';
 	import orderManager from '@/components/orderManager.uvue';
+	import employeeManager from '@/components/employeeManager.uvue';
 
 	export default {
 		data() {
@@ -21,7 +24,8 @@
 		components: {
 			headerbar,
 			menuManager,
-			orderManager
+			orderManager,
+			employeeManager
 		},
 		onLoad() {
 
