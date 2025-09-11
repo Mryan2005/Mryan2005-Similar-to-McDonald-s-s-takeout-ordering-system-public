@@ -19,7 +19,7 @@
       
       <div class="toolbar-actions">
         <div class="stats-info">
-          <span class="stats-item">总菜品: {{ dishes.length }}</span>
+          <span class="stats-item">总菜品: {{ totalCount }}</span>
           <span class="stats-item">在售: {{ availableCount }}</span>
         </div>
         <button @click="openAddModal" class="btn btn-primary">
@@ -105,6 +105,34 @@
             </tr>
           </tbody>
         </table>
+        
+        <!-- 分页器 -->
+        <div class="pagination">
+          <button 
+            @click="changePage(currentPage - 1)" 
+            :disabled="currentPage <= 1 || loading"
+            class="btn-page"
+          >
+            上一页
+          </button>
+          
+          <div class="page-info">
+            <span>第 {{ currentPage }} 页，共 {{ totalPages }} 页</span>
+            <select v-model="pageSize" @change="changePageSize" class="page-size-select">
+              <option value="10">10条/页</option>
+              <option value="20">20条/页</option>
+              <option value="50">50条/页</option>
+            </select>
+          </div>
+          
+          <button 
+            @click="changePage(currentPage + 1)" 
+            :disabled="currentPage >= totalPages || loading"
+            class="btn-page"
+          >
+            下一页
+          </button>
+        </div>
       </div>
 
       <!-- 空状态 -->
@@ -281,56 +309,15 @@ export default {
   data() {
     return {
 		indexDockbar: 3,
-      dishes: [
-        {
-          id: 1,
-          name: '宫保鸡丁',
-          category: '热菜',
-          description: '经典川菜，鸡肉嫩滑，花生酥脆',
-          price: 28.00,
-          originalPrice: 32.00,
-          stock: 25,
-          image: 'https://example.com/gongbao.jpg',
-          isAvailable: true
-        },
-        {
-          id: 2,
-          name: '麻婆豆腐',
-          category: '热菜',
-          description: '四川传统名菜，麻辣鲜香',
-          price: 18.00,
-          originalPrice: null,
-          stock: 30,
-          image: '',
-          isAvailable: true
-        },
-        {
-          id: 3,
-          name: '西湖牛肉羹',
-          category: '汤类',
-          description: '杭州名菜，汤鲜味美',
-          price: 22.00,
-          originalPrice: null,
-          stock: 8,
-          image: '',
-          isAvailable: false
-        },
-        {
-          id: 4,
-          name: '扬州炒饭',
-          category: '主食',
-          description: '粒粒分明，配菜丰富',
-          price: 15.00,
-          originalPrice: null,
-          stock: 20,
-          image: '',
-          isAvailable: true
-        }
-      ],
+      dishes: [],
+      totalCount: 0,
       searchText: '',
       showModal: false,
       isEditMode: false,
       loading: false,
+      currentPage: 1,
+      pageSize: 20,
+      totalPages: 0,
       currentDish: {
         id: null,
         name: '',
@@ -359,7 +346,79 @@ export default {
       return this.dishes.filter(dish => dish.isAvailable).length;
     }
   },
+  created() {
+    this.loadDishes();
+  },
   methods: {
+    // 获取Authorization token
+    getAuthToken() {
+      const token = uni.getStorageSync('token');
+      if (!token) {
+        uni.showToast({
+          title: '请先登录',
+          icon: 'none'
+        });
+        uni.navigateTo({
+          url: '/pages/login/login'
+        });
+        return null;
+      }
+      return token;
+    },
+
+    // 加载菜品列表
+    async loadDishes() {
+      const token = this.getAuthToken();
+      if (!token) return;
+
+      this.loading = true;
+      try {
+        const res = await uni.request({
+          url: 'http://127.0.0.1:8083/api/menu/getAll',
+          method: 'GET',
+          header: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          data: {
+            page: this.currentPage,
+            size: this.pageSize
+          }
+        });
+        console.log('获取菜品列表响应:', res);
+        if (res.statusCode === 200 && res.data.code === 200) {
+          this.dishes = res.data.data || [];
+          this.totalCount = res.data.data.total || 0;
+          this.totalPages = Math.ceil(this.totalCount / this.pageSize);
+        } else {
+          uni.showToast({
+            title: res.data.message || '获取菜品列表失败',
+            icon: 'none'
+          });
+        }
+      } catch (error) {
+        console.error('加载菜品失败:', error);
+        uni.showToast({
+          title: '网络错误，请重试',
+          icon: 'none'
+        });
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    // 分页相关方法
+    changePage(page) {
+      if (page < 1 || page > this.totalPages || this.loading) return;
+      this.currentPage = page;
+      this.loadDishes();
+    },
+
+    changePageSize() {
+      this.currentPage = 1;
+      this.loadDishes();
+    },
+
 	/**
 	 * 更改Part的函数
 	 * @param { number } index 顶部栏指向的页面
@@ -441,7 +500,7 @@ export default {
     openAddModal() {
       this.isEditMode = false;
       this.currentDish = {
-        id: Date.now(),
+        id: null,
         name: '',
         category: '',
         description: '',
@@ -461,7 +520,7 @@ export default {
     closeModal() {
       this.showModal = false;
       this.currentDish = {
-        id: 0,
+        id: null,
         name: '',
         category: '',
         description: '',
@@ -472,24 +531,165 @@ export default {
         isAvailable: true
       };
     },
-    saveDish() {
-      if (this.isEditMode) {
-        const index = this.dishes.findIndex(dish => dish.id === this.currentDish.id);
-        if (index !== -1) {
-          this.dishes[index] = { ...this.currentDish };
+    // 保存菜品（添加或修改）
+    async saveDish() {
+      const token = this.getAuthToken();
+      if (!token) return;
+
+      if (!this.currentDish.name || !this.currentDish.category || !this.currentDish.description) {
+        uni.showToast({
+          title: '请填写完整信息',
+          icon: 'none'
+        });
+        return;
+      }
+
+      this.loading = true;
+      try {
+        const dishData = {
+          name: this.currentDish.name,
+          category: this.currentDish.category,
+          description: this.currentDish.description,
+          price: parseFloat(this.currentDish.price),
+          originalPrice: this.currentDish.originalPrice ? parseFloat(this.currentDish.originalPrice) : null,
+          stock: parseInt(this.currentDish.stock),
+          image: this.currentDish.image,
+          isAvailable: this.currentDish.isAvailable
+        };
+
+        let url, method;
+        if (this.isEditMode) {
+          url = 'http://127.0.0.1:8083/api/menu/update';
+          method = 'PUT';
+          dishData.id = this.currentDish.id;
+        } else {
+          url = 'http://127.0.0.1:8083/api/menu/add';
+          method = 'POST';
         }
-      } else {
-        this.dishes.push({ ...this.currentDish });
+
+        const res = await uni.request({
+          url: url,
+          method: method,
+          header: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          data: dishData
+        });
+
+        if (res.statusCode === 200 && res.data.code === 200) {
+          uni.showToast({
+            title: this.isEditMode ? '修改成功' : '添加成功',
+            icon: 'success'
+          });
+          this.closeModal();
+          this.loadDishes(); // 重新加载列表
+        } else {
+          uni.showToast({
+            title: res.data.message || (this.isEditMode ? '修改失败' : '添加失败'),
+            icon: 'none'
+          });
+        }
+      } catch (error) {
+        console.error('保存菜品失败:', error);
+        uni.showToast({
+          title: '网络错误，请重试',
+          icon: 'none'
+        });
+      } finally {
+        this.loading = false;
       }
-      this.closeModal();
     },
-    deleteDish(dishId) {
-      if (confirm('确定要删除这道菜品吗？此操作无法撤销。')) {
-        this.dishes = this.dishes.filter(dish => dish.id !== dishId);
+    // 删除菜品
+    async deleteDish(dishId) {
+      const result = await new Promise((resolve) => {
+        uni.showModal({
+          title: '确认删除',
+          content: '确定要删除这道菜品吗？此操作无法撤销。',
+          success: (res) => {
+            resolve(res.confirm);
+          }
+        });
+      });
+
+      if (!result) return;
+
+      const token = this.getAuthToken();
+      if (!token) return;
+
+      this.loading = true;
+      try {
+        const res = await uni.request({
+          url: `http://127.0.0.1:8083/api/menu/delete/${dishId}`,
+          method: 'DELETE',
+          header: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (res.statusCode === 200 && res.data.code === 200) {
+          uni.showToast({
+            title: '删除成功',
+            icon: 'success'
+          });
+          this.loadDishes(); // 重新加载列表
+        } else {
+          uni.showToast({
+            title: res.data.message || '删除失败',
+            icon: 'none'
+          });
+        }
+      } catch (error) {
+        console.error('删除菜品失败:', error);
+        uni.showToast({
+          title: '网络错误，请重试',
+          icon: 'none'
+        });
+      } finally {
+        this.loading = false;
       }
     },
-    toggleStatus(dish) {
-      dish.isAvailable = !dish.isAvailable;
+    // 切换菜品状态
+    async toggleStatus(dish) {
+      const token = this.getAuthToken();
+      if (!token) return;
+
+      const updatedDish = {
+        ...dish,
+        isAvailable: !dish.isAvailable
+      };
+
+      try {
+        const res = await uni.request({
+          url: 'http://127.0.0.1:8083/api/menu/update',
+          method: 'PUT',
+          header: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          data: updatedDish
+        });
+
+        if (res.statusCode === 200 && res.data.code === 200) {
+          dish.isAvailable = !dish.isAvailable;
+          uni.showToast({
+            title: dish.isAvailable ? '已上架' : '已下架',
+            icon: 'success'
+          });
+        } else {
+          uni.showToast({
+            title: res.data.message || '状态修改失败',
+            icon: 'none'
+          });
+        }
+      } catch (error) {
+        console.error('切换状态失败:', error);
+        uni.showToast({
+          title: '网络错误，请重试',
+          icon: 'none'
+        });
+      }
     },
     clearSearch() {
       this.searchText = '';
@@ -1094,6 +1294,68 @@ export default {
 .modal-enter-from, .modal-leave-to {
   opacity: 0;
   transform: scale(0.95);
+}
+
+/* 分页样式 */
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-top: 1px solid #e2e8f0;
+  background: #f7fafc;
+}
+
+.btn-page {
+  padding: 8px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: white;
+  color: #4a5568;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-page:hover:not(:disabled) {
+  background: #edf2f7;
+  border-color: #cbd5e0;
+}
+
+.btn-page:disabled {
+  background: #f7fafc;
+  color: #a0aec0;
+  cursor: not-allowed;
+}
+
+.page-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #718096;
+}
+
+.page-size-select {
+  padding: 4px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  background: white;
+  font-size: 12px;
+  outline: none;
+}
+
+/* 响应式分页 */
+@media (max-width: 768px) {
+  .pagination {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .page-info {
+    flex-direction: column;
+    gap: 8px;
+  }
 }
 
 /* 响应式设计 */

@@ -120,10 +120,14 @@ const loadStatistics = async (): Promise<void> => {
     const [employeesResponse] = await Promise.all([
       getActiveEmployeesCount()
     ])
+
+	const [menuResponse] = await Promise.all([
+	  getAvailableMenuCount()
+	])
     
     // 设置统计数据，员工数量使用真实API数据，其他使用模拟数据
     statistics.value = {
-      productsCount: 156, // 模拟数据，后续可替换为真实API
+      productsCount: menuResponse, // 模拟数据，后续可替换为真实API
       completedOrders: 1248, // 模拟数据，后续可替换为真实API
       employeesCount: employeesResponse, // 使用真实API数据
       todayRevenue: 15680.50 // 模拟数据，后续可替换为真实API
@@ -132,10 +136,10 @@ const loadStatistics = async (): Promise<void> => {
     console.error('加载统计数据失败:', error)
     // 使用模拟数据作为备用
     statistics.value = {
-      productsCount: 156,
-      completedOrders: 1248,
-      employeesCount: 12,
-      todayRevenue: 15680.50
+      productsCount: 0,
+      completedOrders: 0,
+      employeesCount: 0,
+      todayRevenue: 0
     }
   }
 }
@@ -186,6 +190,49 @@ const getActiveEmployeesCount = (): Promise<number> => {
     })
   })
 }
+
+const getAvailableMenuCount = (): Promise<number> => {
+  return new Promise((resolve, reject) => {
+    const token = uni.getStorageSync('token');
+
+    if (!token) {
+      console.error('未找到有效的令牌 (token)');
+      reject(new Error('未找到有效的令牌 (token)'));
+      return;
+    }
+
+    uni.request({
+      url: 'http://127.0.0.1:8083/api/menu/countAvailable',
+      method: 'GET',
+      timeout: 10000, // 10秒超时
+      header: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': '*/*'
+      },
+      success: (res) => {
+        console.log('获取可用菜单数量的响应:', res);
+        console.log('响应状态码:', res.statusCode);
+        console.log('响应数据:', res.data);
+
+        if (res.statusCode === 200) {
+			if (res.data && typeof res.data === 'object') {
+				let menuItemsCount = res.data.data
+				resolve(menuItemsCount)
+			}
+        } else {
+          console.error('HTTP 请求失败，状态码:', res.statusCode);
+          const errorMsg = res.data?.message || `HTTP ${res.statusCode} 错误`;
+          reject(new Error(errorMsg));
+        }
+      },
+      fail: (err) => {
+        console.error('获取可用菜单数量的请求失败:', err);
+        reject(new Error('网络请求失败: ' + (err.errMsg || '未知错误')));
+      }
+    });
+  });
+};
 
 // 加载最新订单
 const loadRecentOrders = async (): Promise<void> => {
