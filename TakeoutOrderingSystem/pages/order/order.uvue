@@ -26,7 +26,7 @@
       >
         <!-- 订单头部 -->
         <view class="order-header">
-          <text class="order-no">订单号：{{ order.orderNo }}</text>
+          <text class="order-no">订单号：DD{{ order.id.toString().padStart(8, '0') }}</text>
           <text class="order-status" :style="{ color: getStatusColor(order.status) }">
             {{ getStatusText(order.status) }}
           </text>
@@ -37,19 +37,25 @@
             <!-- 商家名称 -->
             <view class="info-row">
               <text class="info-label">商家：</text>
-              <text class="info-value">{{ order.shopName }}</text>
+              <text class="info-value">{{ order.shopName || '平台自营' }}</text>
             </view>
             
             <!-- 下单时间 -->
             <view class="info-row">
               <text class="info-label">下单时间：</text>
-              <text class="info-value">{{ formatTime(order.createTime) }}</text>
+              <text class="info-value">{{ formatTime(order.createdAt) }}</text>
+            </view>
+            
+            <!-- 商品数量 -->
+            <view class="info-row" v-if="order.orderItems">
+              <text class="info-label">商品数量：</text>
+              <text class="info-value">{{ order.orderItems.length }}件</text>
             </view>
         </view>
         
         <!-- 订单底部 -->
         <view class="order-footer">
-          <text class="total-price">¥{{ order.totalPrice.toFixed(2) }}</text>
+          <text class="total-price">¥{{ order.totalPrice?.toFixed(2) }}</text>
           <view class="action-buttons">
             <button 
               v-if="order.status === 1" 
@@ -70,7 +76,7 @@
     </view>
     
     <!-- 空状态 -->
-    <view class="empty-state" v-if="filteredOrders.length === 0">
+    <view class="empty-state" v-if="!isLoading && filteredOrders.length === 0">
       <image src="/static/images/empty-order.png" mode="widthFix" class="empty-image"/>
       <text class="empty-text">暂无相关订单</text>
       <button class="go-shopping-btn" @click="goShopping">去下单</button>
@@ -86,106 +92,159 @@
 export default {
   data() {
     return {
-      activeTab: 0, // 当前选中的标签页
+      activeTab: 0,
       tabs: [
         { name: '全部', status: null },
         { name: '待付款', status: 1 },
         { name: '待收货', status: 2 },
         { name: '已完成', status: 3 }
       ],
-      orders: [
-        {
-          id: 1,
-          orderNo: 'DD20230725001',
-          status: 1,
-          totalPrice: 128.00,
-          shopName: 'XX旗舰店',
-          createTime: '2023-07-25 10:30:00',
-        },
-        {
-          id: 2,
-          orderNo: 'DD20230725002',
-          status: 2,
-          totalPrice: 299.00,
-          shopName: 'XX旗舰店',
-          createTime: '2023-07-25 14:15:00'
-        }
-        // 更多订单数据...
-      ]
+      orders: [],
+      uid: null,
+      isLoading: false
     }
+  },
+  mounted() {
+    this.uid = uni.getStorageSync('userInfo')?.id;
+    this.fetchUserOrders();
   },
   computed: {
-    filteredOrders() {
-      if (this.activeTab === 0) {
-        return this.orders
+      filteredOrders() {
+        const status = this.tabs[this.activeTab].status;
+        if (status === null) return this.orders;
+        
+        return this.orders.filter(order => {
+          const orderStatus = typeof order.status === 'string' 
+            ? this.normalizeStatus(order.status) 
+            : order.status;
+          return orderStatus === status;
+        });
       }
-      const status = this.tabs[this.activeTab].status
-      return this.orders.filter(order => order.status === status)
-    }
-  },
+    },
   methods: {
-    // 切换标签页
+    async fetchUserOrders() {
+      if (!this.uid) {
+        uni.showToast({ title: '请先登录', icon: 'none' });
+        return uni.navigateTo({ url: '/pages/login/login' });
+      }
+
+      this.isLoading = true;
+      uni.showLoading({ title: '加载中...', mask: true });
+
+      try {
+        const res = await uni.request({
+          url: 'http://127.0.0.1:8081/user/order/select',
+          method: 'GET',
+          data: { uid: this.uid }
+        });
+
+        console.log('API响应:', JSON.parse(JSON.stringify(res.data)));
+
+        if (res.statusCode === 200 && res.data.code === 200) {
+          this.orders = (res.data.data || []).map(order => {
+            // 状态转换逻辑
+            let status = 0;
+            if (order.status === 'pending' && order.isPaid === false) {
+              status = 1; 
+			  if (order.status === 'pending' && order.isPaid === true ){
+			  	status = 2;
+			  }
+            } else {
+				status = 3;
+			}
+            
+            return {
+              ...order,
+              status: status, // 使用转换后的状态
+              statusText: this.getStatusText(status),
+              statusColor: this.getStatusColor(status),
+              formattedTime: this.formatTime(order.createdAt)
+            };
+          });
+          
+          console.log('处理后的订单:', JSON.parse(JSON.stringify(this.orders)));
+        }
+      } catch (error) {
+        console.error('获取订单失败:', error);
+        uni.showToast({ title: '获取订单失败', icon: 'none' });
+      } finally {
+        this.isLoading = false;
+        uni.hideLoading();
+      }
+    },
+
     switchTab(index) {
-      this.activeTab = index
+      this.activeTab = index;
     },
     
-    // 获取订单状态文本
     getStatusText(status) {
-      const statusMap = {
-        1: '待付款',
-        2: '待发货',
-        3: '待收货',
-        4: '已完成',
-        5: '已取消'
-      }
-      return statusMap[status] || ''
+      const map = { 1: '待付款', 2: '待收货', 3:'已完成'};
+      return map[status] || '';
     },
     
-    // 获取订单状态颜色
     getStatusColor(status) {
-      const colorMap = {
-        1: '#FF5A5F', // 待付款-红色
-        2: '#FF9500', // 待发货-橙色
-        3: '#007AFF', // 待收货-蓝色
-        4: '#34C759', // 已完成-绿色
-        5: '#999999'  // 已取消-灰色
-      }
-      return colorMap[status] || '#333333'
+      const map = { 
+        1: '#FF5A5F', 2: '#FF9500', 3: '#007AFF', 
+        4: '#34C759', 5: '#999999' 
+      };
+      return map[status] || '#333333';
     },
-	
-	formatTime(timeStr) {
-	    return timeStr.slice(0, 16) // 显示到分钟，如 "2023-07-25 10:30"
-	  },
     
-    // 查看订单详情
+    formatTime(timeStr) {
+      if (!timeStr) return '--';
+      try {
+        return new Date(timeStr).toLocaleString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        }).replace(/\//g, '-');
+      } catch {
+        return timeStr.slice(0, 16); // 备用方案
+      }
+    },
+    
     viewOrderDetail(orderId) {
       uni.navigateTo({
         url: `/pages/order/detail?id=${orderId}`
-      })
+      });
     },
     
-    // 支付订单
-    payOrder(orderId) {
-      uni.showLoading({ title: '支付中...' })
-      // 模拟支付过程
-      setTimeout(() => {
-        uni.hideLoading()
-        uni.showToast({ title: '支付成功', icon: 'success' })
-        // 更新订单状态
-        this.orders = this.orders.map(order => {
-          if (order.id === orderId) {
-            return { ...order, status: 2 }
+    async payOrder(orderId) {
+      uni.showLoading({ title: '支付中...', mask: true });
+      
+      try {
+        const res = await uni.request({
+          url: 'http://127.0.0.1:8081/order/pay',
+          method: 'POST',
+          data: { 
+            uid: this.uid,
+            orderId: orderId 
           }
-          return order
-        })
-      }, 1500)
+        });
+
+        if (res.statusCode === 200) {
+          uni.showToast({ title: '支付成功', icon: 'success' });
+          // 更新本地订单状态
+          this.orders = this.orders.map(order => {
+            if (order.id === orderId) {
+              return { ...order, status: 2 };
+            }
+            return order;
+          });
+        }
+      } catch (error) {
+        uni.showToast({ title: '支付失败', icon: 'none' });
+      } finally {
+        uni.hideLoading();
+      }
     },
     
-    // 去购物
     goShopping() {
       uni.switchTab({
         url: '/pages/index/index'
-      })
+      });
     }
   }
 }
