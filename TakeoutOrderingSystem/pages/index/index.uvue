@@ -1,7 +1,7 @@
 <template>
     <home v-if="currentPageIndex === 0"></home>
-	<menu v-if="currentPageIndex === 2"></menu>
-	<!-- 假设第四个图标是设置页 -->
+	<menus v-if="currentPageIndex === 1"></menus>
+	<order v-if="currentPageIndex === 2"></order>
 	<personalCenter v-if="currentPageIndex === 3"></personalCenter>
 	<dockbar @item-click="handleDockClick"></dockbar>
 </template>
@@ -10,20 +10,21 @@
     import uniIcons from "@/node_modules/@dcloudio/uni-ui/lib/uni-icons/uni-icons.vue";
     import dockbar from '@/components/dockbar.uvue';
 	import home from "@/components/home.uvue";
-	import menu from "@/components/menu.uvue";
+	import menus from "@/components/menu.uvue";
+	import order from "@/components/order.uvue";
 	import personalCenter from "@/components/personalCenter.uvue";
 	
     export default {
         components: {
             uniIcons,
 			dockbar,
-			menu,
 			home,
+			menus,
+			order,
 			personalCenter
         },
         data() {
             return {
-                title: 'Hello',
 				currentPageIndex: 0 // 默认显示第一个页面 (home)
             }
         },
@@ -39,6 +40,7 @@
 </script>
 
 <style>
+	/*
     .logo {
         height: 100px;
         width: 100px;
@@ -50,4 +52,5 @@
         color: #8f8f94;
         text-align: center;
     }
+	*/
 </style>
