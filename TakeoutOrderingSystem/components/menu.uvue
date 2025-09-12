@@ -1,20 +1,632 @@
+<!-- pages/menu/menu.vue -->
+
 <template>
-	<view>
-		<text>This is Menu</text>
+	<view class="menu-container">
+		<!-- 页面主体部分 -->
+		<view class="menu-body">
+			<!-- 左侧：分类导航栏 -->
+			<scroll-view class="category-sidebar" scroll-y="true">
+				<view class="category-list">
+					<view 
+						v-for="category in categories" 
+						:key="category.id" 
+						class="category-item"
+						:class="{ active: category.id === activeCategoryId }"
+						@click="selectCategory(category.id)">
+						<text>{{ category.name }}</text>
+					</view>
+				</view>
+			</scroll-view>
+
+			<!-- 右侧：商品列表 -->
+			<scroll-view class="product-content" scroll-y="true" style="flex: 1;" 
+												:scroll-into-view="scrollTargetId"
+												scroll-with-animation="true"
+												@scroll="handleProductScroll">
+				<view class="product-list">
+					<view class="product-category-block" v-for="category in categories" :key="category.id">
+						<view class="product-section-header" :id="category.id">
+							<text>{{ category.name }}</text>
+						</view>
+						
+						<view 
+							class="product-card" 
+							v-for="product in category.products" 
+							:key="product.uniqueId"
+							@click="openProductDetail(product)">
+							<image class="product-image" :src="product.imageUrl" mode="aspectFill"></image>
+							<view class="product-info">
+								<text class="product-name">{{ product.name }}</text>
+								<text class="product-desc">{{ product.description }}</text>
+								<view class="product-footer">
+									<text class="product-price">¥{{ product.price.toFixed(2) }}</text>
+									<view class="stepper">
+										<template v-if="getProductQuantity(product) > 0">
+											<view class="stepper-btn minus" @click.stop="removeItem(product)">-</view>
+											<text class="stepper-quantity">{{ getProductQuantity(product) }}</text>
+										</template>
+										<view class="stepper-btn plus" @click.stop="addItem(product)">+</view>
+									</view>
+								</view>
+							</view>
+						</view>
+					</view>
+					
+					<view v-if="isLoading" class="loading-placeholder">
+						<text>正在努力加载商品...</text>
+					</view>
+					<view v-if="!isLoading && categories.length === 0" class="loading-placeholder">
+						<text>暂无商品可点</text>
+					</view>
+				</view>
+			</scroll-view>
+		</view>
+		
+		<!-- 底部购物车栏 -->
+		<view class="cart-bar" v-if="cartState.totalCount > 0">
+			<view class="cart-info" @click="openCartDetail">
+				<view class="cart-icon-wrapper">
+					<uni-icons type="cart-filled" size="28" color="#007aff"></uni-icons>
+					<view class="cart-badge">{{ cartState.totalCount }}</view>
+				</view>
+				<view class="cart-price">
+					<text class="price-value">合计：¥{{ cartState.totalPrice.toFixed(2) }}</text>
+				</view>
+			</view>
+			<button class="checkout-btn" @click="handleCheckout">去结算</button>
+		</view>
+		
+		<!-- 购物车详情弹窗 -->
+		<uni-popup ref="cartPopup" type="bottom" background-color="transparent">
+			<!-- background-color="transparent" 是为了让 cart-detail 的圆角生效 -->
+			<cart-detail ></cart-detail>
+		</uni-popup>
+		
+		<!-- 商品详情弹窗 -->
+		<uni-popup ref="productPopup" type="bottom" background-color="transparent">
+			<!-- :product="selectedProduct" 将 data 中的 selectedProduct 动态绑定到子组件的 product prop -->
+			<product-detail :product="selectedProduct"></product-detail>
+		</uni-popup>
 	</view>
 </template>
 
 <script>
+	// 导入需要的 uni-ui 组件
+	import uniPopup from '@/node_modules/@dcloudio/uni-ui/lib/uni-popup/uni-popup';
+	import uniIcons from '@/node_modules/@dcloudio/uni-ui/lib/uni-icons/uni-icons';
+	// 引入封装好的 request 工具
+	import request from '@/utils/request.js';
+	// 导入我们创建的 cartStore
+	import cartStore from '@/store/cartStore.js';
+	// 导入 CartDetail 组件
+	import cartDetail from '@/pages/menu/cartDetail.uvue';
+	// 导入 ProductDetail 组件
+	import ProductDetail from '@/pages/menu/ProductDetail.uvue';
+
 	export default {
-		name:"menu",
+		components: {
+			cartDetail,
+			ProductDetail,
+			uniPopup, // 正确注册 uni-popup
+			uniIcons  // 正确注册 uni-icons
+		},
 		data() {
 			return {
-				
+				categories: [],
+				activeCategoryId: 'combo', 
+				isLoading: false,
+				cartState: cartStore,
+				selectedProduct: null,
+				scrollTargetId: '',
+				// 用于滚动联动的 data 属性
+				categoryRects: [], // 存储每个分类区块的位置信息
+				isClickingCategory: false, // 标记是否是因点击左侧分类而触发的滚动
+				scrollTop: 0, // 存储右侧列表的滚动位置
+				scrollTimer: null, // 用于节流的定时器
 			};
+		},
+		watch: {
+			// 监听 cartState 对象中的 totalCount 属性
+			'cartState.totalCount'(newCount) {
+				// 当商品数量变为 0 时
+				if (newCount === 0) {
+					// 确保 $refs.cartPopup 已经挂载
+					if (this.$refs.cartPopup) {
+						// 调用 uni-popup 的 close 方法关闭弹窗
+						this.$refs.cartPopup.close();
+					}
+				}
+			}
+		},
+		created() {
+			this.fetchMenuData();
+		},
+		// 使用 onReady 生命周期钩子
+		// onReady 在页面初次渲染完成时触发，此时可以获取节点信息
+		onReady() {
+			// 延迟一小段时间再计算，确保所有元素都已渲染完毕
+			setTimeout(() => {
+				this.calculateCategoryRects();
+			}, 200);
+		},
+		methods: {
+			async fetchMenuData() {
+				if (this.isLoading) return;
+				this.isLoading = true;
+				uni.showLoading({ title: '加载中...' });
+
+				try {
+					const [comboRes, menuItemRes] = await Promise.all([
+						request({ url: '/public/products/combos' }),
+						request({ url: '/public/products/menu-items' })
+					]);
+					
+					const comboProducts = comboRes.data.map(p => ({ ...p, type: 'combo', uniqueId: `combo-${p.id}` }));
+					const menuItemProducts = menuItemRes.data.map(p => ({ ...p, type: 'single', uniqueId: `single-${p.id}` }));
+					
+					const newCategories = [];
+					
+					if (comboProducts.length > 0) {
+						newCategories.push({
+							id: 'combo',
+							name: '超值套餐',
+							products: comboProducts
+						});
+					}
+					
+					if (menuItemProducts.length > 0) {
+						newCategories.push({
+							id: 'single',
+							name: '美味单品',
+							products: menuItemProducts
+						});
+					}
+					
+					this.categories = newCategories;
+					
+					if (this.categories.length > 0) {
+						this.activeCategoryId = this.categories[0].id;
+					}
+					
+					// 数据加载完成后，重新计算位置
+					// 使用 this.$nextTick 确保 DOM 更新后再执行计算
+					this.$nextTick(() => {
+						setTimeout(() => { // 再次延迟确保图片加载
+							this.calculateCategoryRects();
+						}, 300);
+					});
+					
+				} catch (error) {
+					console.error("获取菜单数据失败:", error);
+					uni.showToast({ title: '菜单加载失败', icon: 'none' });
+				} finally {
+					this.isLoading = false;
+					uni.hideLoading();
+				}
+			},
+			
+			// 计算每个分类区块的位置信息
+			calculateCategoryRects() {
+				const query = uni.createSelectorQuery().in(this);
+				// 查询所有具有 .product-category-block 类的元素
+				query.selectAll('.product-category-block').boundingClientRect(data => {
+					if (data && data.length > 0) {
+						// data 是一个数组，包含每个元素的位置和尺寸信息
+						// 我们只关心每个区块的顶部位置 (top)
+						this.categoryRects = data.map(item => item.top);
+						console.log('Category Rects Tops:', this.categoryRects);
+					}
+				}).exec();
+			},
+						
+			selectCategory(categoryId) {
+				// 在点击时设置标记
+				this.isClickingCategory = true; // 设置标记，表示是主动点击
+				this.activeCategoryId = categoryId;
+				this.scrollTargetId = categoryId;
+								
+				// 滚动动画结束后，清除标记
+				setTimeout(() => {
+					this.isClickingCategory = false;
+				}, 500); // 500ms 约等于滚动动画时间
+			},
+			
+			// 处理右侧列表滚动的函数 (带节流)
+			handleProductScroll(event) {
+				// 如果是因点击左侧分类而滚动，则不执行此逻辑
+				if (this.isClickingCategory) {
+					return;
+				}
+							
+				// 使用节流，防止函数过于频繁地执行
+				if (this.scrollTimer) {
+					clearTimeout(this.scrollTimer);
+				}
+				this.scrollTimer = setTimeout(() => {
+					const scrollTop = event.detail.scrollTop;
+					this.scrollTop = scrollTop;
+								
+					// 找到当前滚动位置对应的分类
+					let currentIndex = 0;
+					// 遍历所有分类区块的位置信息
+					// 找到第一个 top 值大于当前滚动位置的区块，那么上一个区块就是当前区块
+					for (let i = 0; i < this.categoryRects.length; i++) {
+						// 注意：这里的 rect.top 是相对于视口顶部的，
+						// 而 scrollTop 是滚动条滚动的距离。
+						// 我们需要一个基准点。在 onReady 中获取的 top 值是初始值。
+						// 所以我们用 scrollTop 和初始的 top 值进行比较。
+						// 假设第一个分类的初始 top 是 t0, 第二个是 t1...
+						// 当 scrollTop > (t1 - t0) 时，就意味着第二个分类到顶了。
+						if (i + 1 < this.categoryRects.length) {
+							const currentTop = this.categoryRects[i] - this.categoryRects[0];
+							const nextTop = this.categoryRects[i+1] - this.categoryRects[0];
+							if (scrollTop >= currentTop && scrollTop < nextTop) {
+								currentIndex = i;
+								break;
+							}
+						} else {
+							// 如果是最后一个分类
+							currentIndex = i;
+						}
+					}
+								
+					// 更新左侧高亮
+					if (this.categories[currentIndex]) {
+					this.activeCategoryId = this.categories[currentIndex].id;
+					}
+				}, 200); // 200ms 的节流间隔
+			},
+			
+			addItem(product) {
+				this.cartState.addItem(product);
+			},
+			
+			removeItem(product) {
+				this.cartState.removeItem(product);
+			},
+			
+			getProductQuantity(product) {
+				return this.cartState.getProductQuantity(product);
+			},
+			
+			openCartDetail() {
+				this.$refs.cartPopup.open();
+			},
+						
+			async handleCheckout() {
+				// 1. 检查 Token，确保用户已登录
+				const token = uni.getStorageSync('token');
+				if (!token) {
+					uni.showToast({ title: '请先登录', icon: 'none' });
+					setTimeout(() => {
+						uni.navigateTo({ url: '/pages/login/login' });
+					}, 1500);
+					return;
+				}
+			
+				// 2. 检查购物车是否为空
+				if (this.cartState.items.size === 0) {
+					uni.showToast({ title: '购物车是空的哦~', icon: 'none' });
+					return;
+				}
+			
+				// 3. 获取用户信息 (特别是 userId)
+				// 假设用户信息存储在 'userInfo' 中，且包含 id 字段
+				const userInfo = uni.getStorageSync('userInfo');
+				if (!userInfo || !userInfo.id) {
+					uni.showToast({ title: '无法获取用户信息，请重新登录', icon: 'none' });
+					// 清除可能已损坏的登录信息
+					uni.removeStorageSync('token');
+					uni.removeStorageSync('userInfo');
+					setTimeout(() => {
+						uni.navigateTo({ url: '/pages/login/login' });
+					}, 1500);
+					return;
+				}
+							
+				// 显示加载提示
+				uni.showLoading({ title: '正在提交订单...' });
+			
+				// 4. 构建发送给后端的数据 (OrderRequestDto)
+				const orderItems = Array.from(this.cartState.items.values()).map(item => {
+					return {
+						productId: item.id, // 商品ID
+						productType: item.type, // 'single' 或 'combo'
+						quantity: item.quantity, // 数量
+						purchasePrice: item.price, // 购买时的单价
+						subtotal: item.price * item.quantity // 小计
+					};
+				});
+			
+				const orderRequestDto = {
+					userId: userInfo.id,
+					totalPrice: this.cartState.totalPrice,
+					items: orderItems
+				};
+			
+				// 5. 发送创建订单的 API 请求
+				try {
+					// 调用后端的 /public/orders/create 接口
+					const res = await request({
+						url: '/public/orders/create',
+						method: 'POST',
+						data: orderRequestDto
+					});
+			
+					// 6. 处理成功响应
+					uni.hideLoading();
+					uni.showToast({
+						title: '下单成功！',
+						icon: 'success',
+							duration: 2000
+					});
+			
+					// 订单创建成功后，清空购物车
+					this.cartState.clearCart();
+			
+					// 延迟一段时间后，可以跳转到订单列表或订单详情页
+					// const createdOrder = res.data;
+					// setTimeout(() => {
+					// 	uni.navigateTo({
+					// 		url: `/pages/order/orderDetail?orderId=${createdOrder.id}`
+					// 	});
+					// }, 2000);
+								
+				} catch (error) {
+					// 7. 处理失败响应
+					uni.hideLoading();
+					console.error('创建订单失败:', error);
+					uni.showToast({
+						title: error.message || '订单提交失败，请重试',
+						icon: 'none'
+					});
+				}
+			},
+			
+			openProductDetail(product) {
+				// 将被点击的商品对象赋值给 selectedProduct
+				this.selectedProduct = product;
+				// 打开弹窗
+				this.$refs.productPopup.open();
+			}
 		}
 	}
 </script>
 
-<style>
+<style scoped lang="scss">
+	// 定义颜色变量
+	$primary-color: #007aff;
+	$bg-color: #f4f4f4;
+	$sidebar-bg-color: #fff;
+	$text-color-primary: #333;
+	$text-color-secondary: #888;
+	$border-color: #eee;
 
+	// 根容器
+	.menu-container {
+		display: flex;
+		flex-direction: column;
+		height: 100vh; // 使用 vh 确保全屏
+		width: 100%;
+		background-color: $bg-color;
+	}
+
+	// 菜单主体
+	.menu-body {
+		flex: 1;
+		display: flex;
+		flex-direction: row;
+		overflow: hidden; // 防止内容溢出
+	}
+
+	// 左侧分类导航栏
+	.category-sidebar {
+		width: 180rpx;
+		background-color: $sidebar-bg-color;
+		.category-item {
+			height: 100rpx;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 26rpx;
+			color: $text-color-primary;
+			position: relative;
+			&.active {
+				background-color: $bg-color;
+				font-weight: bold;
+				color: $primary-color;
+				&::before {
+					content: '';
+					position: absolute;
+					left: 0;
+					top: 50%;
+					transform: translateY(-50%);
+					width: 8rpx;
+					height: 40rpx;
+					background-color: $primary-color;
+					border-radius: 0 4rpx 4rpx 0;
+				}
+			}
+		}
+	}
+
+	// 右侧商品列表
+	.product-content {
+		flex: 1;
+		background-color: $bg-color;
+		padding: 20rpx;
+		box-sizing: border-box;
+	}
+	
+	.product-section-header {
+		padding: 20rpx 0;
+		font-size: 28rpx;
+		font-weight: bold;
+		color: $text-color-primary;
+	}
+
+	.product-card {
+		display: flex;
+		flex-direction: row;
+		background-color: #fff;
+		border-radius: 16rpx;
+		padding: 20rpx;
+		margin-bottom: 20rpx;
+		
+		.product-image {
+			width: 160rpx;
+			height: 160rpx;
+			border-radius: 8rpx;
+			margin-right: 20rpx;
+			flex-shrink: 0;
+		}
+		
+		.product-info {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			justify-content: space-between;
+			
+			.product-name {
+				font-size: 30rpx;
+				font-weight: bold;
+				color: $text-color-primary;
+			}
+			
+			.product-desc {
+				font-size: 24rpx;
+				color: $text-color-secondary;
+			}
+			
+			.product-footer {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				margin-top: 10rpx;
+				
+				.product-price {
+					font-size: 32rpx;
+					font-weight: bold;
+					color: red;
+				}
+			}
+		}
+	}
+	
+	.stepper {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		
+		.stepper-btn {
+			width: 48rpx;
+			height: 48rpx;
+			border-radius: 50%;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 36rpx;
+			line-height: 48rpx;
+			
+			&.plus {
+				background-color: $primary-color;
+				color: #fff;
+			}
+			
+			&.minus {
+				border: 1px solid $primary-color;
+				color: $primary-color;
+				background-color: #fff;
+				font-size: 40rpx;
+			}
+		}
+		
+		.stepper-quantity {
+			margin: 0 24rpx;
+			font-size: 30rpx;
+			font-weight: 500;
+			min-width: 30rpx;
+			text-align: center;
+		}
+	}
+
+	// --- 修复：底部购物车栏样式 ---
+	.cart-bar {
+		position: fixed;
+		bottom: 150rpx; // 适配底部安全区和导航栏
+		left: 30rpx;
+		right: 30rpx;
+		height: 100rpx;
+		background-color: rgba(0, 0, 0, 0.85);
+		border-radius: 50rpx;
+		box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.2); // 优化阴影
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0 10rpx 0 30rpx;
+		z-index: 99;
+		color: #fff;
+		transform: translateZ(0); // 提升层级，防止在某些安卓机型上被覆盖
+	}
+
+	.cart-info {
+		display: flex;
+		align-items: center;
+	}
+
+	.cart-icon-wrapper {
+		position: relative;
+		margin-right: 20rpx;
+		
+		.cart-badge {
+			position: absolute;
+			top: -10rpx;
+			right: -15rpx;
+			background-color: red;
+			color: white;
+			border-radius: 50%;
+			font-size: 20rpx;
+			min-width: 30rpx;
+			height: 30rpx;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 0 5rpx;
+		}
+	}
+
+	.cart-price {
+		font-size: 28rpx;
+		color: #eee;
+		
+		.price-value {
+			font-size: 36rpx;
+			font-weight: bold;
+			color: #fff;
+		}
+	}
+
+	.checkout-btn {
+		height: 60rpx;
+		line-height: 60rpx;
+		background-color: $primary-color;
+		color: white;
+		border-radius: 40rpx;
+		padding: 0 40rpx;
+		font-size: 28rpx;
+		margin: 0;
+		
+		&::after {
+			border: none;
+		}
+	}
+	
+	.loading-placeholder {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		padding: 100rpx 0;
+		color: #888;
+		font-size: 28rpx;
+	}
 </style>

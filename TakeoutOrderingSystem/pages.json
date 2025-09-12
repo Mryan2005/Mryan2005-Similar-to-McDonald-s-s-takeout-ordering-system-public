@@ -21,6 +21,20 @@
 			}
 		},
 		{
+			"path" : "pages/menu/cartDetail",
+			"style" : 
+			{
+				"navigationBarTitleText" : ""
+			}
+		},
+		{
+			"path" : "pages/menu/ProductDetail",
+			"style" : 
+			{
+				"navigationBarTitleText" : ""
+			}
+		},
+		{
 			"path" : "pages/personalCenter/personalCenter",
 			"style" : 
 			{

@@ -1,0 +1,203 @@
+<!-- components/CartDetail.vue -->
+
+<template>
+	<view class="cart-detail-container">
+		<!-- 优化：增加一个顶部拖拽提示 handle -->
+		<view class="grabber"></view>
+		
+		<!-- 顶部标题和清空按钮 -->
+		<view class="header">
+			<text class="title">购物车详情</text>
+			<view class="clear-btn" @click="clearCart">
+				<uni-icons type="trash" size="16" color="#888"></uni-icons>
+				<text>清空购物车</text>
+			</view>
+		</view>
+
+		<!-- 购物车商品列表 -->
+		<scroll-view class="item-list" scroll-y="true">
+			<view v-if="cartState.items.size > 0">
+				<view class="cart-item" v-for="item in Array.from(cartState.items.values())" :key="item.uniqueId">
+					<text class="item-name">{{ item.name }}</text>
+					<text class="item-price">¥{{ (item.price * item.quantity).toFixed(2) }}</text>
+					<view class="stepper">
+						<view class="stepper-btn minus" @click="removeItem(item)">-</view>
+						<text class="stepper-quantity">{{ item.quantity }}</text>
+						<view class="stepper-btn plus" @click="addItem(item)">+</view>
+					</view>
+				</view>
+			</view>
+			<view v-else class="empty-cart">
+				<text>购物车是空的哦~</text>
+			</view>
+		</scroll-view>
+	</view>
+</template>
+
+<script>
+	import cartStore from '@/store/cartStore.js';
+	import uniIcons from '@/node_modules/@dcloudio/uni-ui/lib/uni-icons/uni-icons';
+
+	export default {
+		components: {
+			uniIcons
+		},
+		data() {
+			return {
+				cartState: cartStore,
+			};
+		},
+		methods: {
+			clearCart() {
+				this.cartState.clearCart();
+			},
+			addItem(product) {
+				this.cartState.addItem(product);
+			},
+			removeItem(product) {
+				this.cartState.removeItem(product);
+			}
+		}
+	}
+</script>
+
+<style scoped lang="scss">
+	$primary-color: #007aff;
+	$text-color-primary: #333;
+	$text-color-secondary: #888;
+	$border-color: #f0f0f0;
+
+	// --- 优化：修复弹窗过小问题，并美化样式 ---
+	.cart-detail-container {
+		position: fixed;
+		bottom: calc(10rpx + env(safe-area-inset-bottom));
+		left: 30rpx;
+		right: 30rpx;
+		// 关键样式：确保背景、圆角和尺寸正确
+		background-color: #fff;
+		border-radius: 32rpx; // 只有顶部是圆角
+		width: 1; // 确保占满宽度
+		box-sizing: border-box;
+				
+		// 样式：使其具有合适的尺寸和内部布局
+		padding: 0 30rpx 30rpx;
+		display: flex;
+		flex-direction: column;
+		max-height: 50vh; 
+		min-height: 350rpx;
+	}
+
+	// --- 新增：顶部拖拽 handle 样式 ---
+	.grabber {
+		width: 80rpx;
+		height: 10rpx;
+		background-color: #e0e0e0;
+		border-radius: 5rpx;
+		margin: 20rpx auto;
+		flex-shrink: 0; // 防止被压缩
+	}
+
+	.header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: 10rpx;
+		padding-bottom: 20rpx;
+		border-bottom: 1px solid $border-color;
+		flex-shrink: 0;
+
+		.title {
+			font-size: 32rpx;
+			font-weight: bold;
+			color: $text-color-primary;
+		}
+
+		.clear-btn {
+			display: flex;
+			align-items: center;
+			font-size: 26rpx;
+			color: $text-color-secondary;
+			padding: 10rpx;
+			
+			text {
+				margin-left: 8rpx;
+			}
+		}
+	}
+
+	.item-list {
+		flex: 1;
+		overflow-y: auto;
+	}
+
+	.cart-item {
+		display: flex;
+		align-items: center;
+		padding: 30rpx 0;
+		border-bottom: 1px solid $border-color;
+
+		&:last-child {
+			border-bottom: none;
+		}
+
+		.item-name {
+			flex: 1;
+			font-size: 30rpx;
+			color: $text-color-primary;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.item-price {
+			font-size: 28rpx;
+			color: $text-color-primary;
+			margin: 0 30rpx;
+			font-weight: 500;
+		}
+	}
+	
+	.empty-cart {
+		text-align: center;
+		padding: 100rpx 0;
+		color: $text-color-secondary;
+		font-size: 28rpx;
+	}
+
+	.stepper {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		
+		.stepper-btn {
+			width: 48rpx;
+			height: 48rpx;
+			border-radius: 50%;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 36rpx;
+			line-height: 48rpx;
+			
+			&.plus {
+				background-color: $primary-color;
+				color: #fff;
+			}
+			
+			&.minus {
+				border: 1px solid $primary-color;
+				color: $primary-color;
+				background-color: #fff;
+				font-size: 40rpx;
+			}
+		}
+		
+		.stepper-quantity {
+			margin: 0 24rpx;
+			font-size: 30rpx;
+			font-weight: 500;
+			min-width: 30rpx;
+			text-align: center;
+		}
+	}
+</style>
