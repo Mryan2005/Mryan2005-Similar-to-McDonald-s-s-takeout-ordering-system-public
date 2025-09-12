@@ -1,0 +1,97 @@
+/**
+ * 套餐相关的接口定义
+ */
+
+/**
+ * 菜品基本信息接口（用于套餐中的菜品）
+ */
+export interface DishInfo {
+  /** 菜品ID */
+  id: number | null
+  /** 菜品名称 */
+  name: string
+  /** 菜品价格 */
+  price: number
+  /** 菜品图片URL */
+  image?: string
+  /** 菜品描述 */
+  description?: string
+  /** 菜品分类 */
+  category?: string
+  /** 是否可用 */
+  isAvailable?: boolean
+}
+
+/**
+ * 套餐接口定义（完全匹配后端实体类）
+ */
+export interface Combo {
+  /** 套餐ID */
+  id: number | null
+  /** 套餐名称 */
+  name: string
+  /** 套餐描述 */
+  description?: string
+  /** 套餐价格 */
+  price: number
+  /** 套餐包含的菜品项ID列表（后端存储为字符串） */
+  items?: string
+  /** 是否在售 */
+  isAvailable: boolean
+  /** 套餐图片URL */
+  imageUrl?: string
+  /** 套餐创建时间 */
+  createdAt?: string
+  /** 最后更新时间 */
+  updatedAt?: string
+  /** 是否为特色套餐 */
+  isFeatured?: boolean
+  
+  // 以下为前端计算和显示用的扩展字段，不来自后端
+  /** 套餐分类（前端使用） */
+  category?: string
+  /** 原价（用于显示优惠，前端使用） */
+  originalPrice?: number | null
+  /** 适用人数（前端使用） */
+  servingSize?: number
+  /** 包含的菜品列表（前端解析items字段后的结果） */
+  dishes?: DishInfo[]
+  /** 菜品数量（计算属性） */
+  dishCount?: number
+  /** 菜品预览（前3个菜品） */
+  dishesPreview?: DishInfo[]
+  /** 节省金额（计算属性） */
+  savings?: number
+}
+
+/**
+ * 套餐创建/更新请求数据
+ */
+export interface ComboRequest {
+  /** 套餐ID（更新时需要） */
+  id?: number
+  /** 套餐名称 */
+  name: string
+  /** 套餐描述 */
+  description?: string
+  /** 套餐价格 */
+  price: number
+  /** 套餐包含的菜品项ID列表（发送给后端时转为字符串） */
+  items?: string
+  /** 是否在售 */
+  isAvailable: boolean
+  /** 套餐图片URL */
+  imageUrl?: string
+  /** 是否为特色套餐 */
+  isFeatured?: boolean
+  
+  // 以下为前端表单用的扩展字段
+  /** 套餐分类（前端使用） */
+  category?: string
+  /** 原价 */
+  originalPrice?: number | null
+  /** 适用人数 */
+  servingSize?: number
+  /** 包含的菜品ID列表（前端使用，需要转换为items字符串） */
+  dishes?: number[]
+}

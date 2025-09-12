@@ -47,7 +47,6 @@
                     // 示例图标，请替换为你自己的图标路径
                     { icon: '/static/imgs/home.png', scale: 1 },
 					{ icon: '/static/imgs/menu.png', scale: 1 },
-                    { icon: '/static/imgs/order.png', scale: 1 },
                     { icon: '/static/imgs/user.png', scale: 1 },
                 ],
                 itemElements: [] as any[] // 用于存储 DOM 元素

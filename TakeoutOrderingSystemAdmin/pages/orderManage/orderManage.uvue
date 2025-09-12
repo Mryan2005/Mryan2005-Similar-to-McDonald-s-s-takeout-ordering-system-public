@@ -391,74 +391,83 @@ export default {
 		this.indexDockbar = index; // 更新当前选中的导航索引
 		
 		// 根据索引值执行不同的操作
-		switch(index) {
-			case 0:
-				console.log('切换到主页');
-				uni.navigateTo({
-					url: '/pages/index/index',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-				break;
-			case 1:
-				console.log('切换到广告定制');
-				uni.navigateTo({
-					url: '/pages/adsRelease/adsRelease',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-				break;
-			case 2:
-				console.log('切换到订单管理');
-				uni.navigateTo({
-					url: '/pages/orderManage/orderManage',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-				break;
-			case 3:
-				console.log('切换到菜品管理');
-				uni.navigateTo({
-					url: '/pages/menuManager/menuManager',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-				break;
-			case 4:
-				console.log('切换到员工管理');
-				uni.navigateTo({
-					url: '/pages/employeeManager/employeeManager',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-				break;
-			case 9394:
-				console.log('切换到个人中心');
-				uni.navigateTo({
-					url: '/pages/personalCenter/personalCenter',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				})
-				break;	
-			case 900001:
-				console.log('切换到帮助');
-				uni.navigateTo({
-					url: '/pages/help/help',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				})
-				break;
-			default:
-				console.log('未知的导航项');
-		}
-	},
+				switch(index) {
+					case 0:
+						console.log('切换到主页');
+						uni.navigateTo({
+							url: '/pages/index/index',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 1:
+						console.log('切换到广告定制');
+						uni.navigateTo({
+							url: '/pages/adsRelease/adsRelease',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 2:
+						console.log('切换到订单管理');
+						uni.navigateTo({
+							url: '/pages/orderManage/orderManage',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 3:
+						console.log('切换到菜品管理');
+						uni.navigateTo({
+							url: '/pages/menuManager/menuManager',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 4:
+					console.log('切换到套餐管理');
+					uni.navigateTo({
+						url: '/pages/combo/combo',
+						success: res => {},
+						fail: () => {},
+						complete: () => {}
+					});
+					break;
+					case 5:
+						console.log('切换到员工管理');
+						uni.navigateTo({
+							url: '/pages/employeeManager/employeeManager',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 9394:
+						console.log('切换到个人中心');
+						uni.navigateTo({
+							url: '/pages/personalCenter/personalCenter',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						})
+						break;	
+					case 900001:
+						console.log('切换到帮助');
+						uni.navigateTo({
+							url: '/pages/help/help',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						})
+						break;	
+					default:
+						console.log('未知的导航项');
+				}
+			},
     openViewModal(order) {
       this.currentOrder = { ...order };
       this.showViewModal = true;
