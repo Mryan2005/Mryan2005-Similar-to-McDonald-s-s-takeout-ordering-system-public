@@ -128,9 +128,9 @@ const loadStatistics = async (): Promise<void> => {
     // 设置统计数据，员工数量使用真实API数据，其他使用模拟数据
     statistics.value = {
       productsCount: menuResponse, // 模拟数据，后续可替换为真实API
-      completedOrders: 1248, // 模拟数据，后续可替换为真实API
+      completedOrders: 0, // 模拟数据，后续可替换为真实API
       employeesCount: employeesResponse, // 使用真实API数据
-      todayRevenue: 15680.50 // 模拟数据，后续可替换为真实API
+      todayRevenue: 0 // 模拟数据，后续可替换为真实API
     }
   } catch (error) {
     console.error('加载统计数据失败:', error)
@@ -317,7 +317,12 @@ const formatTime = (date: Date): string => {
 
 // 查看全部订单
 const viewAllOrders = (): void => {
-  emit('item-index', 0) // 切换到订单管理页面
+  uni.navigateTo({
+  	url: '/pages/orderManage/orderManage',
+  	success: res => {},
+  	fail: () => {},
+  	complete: () => {}
+  });
 }
 </script>
 

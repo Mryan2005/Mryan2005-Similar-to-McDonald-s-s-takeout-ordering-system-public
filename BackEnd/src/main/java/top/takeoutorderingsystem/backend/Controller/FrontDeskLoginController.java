@@ -148,4 +148,10 @@ public class FrontDeskLoginController {
         Map<String, Object> data = new HashMap<>();
         return new ResponseMessage<>(200, "验证码发送成功，请检查您的邮箱", data);
     }
+
+    @PostMapping("/auth/logout")
+    public ResponseMessage<?> logout() {
+        // 前端删除本地存储的Token即可
+        return new ResponseMessage<>(200, "登出成功", null);
+    }
 }

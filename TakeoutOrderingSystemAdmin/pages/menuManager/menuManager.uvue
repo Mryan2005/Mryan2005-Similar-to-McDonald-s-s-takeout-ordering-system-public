@@ -1,6 +1,6 @@
 <template>
   <loginStatusChecker></loginStatusChecker>
-	<headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
+    <headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
   <div class="dish-container">
     <!-- 工具栏 -->
     <div class="toolbar">
@@ -159,7 +159,8 @@
           </div>
           
           <div class="modal-body">
-            <form @submit.prevent="saveDish">
+            <!-- 修改：移除form标签，使用div包装 -->
+            <div class="form-wrapper">
               <div class="form-grid">
                 <div class="form-group">
                   <label for="dish-name">
@@ -245,7 +246,7 @@
                   <input 
                     type="url" 
                     id="dish-image" 
-                    v-model="currentDish.image" 
+                    v-model="currentDish.imageUrl" 
                     placeholder="请输入图片链接"
                   />
                 </div>
@@ -272,8 +273,7 @@
                   <div class="toggle-container">
                     <span class="toggle-text">{{ currentDish.isAvailable ? '在售' : '停售' }}</span>
                     <div class="toggle-switch">
-                      <input type="checkbox" id="status-toggle" v-model="currentDish.isAvailable" />
-                      <label for="status-toggle" class="toggle-label"></label>
+                      <switch :checked="currentDish.isAvailable" @change="handleStatusChange" />
                     </div>
                   </div>
                 </div>
@@ -283,12 +283,13 @@
                 <button type="button" @click="closeModal" class="btn btn-secondary">
                   取消
                 </button>
-                <button type="submit" class="btn btn-primary">
+                <!-- 修改：直接调用saveDish方法，而不是通过form submit -->
+                <button type="button" @click="saveDish" class="btn btn-primary">
                   <i class="btn-icon">💾</i>
                   {{ isEditMode ? '保存修改' : '添加菜品' }}
                 </button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       </div>
@@ -297,18 +298,18 @@
 </template>
 
 <script>
-	import headerbar from '@/components/headerbar.uvue';
-	import loginStatusChecker from '@/components/loginStatusChecker.uvue';
-	import { Dish } from '@/interface/dish.uts'
+    import headerbar from '@/components/headerbar.uvue';
+    import loginStatusChecker from '@/components/loginStatusChecker.uvue';
+    import { Dish } from '@/interface/dish.uts'
 export default {
   name: "dishManager",
   components: {
-	  headerbar,
+      headerbar,
     loginStatusChecker
   },
   data() {
     return {
-		indexDockbar: 3,
+        indexDockbar: 3,
       dishes: [],
       totalCount: 0,
       searchText: '',
@@ -326,7 +327,7 @@ export default {
         price: 0,
         originalPrice: null,
         stock: 0,
-        image: '',
+        imageUrl: '',
         isAvailable: true
       }
     };
@@ -350,6 +351,9 @@ export default {
     this.loadDishes();
   },
   methods: {
+    handleStatusChange(e) {
+      this.currentDish.isAvailable = e.detail.value;
+    },
     // 获取Authorization token
     getAuthToken() {
       const token = uni.getStorageSync('token');
@@ -419,84 +423,93 @@ export default {
       this.loadDishes();
     },
 
-	/**
-	 * 更改Part的函数
-	 * @param { number } index 顶部栏指向的页面
-	 * @return { void } 没有返回值
-	 */
-	changePart(index: number): void {
-		console.log('父组件接收到子组件传递的值:', index);
-		this.indexDockbar = index; // 更新当前选中的导航索引
-		
-		// 根据索引值执行不同的操作
-		switch(index) {
-			case 0:
-				console.log('切换到主页');
-				uni.navigateTo({
-					url: '/pages/index/index',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-				break;
-			case 1:
-				console.log('切换到广告定制');
-				uni.navigateTo({
-					url: '/pages/adsRelease/adsRelease',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-				break;
-			case 2:
-				console.log('切换到订单管理');
-				uni.navigateTo({
-					url: '/pages/orderManage/orderManage',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-				break;
-			case 3:
-				console.log('切换到菜品管理');
-				uni.navigateTo({
-					url: '/pages/menuManager/menuManager',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-				break;
-			case 4:
-				console.log('切换到员工管理');
-				uni.navigateTo({
-					url: '/pages/employeeManager/employeeManager',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-				break;
-			case 9394:
-				console.log('切换到个人中心');
-				uni.navigateTo({
-					url: '/pages/personalCenter/personalCenter',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				})
-				break;	
-			case 900001:
-				console.log('切换到帮助');
-				uni.navigateTo({
-					url: '/pages/help/help',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				})
-				break;	
-			default:
-				console.log('未知的导航项');
-		}
-	},
+    /**
+     * 更改Part的函数
+     * @param { number } index 顶部栏指向的页面
+     * @return { void } 没有返回值
+     */
+    changePart(index: number): void {
+        console.log('父组件接收到子组件传递的值:', index);
+        this.indexDockbar = index; // 更新当前选中的导航索引
+        
+        // 根据索引值执行不同的操作
+				switch(index) {
+					case 0:
+						console.log('切换到主页');
+						uni.navigateTo({
+							url: '/pages/index/index',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 1:
+						console.log('切换到广告定制');
+						uni.navigateTo({
+							url: '/pages/adsRelease/adsRelease',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 2:
+						console.log('切换到订单管理');
+						uni.navigateTo({
+							url: '/pages/orderManage/orderManage',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 3:
+						console.log('切换到菜品管理');
+						uni.navigateTo({
+							url: '/pages/menuManager/menuManager',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 4:
+					console.log('切换到套餐管理');
+					uni.navigateTo({
+						url: '/pages/combo/combo',
+						success: res => {},
+						fail: () => {},
+						complete: () => {}
+					});
+					break;
+					case 5:
+						console.log('切换到员工管理');
+						uni.navigateTo({
+							url: '/pages/employeeManager/employeeManager',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						});
+						break;
+					case 9394:
+						console.log('切换到个人中心');
+						uni.navigateTo({
+							url: '/pages/personalCenter/personalCenter',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						})
+						break;	
+					case 900001:
+						console.log('切换到帮助');
+						uni.navigateTo({
+							url: '/pages/help/help',
+							success: res => {},
+							fail: () => {},
+							complete: () => {}
+						})
+						break;	
+					default:
+						console.log('未知的导航项');
+				}
+    },
     openAddModal() {
       this.isEditMode = false;
       this.currentDish = {
@@ -507,7 +520,7 @@ export default {
         price: 0,
         originalPrice: null,
         stock: 0,
-        image: '',
+        imageUrl: '',
         isAvailable: true
       };
       this.showModal = true;
@@ -527,20 +540,29 @@ export default {
         price: 0,
         originalPrice: null,
         stock: 0,
-        image: '',
+        imageUrl: '',
         isAvailable: true
       };
     },
     // 保存菜品（添加或修改）
     async saveDish() {
+      console.log('保存菜品:', this.currentDish);
       const token = this.getAuthToken();
       if (!token) return;
 
+      // 表单验证
       if (!this.currentDish.name || !this.currentDish.category || !this.currentDish.description) {
-        uni.showToast({
-          title: '请填写完整信息',
-          icon: 'none'
-        });
+        alert('请填写所有必填字段');
+        return;
+      }
+
+      if (this.currentDish.price <= 0) {
+        alert('请输入有效的价格');
+        return;
+      }
+
+      if (this.currentDish.stock < 0) {
+        alert('库存不能为负数');
         return;
       }
 
@@ -553,7 +575,7 @@ export default {
           price: parseFloat(this.currentDish.price),
           originalPrice: this.currentDish.originalPrice ? parseFloat(this.currentDish.originalPrice) : null,
           stock: parseInt(this.currentDish.stock),
-          image: this.currentDish.image,
+          imageUrl: this.currentDish.imageUrl,
           isAvailable: this.currentDish.isAvailable
         };
 
@@ -1147,6 +1169,10 @@ export default {
 
 .modal-body {
   padding: 20px;
+}
+
+.form-wrapper {
+  width: 100%;
 }
 
 .form-grid {
