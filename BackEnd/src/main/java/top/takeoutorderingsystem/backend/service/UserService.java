@@ -86,22 +86,12 @@ public class UserService implements IUserService {
     }
 
     @Transactional
-    public void changePassword(String username, String oldPassword, String newPassword) {
+    public void changePassword(User user) {
         // 1. 查找用户
-        Optional<User> userOptional = Optional.ofNullable(userRepo.findByUsername(username));
-        User user = userOptional.orElseThrow(() -> new RuntimeException("用户不存在"));
-        System.out.println("1");
-
-        MD5 md5 = new MD5();
-        Hash newHash = md5.generateMd5HashPlusSalt(newPassword);
-        System.out.println("3");
-
-        // 4. 更新用户信息
-        user.setPassword(newHash.hash);
-        user.setPassSalt(newHash.salt);
-        user.setUpdatedAt(new Date());
-        System.out.println("4");
-
+        Optional<User> userOptional = Optional.ofNullable(userRepo.findByUsername(user.getUsername()));
+        if (userOptional.isEmpty()) {
+            throw new UserNotFound("用户不存在");
+        }
         userRepo.save(user);
     }
 }
