@@ -455,6 +455,7 @@
 		flex: 1;
 		background-color: $bg-color;
 		padding: 20rpx;
+		margin-bottom: 200rpx;
 		box-sizing: border-box;
 	}
 	
