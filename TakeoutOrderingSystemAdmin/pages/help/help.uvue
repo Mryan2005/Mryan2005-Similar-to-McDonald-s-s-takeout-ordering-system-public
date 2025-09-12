@@ -1,5 +1,11 @@
 <template>
 	<headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
+	<iframe
+	  src="https://example.invalid/chat"
+	  class="fullscreen-iframe"
+	  frameborder="0" 
+	  allow="microphone *; *"
+	/>
 </template>
 
 <script>
@@ -116,6 +122,21 @@
     .header {
 		height: 60px; /* header 高度 */
 		flex-shrink: 0;
+		position: relative;
+		z-index: 10;
+    }
+    
+    .fullscreen-iframe {
+		position: absolute;
+		top: 60px; /* header高度 */
+		left: 0;
+		width: 100vw;
+		height: calc(100vh - 60px); /* 视口高度减去header高度 */
+		border: none;
+		border-radius: 0;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
     }
     
     .main {
