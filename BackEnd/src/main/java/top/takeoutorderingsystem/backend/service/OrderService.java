@@ -7,7 +7,10 @@ import top.takeoutorderingsystem.backend.pojo.OrderItem;
 import top.takeoutorderingsystem.backend.repository.OrderRepository;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
+
 import org.springframework.transaction.annotation.Transactional;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderItemDto;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderRequestDto;
@@ -17,8 +20,15 @@ public class OrderService {
     @Autowired
     OrderRepository orderRepo;
 
-    public List<OrderItem> getInfo(Integer itemid) {
-        return orderRepo.findByItemId(itemid);
+    @Transactional(readOnly = true)
+    public Object getInfo(Integer orderId) {
+        Long orderIdLong = orderId.longValue();
+
+        // 3. 查询订单项（直接返回List）
+        Optional<OrderItem> items = orderRepo.findByOrderId(orderIdLong);
+
+        // 5. 返回结果（确保不为null）
+        return items != null ? items : Collections.emptyList();
     }
 
     @Transactional // 确保订单和订单项的保存是原子操作

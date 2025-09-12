@@ -152,7 +152,36 @@ export default {
       return total.toFixed(2)
     }
   },
+  created() {
+      this.fetchOrderDetail();
+    },
   methods: {
+	async fetchOrderDetail() {
+	  this.loading = true;
+	  try {
+	    const res = await uni.request({
+	      url: 'http://localhost:8081/order/watch?id=3',
+	        method: 'GET'
+	    });
+	        
+	    if (res.statusCode === 200 && res.data.code === 200) {
+	      this.orderDetails = res.data.data;
+	      this.initOrderData();
+	    } else {
+	      uni.showToast({
+	        title: res.data.message || '获取订单失败',
+	        icon: 'none'
+	      });
+	    }
+	  } catch (error) {
+	      uni.showToast({
+	      title: '网络请求失败',
+	      icon: 'none'
+	    });
+	  } finally {
+	    this.loading = false;
+	  }
+	},
     contactBusiness() {
       uni.makePhoneCall({
         phoneNumber: '商家联系电话'
