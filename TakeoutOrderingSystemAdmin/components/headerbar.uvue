@@ -82,6 +82,8 @@
             logout() {
                 console.log('执行退出登录操作');
                 this.showDropdown = false; // 关闭下拉菜单
+				uni.removeStorageSync("token")
+				uni.removeStorageSync("userinfo")
                 // 在这里添加清除 token、跳转到登录页等逻辑
                 // uni.reLaunch({
                 //     url: '/pages/login/index'
