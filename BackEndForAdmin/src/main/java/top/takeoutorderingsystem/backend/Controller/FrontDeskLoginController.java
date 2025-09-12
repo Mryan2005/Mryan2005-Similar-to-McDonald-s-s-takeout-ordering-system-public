@@ -3,10 +3,7 @@ package top.takeoutorderingsystem.backend.Controller;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import top.mryan2005.simplifiedjava.Hash;
 import top.mryan2005.simplifiedjava.MD5;
 import top.takeoutorderingsystem.backend.exception.PasswordErrorException;
@@ -72,9 +69,41 @@ public class FrontDeskLoginController {
         return new ResponseMessage<>(200, "登录成功", data);
     }
 
-    @GetMapping("/auth/refreshToken")
-    public ResponseMessage<?> refreshToken(@RequestBody Map<String, String> requestBody) {
-        String token = requestBody.get("token");
+    @PostMapping("/auth/employee/validate-token")
+    public ResponseMessage<?> validateToken(@RequestHeader("Authorization") String authorizationHeader) {
+        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+            return new ResponseMessage<>(401, "Authorization头无效或缺失", null);
+        }
+        String token = authorizationHeader.substring(7); // 去掉 "Bearer " 前缀
+        if (token.isEmpty()) {
+            return new ResponseMessage<>(401, "Token不能为空", null);
+        }
+        String id12 = jwtUtil.getId(token);
+        if (id12 == null) {
+            return new ResponseMessage<>(401, "无效的Token", null);
+        } else if (!JwtUtil.validateToken(token)) {
+            return new ResponseMessage<>(401, "Token验证失败", null);
+        }
+        int id;
+        try {
+            id = Integer.parseInt(id12);
+        } catch (NumberFormatException e) {
+            return new ResponseMessage<>(401, "Token中的用户名格式错误", null);
+        }
+        Employee employee = employeeService.getEmployeeById(id);
+        if (employee == null) {
+            throw new UserNotFound("用户不存在");
+        }
+        EmployeeForReturn employeeForReturn = new EmployeeForReturn();
+        BeanUtils.copyProperties(employee, employeeForReturn);
+        Map<String, Object> data = new HashMap<>();
+        data.put("UserClass", employeeForReturn);
+        return new ResponseMessage<>(200, "Token有效", data);
+    }
+
+    @GetMapping("/auth/employee/refreshToken")
+    public ResponseMessage<?> refreshToken(@RequestHeader("Authorization") String authorizationHeader) {
+        String token = authorizationHeader;
         if (token == null || token.isEmpty()) {
             return new ResponseMessage<>(401, "Token不能为空", null);
         }

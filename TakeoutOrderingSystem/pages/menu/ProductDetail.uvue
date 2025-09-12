@@ -1,0 +1,153 @@
+<!-- components/ProductDetail.vue -->
+
+<template>
+	<!-- 使用 v-if 确保在 product 对象有效时才渲染内容 -->
+	<view class="detail-container" v-if="product">
+		<view class="grabber"></view>
+		
+		<image class="product-image" :src="product.imageUrl" mode="aspectFill"></image>
+		
+		<view class="info-wrapper">
+			<text class="product-name">{{ product.name }}</text>
+			<text class="product-desc">{{ product.description }}</text>
+			
+			<view class="footer">
+				<text class="product-price">¥{{ product.price.toFixed(2) }}</text>
+				<!-- 步进器，与 cartStore 交互 -->
+				<view class="stepper">
+					<template v-if="quantity > 0">
+						<view class="stepper-btn minus" @click="removeItem">-</view>
+						<text class="stepper-quantity">{{ quantity }}</text>
+					</template>
+					<view class="stepper-btn plus" @click="addItem">+</view>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script>
+	import cartStore from '@/store/cartStore.js';
+
+	export default {
+		// props 用于接收父组件传递过来的数据
+		props: {
+			// 定义一个名为 product 的 prop，类型为 Object
+			product: {
+				type: Object,
+				default: null // 默认值为 null
+			}
+		},
+		data() {
+			return {
+				// 我们不再需要 cartState，因为可以直接在 computed 中访问
+			};
+		},
+		// computed 是计算属性，它的值会根据依赖的数据自动更新
+		computed: {
+			quantity() {
+				// 如果 product 不存在，返回 0
+				if (!this.product) {
+					return 0;
+				}
+				// 从全局 store 中获取当前商品的数量
+				return cartStore.getProductQuantity(this.product);
+			}
+		},
+		methods: {
+			addItem() {
+				// 调用全局 store 的方法
+				cartStore.addItem(this.product);
+			},
+			removeItem() {
+				cartStore.removeItem(this.product);
+			}
+		}
+	}
+</script>
+
+<style scoped lang="scss">
+	$primary-color: #007aff;
+
+	.detail-container {
+		background-color: #fff;
+		border-radius: 30rpx;
+		display: flex;
+		flex-direction: column;
+		
+		position: fixed;
+		bottom: calc(10rpx + env(safe-area-inset-bottom));
+		left: 30rpx;
+		right: 30rpx;
+		width: 1; // 确保占满宽度
+		box-sizing: border-box;
+				
+		padding: 0 30rpx 30rpx;
+	}
+
+	.grabber {
+		width: 80rpx;
+		height: 10rpx;
+		background-color: #e0e0e0;
+		border-radius: 5rpx;
+		margin: 20rpx auto;
+	}
+
+	.product-image {
+		width: 100%;
+		height: 400rpx; // 详情图可以大一些
+	}
+
+	.info-wrapper {
+		padding: 30rpx;
+	}
+
+	.product-name {
+		font-size: 40rpx;
+		font-weight: bold;
+		color: #333;
+	}
+
+	.product-desc {
+		font-size: 28rpx;
+		color: #888;
+		margin-top: 20rpx;
+		min-height: 80rpx; // 至少留出两行的高度
+	}
+
+	.footer {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-top: 40rpx;
+	}
+
+	.product-price {
+		font-size: 44rpx;
+		font-weight: bold;
+		color: red;
+	}
+
+	// 步进器样式 (与 menu.uvue 保持一致)
+	.stepper {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		.stepper-btn {
+			width: 52rpx;
+			height: 52rpx;
+			border-radius: 50%;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 40rpx;
+			&.plus { background-color: $primary-color; color: #fff; }
+			&.minus { border: 1px solid $primary-color; color: $primary-color; background-color: #fff; }
+		}
+		.stepper-quantity {
+			margin: 0 30rpx;
+			font-size: 32rpx;
+			font-weight: 500;
+		}
+	}
+</style>
