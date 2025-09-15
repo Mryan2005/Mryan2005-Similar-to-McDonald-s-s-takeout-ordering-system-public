@@ -97,10 +97,10 @@
                   <button @click="openEditModal(employee)" class="btn-action btn-edit" title="编辑">
                     ✏️
                   </button>
-                  <button @click="toggleAdminStatus(employee)" class="btn-action btn-toggle" title="切换管理员">
+                  <button @click="toggleAdminStatus(employee)" class="btn-action btn-toggle" title="切换管理员"  v-if="employee.id !== userid">
                     {{ employee.admin ? '👤' : '👑' }}
                   </button>
-                  <button @click="toggleDeleteStatus(employee)" class="btn-action btn-delete" title="切换删除状态">
+                  <button @click="toggleDeleteStatus(employee)" class="btn-action btn-delete" title="切换删除状态"  v-if="employee.id !== userid">
                     {{ employee.deleted ? '♻️' : '🗑️' }}
                   </button>
                 </div>
@@ -223,7 +223,7 @@
                   </select>
                 </div>
 
-                <div class="form-group form-group-toggle">
+                <div class="form-group form-group-toggle" v-if="currentEmployee.id !== userid">
                   <label class="toggle-main-label">
                     <i class="label-icon">👑</i>
                     管理员权限
@@ -237,7 +237,7 @@
                   </div>
                 </div>
 
-                <div v-if="isEditMode" class="form-group form-group-toggle">
+                <div v-if="isEditMode && currentEmployee.id !== userid" class="form-group form-group-toggle">
                   <label class="toggle-main-label">
                     <i class="label-icon">🗑️</i>
                     删除状态
@@ -291,6 +291,7 @@ export default {
       currentPage: 1,
       pageSize: 20,
       totalPages: 0,
+      userid: -1,
       currentEmployee: {
         id: null,
         name: '',
@@ -323,6 +324,7 @@ export default {
   },
   created() {
     this.loadEmployees();
+    this.loadUserInfo();
   },
   methods: {
     // 获取Authorization token
@@ -536,6 +538,15 @@ export default {
         deleted: false,
         createdAt: ''
       };
+    },
+
+    loadUserInfo() {
+      const userInfo = uni.getStorageSync('userInfo');
+      if (userInfo) {
+          this.userid = userInfo?.id || -1;
+      } else {
+          this.userid = -1;
+      }
     },
 
     // 保存员工（添加或修改）
