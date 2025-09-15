@@ -9,11 +9,11 @@
       <view class="status-icon">
         <uni-icons type="checkmarkempty" size="30" color="#fff"></uni-icons>
       </view>
-	  <view class="status-texts">
-		  <text class="status-text">订单已完成</text>
-		  <text class="thank-text">感谢您对美团外卖的信任，期待再次光临。</text>
-		  <text class="tip-text">温馨提示：请厉行节约，拒绝浪费。</text>
-	  </view>
+      <view class="status-texts">
+        <text class="status-text">订单已完成</text>
+        <text class="thank-text">感谢您对美团外卖的信任，期待再次光临。</text>
+        <text class="tip-text">温馨提示：请厉行节约，拒绝浪费。</text>
+      </view>
     </view>
 
     <!-- 联系商家和骑手 -->
@@ -30,21 +30,21 @@
 
     <!-- 商品列表 -->
     <view class="product-section">
-	  <text class="shop-name">福荣祥烧腊(曹路大学城店)</text>
+      <text class="shop-name">自营饭店</text>
       <view class="product-item" v-for="(item, index) in products" :key="index">
-		<image :src="item.picture" mode="aspectFill" class="product-picture"></image>
-		<view class="product-description">
-			<view class="product-info">
-			  <text class="product-name">{{ item.name }}</text>
-			  <text class="product-desc" v-if="item.description">{{ item.description }}</text>
-			</view>
-			<view class="product-quantity">
-			  <text class="quantity">x{{ item.quantity }}</text>
-			</view>
-			<view class="product-price">
-			  <text class="discount-price">¥{{ item.discountPrice }}</text>
-			</view>
-		</view>
+        <image :src="'/static/imgs/' + item.picture" mode="aspectFill" class="product-picture"></image>
+        <view class="product-description">
+          <view class="product-info">
+            <text class="product-name">{{ item.name }}</text>
+            <text class="product-desc" v-if="item.description">{{ item.description }}</text>
+          </view>
+          <view class="product-quantity">
+            <text class="quantity">x{{ item.quantity }}</text>
+          </view>
+          <view class="product-price">
+            <text class="discount-price">¥{{ item.discountPrice }}</text>
+          </view>
+        </view>
       </view>
     </view>
 
@@ -56,7 +56,7 @@
       </view>
       <view class="fee-item">
         <text>配送费</text>
-        <text>¥{{ fees.deliveryFee.discount }}</text>
+        <text>¥{{ fees.deliveryFee }}</text>
       </view>
       <view class="fee-item">
         <text>放心吃(商家赠送)</text>
@@ -102,94 +102,106 @@
 export default {
   data() {
     return {
-      products: [
-        {
-		  picture: '/static/imgs/product1.jpg',
-          name: '叉烧拼烧肉+广式靓汤',
-          originalPrice: '57.6',
-          discountPrice: '39.71',
-          description: '叉烧拼烧肉饭(1人份)x1，虫草花枸杞乌鸡汤(单...',
-          quantity: 1
-        },
-        {
-          name: '饮料『每份套餐限点一份』',
-          originalPrice: '2.9',
-          discountPrice: '0.9',
-          quantity: 1
-        },
-        {
-          name: '调料三选一『多拍不送』',
-          originalPrice: '0.9',
-          discountPrice: '0.29',
-          description: '梅子酱',
-          quantity: 1
-        }
-      ],
+      loading: false,
+      orderDetails: [],
+      orderId: null,
+      // 新增数据结构
+      products: [],
       fees: {
-        packingFee: '3',
-        deliveryFee: {
-          original: '3.4',
-          discount: '0'
-        },
-        insurance: '0',
-        punctualityInsurance: '0'
+        packingFee: 0,
+        deliveryFee: 0,
+        insurance: 0,
+        punctualityInsurance: 0
       },
       orderInfo: {
-        orderNo: 'DD20230725001',
-        orderTime: '2023-07-25 12:30:15',
-        paymentMethod: '微信支付'
+        orderNo: '',
+        orderTime: '',
+        paymentMethod: ''
       }
     }
   },
   computed: {
+    // 计算订单总金额
     totalAmount() {
-      let total = 0
-      this.products.forEach(item => {
-        total += parseFloat(item.discountPrice)
-      })
-      total += parseFloat(this.fees.packingFee)
-      total += parseFloat(this.fees.deliveryFee.discount)
-      return total.toFixed(2)
+      const productsTotal = this.products.reduce((sum, item) => {
+        return sum + (item.discountPrice * item.quantity)
+      }, 0)
+      
+      return (productsTotal + 
+              this.fees.packingFee + 
+              this.fees.deliveryFee).toFixed(2)
     }
   },
-  created() {
-      this.fetchOrderDetail();
-    },
+  onLoad(options) {
+    this.orderId = options.id || options.orderId
+    this.fetchOrderDetail()
+  },
   methods: {
-	async fetchOrderDetail() {
-	  this.loading = true;
-	  try {
-	    const res = await uni.request({
-	      url: 'http://localhost:8081/order/watch?id=3',
-	        method: 'GET'
-	    });
-	        
-	    if (res.statusCode === 200 && res.data.code === 200) {
-	      this.orderDetails = res.data.data;
-	      this.initOrderData();
-	    } else {
-	      uni.showToast({
-	        title: res.data.message || '获取订单失败',
-	        icon: 'none'
-	      });
-	    }
-	  } catch (error) {
-	      uni.showToast({
-	      title: '网络请求失败',
-	      icon: 'none'
-	    });
-	  } finally {
-	    this.loading = false;
-	  }
-	},
+    async fetchOrderDetail() {
+      this.loading = true
+      try {
+        const res = await uni.request({
+          url: `http://localhost:8081/public/orders/${this.orderId}/details`,
+          method: 'GET'
+        })
+        
+		console.log(res);
+		
+        if (res.statusCode === 200) {
+          this.orderDetails = res.data
+          this.transformData() // 转换数据格式
+        } else {
+          throw new Error(`请求失败，状态码：${res.statusCode}`)
+        }
+      } catch (error) {
+        console.error('获取订单详情失败:', error)
+        uni.showToast({
+          title: error.message || '获取订单失败',
+          icon: 'none',
+          duration: 3000
+        })
+      } finally {
+        this.loading = false
+      }
+    },
+    
+    // 数据转换方法
+    transformData() {
+      // 转换商品数据
+      this.products = this.orderDetails.map(item => ({
+        name: item.menuItem?.name || '未知商品',
+        description: item.menuItem?.description || '',
+        picture: item.menuItem?.imageUrl || '/static/default-food.png',
+        quantity: item.orderItem.quantity,
+        discountPrice: item.orderItem.purchasePrice,
+        originalPrice: item.menuItem?.price || item.orderItem.purchasePrice
+      }))
+      
+      // 设置费用信息（示例数据，需根据实际API调整）
+      this.fees = {
+        packingFee: 2.00,
+        deliveryFee: 5.00,
+        insurance: 0.00,
+        punctualityInsurance: 0.00
+      }
+      
+      // 设置订单信息（示例数据，需根据实际API调整）
+      this.orderInfo = {
+        orderNo: this.orderId.toString(),
+        orderTime: new Date().toLocaleString(),
+        paymentMethod: '微信支付'
+      }
+    },
+    
     contactBusiness() {
       uni.makePhoneCall({
-        phoneNumber: '商家联系电话'
+        phoneNumber: '12345678901' // 替换为实际商家电话
       })
     },
+    
     contactRider() {
       uni.makePhoneCall({
-        phoneNumber: '骑手联系电话'
+        phoneNumber: '12345678901' // 替换为实际骑手电话
       })
     }
   }

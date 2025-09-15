@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import java.math.BigDecimal;
 
+
 @Entity
 @Table(name = "order_items")
 @Data
@@ -20,14 +21,26 @@ public class OrderItem {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id", nullable = false)
-    @JsonBackReference // 防止序列化时无限循环
+    @JsonBackReference
     private Order order;
 
-    @Column(name = "item_id") // 明确映射到数据库的 item_id 列
+    @Column(name = "item_id")
     private Integer productId;
+
     private BigDecimal purchasePrice;
     private Integer quantity;
     private BigDecimal subtotal;
-    @Column(name = "items") // 明确映射到数据库的 items 列
-    private String productType; // "single" or "combo" (对应前端的 items 字段)
+
+    @Column(name = "items")
+    private String productType; // "single" or "combo"
+
+    // 获取商品ID的方法
+    public Integer getMenuItemId() {
+        return this.productId != null ? Integer.valueOf(this.productId.toString()) : null;
+    }
+
+    // 设置商品ID的方法
+    public void setMenuItemId(Integer productId) {
+        this.productId = productId;
+    }
 }

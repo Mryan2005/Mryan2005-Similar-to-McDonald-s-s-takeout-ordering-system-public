@@ -2,14 +2,19 @@ package top.takeoutorderingsystem.backend.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import top.takeoutorderingsystem.backend.pojo.MenuItem;
 import top.takeoutorderingsystem.backend.pojo.Order;
 import top.takeoutorderingsystem.backend.pojo.OrderItem;
+import top.takeoutorderingsystem.backend.pojo.OrderItemDetail;
+import top.takeoutorderingsystem.backend.repository.MenuItemRepository;
+import top.takeoutorderingsystem.backend.repository.OrderItemRepository;
 import top.takeoutorderingsystem.backend.repository.OrderRepository;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.transaction.annotation.Transactional;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderItemDto;
@@ -17,8 +22,18 @@ import top.takeoutorderingsystem.backend.pojo.dto.OrderRequestDto;
 
 @Service
 public class OrderService {
+    private final OrderItemRepository orderItemRepository;
+    private final MenuItemRepository menuItemRepository;
+
     @Autowired
     OrderRepository orderRepo;
+
+    @Autowired
+    public OrderService(OrderItemRepository orderItemRepository,
+                        MenuItemRepository menuItemRepository) {
+        this.orderItemRepository = orderItemRepository;
+        this.menuItemRepository = menuItemRepository;
+    }
 
     @Transactional(readOnly = true)
     public Object getInfo(Integer orderId) {
@@ -56,5 +71,29 @@ public class OrderService {
         order.setOrderItems(orderItems);
 
         return orderRepo.save(order);
+    }
+    // 根据订单号获取订单商品列表
+    public List<OrderItem> getOrderItemsByOrderId(Integer orderId) {
+        return orderItemRepository.findByOrderId(orderId);
+    }
+
+    // 根据商品编号获取商品详情
+    public Optional<MenuItem> getMenuItemById(Integer itemId) {
+        return menuItemRepository.findById(itemId);
+    }
+
+    // 根据订单号获取订单商品及商品详情
+    public List<OrderItemDetail> getOrderDetails(Integer orderId) {
+        List<OrderItem> orderItems = getOrderItemsByOrderId(orderId);
+
+        return orderItems.stream().map(orderItem -> {
+            OrderItemDetail detail = new OrderItemDetail();
+            detail.setOrderItem(orderItem);
+
+            menuItemRepository.findById(orderItem.getMenuItemId())
+                    .ifPresent(detail::setMenuItem);
+
+            return detail;
+        }).collect(Collectors.toList());
     }
 }
