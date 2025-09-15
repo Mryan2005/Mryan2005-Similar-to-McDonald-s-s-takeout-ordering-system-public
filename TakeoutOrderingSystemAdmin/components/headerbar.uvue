@@ -80,7 +80,7 @@
                     if (!this.isLoggedIn) {
                         console.log('跳转到登录页');
                         uni.navigateTo({
-                            url: '/pages/login/index'
+                            url: '/pages/login/login'
                         });
                         this.showDropdown = false;
                         return;
