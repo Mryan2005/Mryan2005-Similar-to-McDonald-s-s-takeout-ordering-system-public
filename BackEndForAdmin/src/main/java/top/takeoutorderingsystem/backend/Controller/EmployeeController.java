@@ -19,23 +19,23 @@ public class EmployeeController {
     private EmployeeRepository employeeRepository;
 
     @GetMapping("/api/employees")
-    public List<Employee> getAllEmployees() {
-        return employeeRepository.findAll();
+    public ResponseMessage<List<Employee>> getAllEmployees() {
+        return new ResponseMessage<>(200, "员工列表获取成功", employeeRepository.findAll());
     }
 
     @GetMapping("/api/employees/count")
-    public long getEmployeeCount() {
-        return employeeRepository.count();
+    public ResponseMessage<Long> getEmployeeCount() {
+        return new ResponseMessage<Long>(200, "员工总数获取成功", employeeRepository.count());
     }
 
     @GetMapping("/api/employees/active")
-    public long getActiveEmployeeCount() {
-        return employeeRepository.countByDeleted(false);
+    public ResponseMessage<Long> getActiveEmployeeCount() {
+        return new ResponseMessage<Long>(200, "在职员工数获取成功", employeeRepository.countByDeleted(false));
     }
 
     @GetMapping("/api/employees/inactive")
-    public long getInactiveEmployeeCount() {
-        return employeeRepository.countByDeleted(true);
+    public ResponseMessage<Long> getInactiveEmployeeCount() {
+        return new ResponseMessage<>(200, "离职员工数获取成功", employeeRepository.countByDeleted(true));
     }
 
     @PostMapping("/api/employees/add")

@@ -63,6 +63,15 @@
 						});
 						break;
 					case 4:
+					console.log('切换到套餐管理');
+					uni.navigateTo({
+						url: '/pages/combo/combo',
+						success: res => {},
+						fail: () => {},
+						complete: () => {}
+					});
+					break;
+					case 5:
 						console.log('切换到员工管理');
 						uni.navigateTo({
 							url: '/pages/employeeManager/employeeManager',
@@ -88,7 +97,7 @@
 							fail: () => {},
 							complete: () => {}
 						})
-						break;
+						break;	
 					default:
 						console.log('未知的导航项');
 				}

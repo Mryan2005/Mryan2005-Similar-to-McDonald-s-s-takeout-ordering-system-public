@@ -71,6 +71,7 @@
 
 <script>
 import { Employee } from "@/interface/employee.uts";
+import md5 from "js-md5";
 
 // 定义接口类型
 interface LoginResponse {
@@ -237,7 +238,7 @@ export default {
                     },
                     data: {
                         id: loginData.id,
-                        password: loginData.password
+                        password: md5(loginData.password)
                     },
                     timeout: 10000,
                     success: (response) => {
