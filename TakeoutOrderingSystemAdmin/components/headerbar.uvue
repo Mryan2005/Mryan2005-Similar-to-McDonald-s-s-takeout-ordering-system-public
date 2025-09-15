@@ -9,7 +9,7 @@
                     v-for="(item, index) in navList"
                     :key="index"
                     class="nav-item"
-                    :class="{ 'active': currentActiveIndex === index }"
+                    :class="{ 'active': currentActiveIndex === index, 'hidden': item.name === '广告定制' }"
                     @click="navClick(index)"
                 >
                     <text class="nav-text">{{ item.name }}</text>
@@ -18,7 +18,12 @@
         </view>
 
         <view class="user-area" @click="toggleDropdown">
-            <text class="user-name">{{ username }}</text>
+            <text class="user-name" v-if="isLoggedIn">
+                hi, {{ username }}
+            </text>
+            <text class="user-name" v-else>
+                未登录
+            </text>
             <view class="user-dropdown" v-if="showDropdown">
 				<view class="dropdown-item" @click.stop="navClick(9394)" v-if="isLoggedIn">
 				    <text>个人中心</text>
@@ -192,6 +197,10 @@
         color: #2979ff;
         font-weight: 500;
     }
+}
+
+.nav-item.hidden {
+    display: none !important;
 }
 
 // 用户区域样式
