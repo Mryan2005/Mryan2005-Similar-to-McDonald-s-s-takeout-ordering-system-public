@@ -1,4 +1,5 @@
 <template>
+  <view class="layout">
   <loginStatusChecker></loginStatusChecker>
   <headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
   <view class="container">
@@ -15,29 +16,131 @@
     </view>
     
     <!-- 菜单项 -->
-    <view class="menu-item" @click="navigateTo('changePassword')">
-      <text class="menu-text">修改密码</text>
-      <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
-    </view>
-    <view class="menu-item" @click="navigateTo('address')">
-      <text class="menu-text">我的地址</text>
-      <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
-    </view>
-    <view class="menu-item" @click="navigateTo('terms')">
-      <text class="menu-text">条款与规则</text>
-      <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
-    </view>
-    <view class="menu-item" @click="showDeleteConfirm">
-      <text class="menu-text" style="color: red;">删除账号</text>
-      <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
-    </view>
-    
+	<view class="menu-container">
+		<view class="menu-item" @click="showChangePasswordDialog">
+			<text class="menu-text">修改密码</text>
+			<uni-icons type="arrowright" size="16" color="#999"></uni-icons>
+		</view>
+		<view class="menu-item" @click="navigateTo('address')">
+		  <text class="menu-text">员工守则</text>
+		  <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
+		</view>
+		<view class="menu-item" @click="navigateTo('terms')">
+		  <text class="menu-text">错误上报</text>
+		  <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
+		</view>
+		<view class="menu-item" @click="showDeleteConfirm">
+		  <text class="menu-text">企业信息</text>
+		  <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
+		</view>
+	</view>
   </view>
+  </view>
+
+  <uni-popup ref="passwordPopup" type="center" :mask-click="false">
+      <view class="password-popup-container">
+        <!-- 关闭按钮 -->
+        <view class="popup-header">
+          <text class="popup-title">修改密码</text>
+          <uni-icons 
+            type="close" 
+            size="24" 
+            color="#999" 
+            @click="closePasswordPopup"
+            class="close-icon"
+          ></uni-icons>
+        </view>
+        
+        <!-- 表单内容 -->
+        <view class="popup-content">
+          <text class="popup-subtitle">请设置6-20位包含字母和数字的密码</text>
+          
+          <!-- 原密码 -->
+          <view class="input-group">
+            <text class="label">原密码</text>
+            <view class="input-wrapper">
+              <input 
+                class="input" 
+                :type="showOldPassword ? 'text' : 'password'" 
+                v-model="oldPassword" 
+                placeholder="请输入当前密码"
+              />
+              <view class="eye-icon" @click="toggleOldPasswordVisibility">
+                <uni-icons 
+                  :type="showOldPassword ? 'eye-filled' : 'eye-slash-filled'" 
+                  size="20" 
+                  color="#999"
+                ></uni-icons>
+              </view>
+            </view>
+          </view>
+          
+          <!-- 新密码 -->
+          <view class="input-group">
+            <text class="label">新密码</text>
+            <view class="input-wrapper">
+              <input 
+                class="input" 
+                :type="showNewPassword ? 'text' : 'password'" 
+                v-model="newPassword" 
+                placeholder="6-20位字母和数字组合"
+                @input="checkPasswordStrength"
+              />
+              <view class="eye-icon" @click="toggleNewPasswordVisibility">
+                <uni-icons 
+                  :type="showNewPassword ? 'eye-filled' : 'eye-slash-filled'" 
+                  size="20" 
+                  color="#999"
+                ></uni-icons>
+              </view>
+            </view>
+            <view class="password-strength">
+              <text :class="['strength-item', strengthClass]">{{ strengthText }}</text>
+            </view>
+          </view>
+          
+          <!-- 确认新密码 -->
+          <view class="input-group">
+            <text class="label">确认新密码</text>
+            <view class="input-wrapper">
+              <input 
+                class="input" 
+                :type="showConfirmPassword ? 'text' : 'password'" 
+                v-model="confirmPassword" 
+                placeholder="再次输入新密码"
+              />
+              <view class="eye-icon" @click="toggleConfirmPasswordVisibility">
+                <uni-icons 
+                  :type="showConfirmPassword ? 'eye-filled' : 'eye-slash-filled'" 
+                  size="20" 
+                  color="#999"
+                ></uni-icons>
+              </view>
+            </view>
+          </view>
+          
+          <!-- 操作按钮 -->
+          <view class="popup-buttons">
+            <button class="cancel-btn" @click="closePasswordPopup">取消</button>
+            <button 
+              class="submit-btn" 
+              :class="{disabled: !formValid}" 
+              :disabled="!formValid || isSubmitting" 
+              @click="submitChangePassword"
+            >
+              {{ isSubmitting ? '处理中...' : '确认修改' }}
+            </button>
+          </view>
+        </view>
+      </view>
+    </uni-popup>
 </template>
 
 <script>
   import headerbar from '@/components/headerbar.uvue';
   import loginStatusChecker from '@/components/loginStatusChecker.uvue';
+  import uniPopup from '@dcloudio/uni-ui/lib/uni-popup/uni-popup.vue';
+  import { md5 } from 'js-md5'
   
   interface ValidationResult {
   	"id": 0,
@@ -52,13 +155,23 @@
   export default {
     components: {
       headerbar,
-      loginStatusChecker
+      loginStatusChecker,
+	  uniPopup,
     },
     data() {
       return {
         indexDockbar: 9394, // 默认显示主页仪表板
 		validationResult: {} as ValidationResult,
-        isLoading: false
+        isLoading: false,
+		showDialog: false,
+		oldPassword: '',
+		newPassword: '',
+		confirmPassword: '',
+		showOldPassword: false,
+		showNewPassword: false,
+		showConfirmPassword: false,
+		passwordStrength: 0, // 0:弱 1:中 2:强
+		isSubmitting: false
       }
     },
 
@@ -70,6 +183,26 @@
           uni.navigateTo({ url: '/pages/login/login' });
         }
     },
+
+	computed: {
+	  strengthText() {
+	    const texts = ['密码强度: 弱', '密码强度: 中', '密码强度: 强']
+	    return this.newPassword ? texts[this.passwordStrength] : ''
+	  },
+	  strengthClass() {
+	    const classes = ['weak', 'medium', 'strong']
+	    return this.newPassword ? classes[this.passwordStrength] : ''
+	  },
+	  formValid() {
+	    return (
+	      this.oldPassword && 
+	      this.newPassword && 
+	      this.confirmPassword && 
+	      this.newPassword === this.confirmPassword &&
+	      this.passwordStrength >= 1
+	    )
+	  }
+	},
 
     methods: {
       // 获取用户信息方法
@@ -115,6 +248,148 @@
         this.userInfo = {} as UserInfo;
       },
       
+	  showChangePasswordDialog() {
+	      this.newPassword = '';
+	      this.openPasswordPopup();
+		},
+	      
+	  openPasswordPopup() {
+	        this.resetForm();
+	        this.$refs.passwordPopup.open();
+	      },
+	      
+	      // 关闭弹窗
+	      closePasswordPopup() {
+	        this.$refs.passwordPopup.close();
+	        this.resetForm();
+	      },
+	      
+	      // 重置表单
+	      resetForm() {
+	        this.oldPassword = '';
+	        this.newPassword = '';
+	        this.confirmPassword = '';
+	        this.showOldPassword = false;
+	        this.showNewPassword = false;
+	        this.showConfirmPassword = false;
+	        this.passwordStrength = 0;
+	        this.isSubmitting = false;
+	      },
+		  
+	  // 切换密码可见性
+	  toggleOldPasswordVisibility() {
+	    this.showOldPassword = !this.showOldPassword
+	  },
+	  toggleNewPasswordVisibility() {
+	    this.showNewPassword = !this.showNewPassword
+	  },
+	  toggleConfirmPasswordVisibility() {
+	    this.showConfirmPassword = !this.showConfirmPassword
+	  },
+	  
+	  // 检查密码强度
+	  checkPasswordStrength() {
+	    if (!this.newPassword) {
+	      this.passwordStrength = 0
+	      return
+	    }
+	    
+	    let strength = 0
+	    // 长度达标
+	    if (this.newPassword.length >= 6) strength++
+	    // 包含数字
+	    if (/\d/.test(this.newPassword)) strength++
+	    // 包含字母
+	    if (/[a-zA-Z]/.test(this.newPassword)) strength++
+	    
+	    this.passwordStrength = Math.min(Math.floor(strength / 2), 2)
+	  },
+	  
+	  // 提交修改
+	  async submitChangePassword() {
+	    if (this.isSubmitting) return
+	    if (!this.formValid) {
+	      uni.showToast({
+	        title: '请填写完整且匹配的密码',
+	        icon: 'none'
+	      })
+	      return
+	    }
+	    
+	    this.isSubmitting = true
+	    uni.showLoading({
+	      title: '提交中...',
+	      mask: true
+	    })
+	    
+	    try {
+	      uni.showLoading({ title: '修改中...', mask: true }); // 添加showLoading
+	      const token = uni.getStorageSync('token');
+	      const encryptedOldPassword = md5(this.oldPassword);
+	  	const encryptedNewPassword = md5(this.newPassword);
+	      const res = await uni.request({
+	        url: 'http://127.0.0.1:8083/user/change-password',
+	        method: 'PUT',
+	        header: {
+	          'Authorization': `Bearer ${token}`,
+	          'Content-Type': 'application/x-www-form-urlencoded'
+	        },
+	        data: {
+	          oldPassword: this.encryptedOldPassword,
+	          newPassword: this.encryptedNewPassword
+	        }
+	      });
+	      console.log(res);
+	      // 处理响应数据
+	      let responseData = res.data;
+	      
+	      // 处理可能的非JSON响应（修复SyntaxError）
+	      if (typeof responseData === 'string') {
+	        try {
+	          responseData = JSON.parse(responseData);
+	        } catch (e) {
+	          // 如果是纯文本响应，直接使用
+	          console.warn('响应不是标准JSON格式:', responseData);
+	        }
+	      }
+	    
+	      if (res.statusCode === 200) {
+	        uni.showToast({ 
+	          title: typeof responseData === 'string' ? responseData : '密码修改成功', 
+	          icon: 'success' 
+	        });
+	        
+	        // 清空表单
+	        this.oldPassword = '';
+	        this.newPassword = '';
+	        this.confirmPassword = '';
+	        
+	        // 返回上一页或跳转到登录页
+	        setTimeout(() => {
+	          uni.navigateBack();
+	        }, 1500);
+	      } else {
+	        // 统一错误处理
+	        const errorMsg = typeof responseData === 'string' ? responseData : 
+	                        (responseData?.message || '操作失败');
+	        uni.showToast({ 
+	          title: errorMsg, 
+	          icon: 'none',
+	          duration: 3000 
+	        });
+	      }
+	    } catch (error) {
+	      console.error('修改密码失败:', error);
+	      uni.showToast({
+	        title: error.message || '网络请求失败',
+	        icon: 'none'
+	      });
+	    } finally {
+	      this.isSubmitting = false;
+	      uni.hideLoading(); // 确保隐藏加载框
+	    }
+	  },
+	  
       // 导航方法
       navigateTo(page: string) {
         const routes: Record<string, string> = {
@@ -227,10 +502,12 @@
 
 <style>
 .layout {
-      display: flex;
-      flex-direction: column;
-      height: 100vh; /* 撑满浏览器窗口 */
-    }
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  height: 100%;
+  background-color: #f5f5f5;
+}
     
     .header {
       height: 60px; /* header 高度 */
@@ -241,16 +518,18 @@
         display: flex;
         flex-direction: column;
         flex: 1; /* 剩余空间全部交给 main */
+		background-color: #f5f5f5;
     }
     
     .content {
       width: 100%;
       height: 100%; /* 占满 main 区域 */
       overflow-y: auto; /* 允许垂直滚动 */
+	  background-color: #f5f5f5;
     }
 	
 	.container {
-	    background: white;
+	    background-color: #f5f5f5;
 	}
 	
 	.user-header {
@@ -272,6 +551,19 @@
 		margin-left: 15px;
 	    margin-right: 15px;
 	    border: 3px solid rgba(255, 255, 255, 0.3);
+	}
+	
+	.popup-header {
+	  display: flex;
+	  justify-content: space-between;
+	  align-items: center;
+	  margin-bottom: 20px;
+	}
+	
+	.popup-title {
+	  font-size: 18px;
+	  font-weight: bold;
+	  color: #333;
 	}
 	
 	.auto-size-image {
@@ -335,6 +627,14 @@
 		border-right: 1px solid #eee;
 	}
 	
+	.menu-container {
+	  background-color: #ffffff;
+	  border-radius: 12px; /* 圆角效果 */
+	  margin: 16px;
+	  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); /* 轻微阴影增加层次感 */
+	  overflow: hidden; /* 确保圆角效果不被子元素破坏 */
+	}
+	
 	.module-text {
 	    display: flex;
 	    align-items: left;
@@ -396,5 +696,116 @@
 	    background: white;
 	    margin-top: 10px;
 		margin-bottom: 20px;
+	}
+	
+	.password-change-container {
+	  padding: 40rpx;
+	  min-height: 100vh;
+	  background-color: #f8f8f8;
+	}
+	
+	.title {
+	  font-size: 48rpx;
+	  font-weight: bold;
+	  color: #333;
+	  display: block;
+	}
+	
+	.subtitle {
+	  font-size: 28rpx;
+	  color: #999;
+	  margin-top: 10rpx;
+	  display: block;
+	}
+	
+	.form-container {
+	  background-color: #fff;
+	  border-radius: 16rpx;
+	  padding: 40rpx;
+	  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
+	}
+	
+	.input-group {
+	  margin-bottom: 40rpx;
+	  position: relative;
+	}
+	
+	.label {
+	  display: block;
+	  margin-bottom: 16rpx;
+	  font-size: 28rpx;
+	  color: #666;
+	}
+	
+	.input-wrapper {
+	  position: relative;
+	}
+	
+	.input {
+	  height: 88rpx;
+	  width: 100%;
+	  padding: 0 80rpx 0 24rpx;
+	  border: 1rpx solid #e6e6e6;
+	  border-radius: 8rpx;
+	  font-size: 32rpx;
+	  background-color: #fafafa;
+	}
+	
+	.eye-icon {
+	  position: absolute;
+	  right: 24rpx;
+	  top: 50%;
+	  transform: translateY(-50%);
+	  padding: 10rpx;
+	}
+	
+	.password-strength {
+	  margin-top: 10rpx;
+	}
+	
+	.strength-item {
+	  font-size: 24rpx;
+	}
+	
+	.weak {
+	  color: #ff4d4f;
+	}
+	
+	.medium {
+	  color: #faad14;
+	}
+	
+	.strong {
+	  color: #52c41a;
+	}
+	
+	.submit-btn {
+	  margin-top: 60rpx;
+	  height: 96rpx;
+	  line-height: 96rpx;
+	  font-size: 32rpx;
+	  color: #fff;
+	  background-color: #007aff;
+	  border-radius: 48rpx;
+	}
+	
+	.submit-btn.disabled {
+	  background-color: #c5c5c5;
+	  color: #fff;
+	}
+	
+	.password-popup-container {
+		position: fixed;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		width: 85%;
+		max-width: 400px;
+		background-color: #ffffff;
+		border-radius: 12px;
+		padding: 24px;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+		z-index: 1000;
+		box-sizing: border-box;
 	}
 </style>
