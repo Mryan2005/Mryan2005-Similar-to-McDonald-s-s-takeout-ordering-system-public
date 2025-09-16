@@ -1,5 +1,6 @@
 package top.takeoutorderingsystem.backend.service;
 
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import top.takeoutorderingsystem.backend.pojo.Order;
@@ -7,6 +8,7 @@ import top.takeoutorderingsystem.backend.repository.OrderRepository;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderDTO;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderCreateRequest;
 
+import java.nio.channels.FileChannel;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -94,5 +96,10 @@ public class OrderService {
         return orderRepository.findTop5ByOrderByCreatedAtDesc().stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+
+    public Order updateOrder(Order order) {
+        order.setUpdatedAt(LocalDateTime.now());
+        return orderRepository.save(order);
     }
 }

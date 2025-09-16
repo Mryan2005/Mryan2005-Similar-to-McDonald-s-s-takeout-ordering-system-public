@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import top.takeoutorderingsystem.backend.pojo.Order;
 import top.takeoutorderingsystem.backend.service.OrderService;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderDTO;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderCreateRequest;
@@ -43,7 +44,7 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
-    @PostMapping
+    @PostMapping("/create")
     public ResponseEntity<OrderDTO> createOrder(@Valid @RequestBody OrderCreateRequest request) {
         OrderDTO createdOrder = orderService.createOrder(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdOrder);
@@ -70,4 +71,11 @@ public class OrderController {
         }
         return ResponseEntity.notFound().build();
     }
+
+    @PutMapping("/order/edit")
+    public ResponseEntity<Order> updateOrder(@Valid @RequestBody Order request) {
+        Order updatedOrder = orderService.updateOrder(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(updatedOrder);
+    }
+
 }
