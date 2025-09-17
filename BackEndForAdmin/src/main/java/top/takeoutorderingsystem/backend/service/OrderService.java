@@ -102,4 +102,16 @@ public class OrderService {
         order.setUpdatedAt(LocalDateTime.now());
         return orderRepository.save(order);
     }
+
+    public Long countFinshedOrders() {
+        return orderRepository.countByStatus("completed");
+    }
+
+    public Double countTodayFinshedOrders() {
+        LocalDateTime startOfDay = LocalDateTime.now().toLocalDate().atStartOfDay();
+        return orderRepository.findByStatus("completed").stream()
+                .filter(order -> order.getUpdatedAt().isAfter(startOfDay))
+                .mapToDouble(order -> order.getTotalPrice().doubleValue())
+                .sum();
+    }
 }

@@ -583,14 +583,12 @@
 		
 		.cart-badge {
 			position: absolute;
-			top: -10rpx;
-			right: -15rpx;
 			background-color: red;
 			color: white;
 			border-radius: 50%;
-			font-size: 20rpx;
-			min-width: 30rpx;
-			height: 30rpx;
+			font-size: 15rpx;
+			min-width: 20rpx;
+			height: 20rpx;
 			display: flex;
 			align-items: center;
 			justify-content: center;

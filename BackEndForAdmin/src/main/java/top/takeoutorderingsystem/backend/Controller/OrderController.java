@@ -78,4 +78,15 @@ public class OrderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(updatedOrder);
     }
 
+    @GetMapping("/countFinshed")
+    public ResponseEntity<Long> countFinshedOrders() {
+        Long count = orderService.countFinshedOrders();
+        return ResponseEntity.ok(count);
+    }
+
+    @GetMapping("/countTodayFinshed")
+    public ResponseEntity<Double> countTodayFinshedOrders() {
+        Double res = orderService.countTodayFinshedOrders();
+        return ResponseEntity.ok(res);
+    }
 }
