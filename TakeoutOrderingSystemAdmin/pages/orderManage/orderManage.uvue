@@ -62,7 +62,7 @@
             <tr v-for="order in filteredOrders" :key="order.id" class="order-row">
               <td>
                 <div class="order-info">
-                  <div class="order-number">#{{ order.orderNumber }}</div>
+                  <div class="order-number">{{ order.orderNumber }}</div>
                   <div class="order-time">{{ formatDateTime(order.createTime) }}</div>
                   <div class="order-type" :class="order.orderType">
                     {{ order.orderType === 'delivery' ? '外卖配送' : '到店自取' }}
@@ -143,7 +143,7 @@
           <div class="modal-header">
             <div class="modal-title-section">
               <h3>订单详情</h3>
-              <p class="modal-subtitle">订单号: #{{ currentOrder.orderNumber }}</p>
+              <p class="modal-subtitle">订单号: {{ currentOrder.orderNumber }}</p>
             </div>
             <button class="btn-close" @click="closeViewModal">×</button>
           </div>
@@ -155,7 +155,7 @@
                 <h4>基本信息</h4>
                 <div class="detail-item">
                   <span class="label">订单号:</span>
-                  <span class="value">#{{ currentOrder.orderNumber }}</span>
+                  <span class="value">{{ currentOrder.orderNumber }}</span>
                 </div>
                 <div class="detail-item">
                   <span class="label">下单时间:</span>
@@ -390,28 +390,40 @@ export default {
 
       console.log('格式化订单数据:', orders); // 添加调试日志
 
-      return orders.map(order => ({
-        id: order.id,
-        orderNumber: order.orderNumber || `ORDER${order.id}`,
-        customerName: order.customerName || order.userId || '未知客户',
-        customerPhone: order.customerPhone || '',
-        deliveryAddress: order.deliveryAddress || '',
-        orderType: order.orderType || 'delivery',
-        status: order.status || 'pending',
-        createTime: order.createdAt || order.createTime,
-        createdAt: order.createdAt || order.createTime,
-        totalAmount: parseFloat(order.totalAmount || order.totalPrice || 0),
-        deliveryFee: parseFloat(order.deliveryFee || 0),
-        remark: order.remark || '',
-        isPaid: order.isPaid || false,
-        items: (order.orderItems || order.items || []).map(item => ({
-          id: item.id || item.menuItemId,
-          name: item.name || item.menuItem?.name || '未知商品',
-          price: parseFloat(item.price || item.menuItem?.price || 0),
-          quantity: parseInt(item.quantity || 1),
-          image: item.image || item.menuItem?.image || null
-        }))
-      }));
+      return orders.map(orderData => {
+        // 从API响应结构中提取order和items
+        const order = orderData.order || orderData;
+        const items = orderData.items || [];
+
+        return {
+          id: order.id,
+          orderNumber: order.orderNumber || `ORD-${order.id}`,
+          customerName: order.customerName || `用户${order.userId}` || '未知客户',
+          customerPhone: order.customerPhone || '',
+          deliveryAddress: order.deliveryAddress || '',
+          orderType: order.orderType || 'delivery',
+          status: order.status || 'pending',
+          createTime: order.createdAt || order.createTime,
+          createdAt: order.createdAt || order.createTime,
+          totalAmount: parseFloat(order.totalPrice || order.totalAmount || 0),
+          deliveryFee: parseFloat(order.deliveryFee || 0),
+          remark: order.remark || '',
+          isPaid: order.isPaid || false,
+          userId: order.userId,
+          paymentMethod: order.paymentMethod,
+          updatedAt: order.updatedAt,
+          items: items.map(item => ({
+            id: item.id,
+            name: item.name || '未知商品',
+            price: parseFloat(item.price || 0),
+            quantity: parseInt(item.count || item.quantity || 1),
+            image: item.imageUrl || item.image || null,
+            description: item.description || '',
+            category: item.category || '',
+            ingredients: item.ingredients || ''
+          }))
+        };
+      });
     },
 
     // 更新订单状态
@@ -701,7 +713,7 @@ export default {
     },
 
     canUpdateStatus(status, isPaid) {
-      return ['pending', 'confirmed', 'preparing', 'delivering', 'completed'].includes(status) && isPaid;
+      return ['pending', 'confirmed', 'preparing', 'delivering'].includes(status) && isPaid;
     },
 
     getStatusText(status, isPaid) {

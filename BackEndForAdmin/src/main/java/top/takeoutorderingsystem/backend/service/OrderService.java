@@ -3,13 +3,17 @@ package top.takeoutorderingsystem.backend.service;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import top.takeoutorderingsystem.backend.pojo.MenuItem;
 import top.takeoutorderingsystem.backend.pojo.Order;
+import top.takeoutorderingsystem.backend.pojo.OrderAndItsItem;
+import top.takeoutorderingsystem.backend.repository.MenuItemRepository;
 import top.takeoutorderingsystem.backend.repository.OrderRepository;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderDTO;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderCreateRequest;
 
 import java.nio.channels.FileChannel;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -19,6 +23,9 @@ public class OrderService {
 
     @Autowired
     private OrderRepository orderRepository;
+
+    @Autowired
+    private MenuItemRepository menuItemRepository;
 
     public List<OrderDTO> getAllOrders() {
         return orderRepository.findAll().stream()
@@ -35,21 +42,6 @@ public class OrderService {
         return orderRepository.findByUserId(userId).stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
-    }
-
-    public OrderDTO createOrder(OrderCreateRequest request) {
-        Order order = new Order();
-        order.setUserId(request.getUserId());
-        order.setItems(request.getItems());
-        order.setTotalPrice(request.getTotalPrice());
-        order.setStatus("PENDING");
-        order.setCreatedAt(LocalDateTime.now());
-        order.setUpdatedAt(LocalDateTime.now());
-        order.setIsPaid(false);
-        order.setPaymentMethod(request.getPaymentMethod());
-
-        Order savedOrder = orderRepository.save(order);
-        return convertToDTO(savedOrder);
     }
 
     public Optional<OrderDTO> updateOrderStatus(Integer id, String status) {
@@ -82,7 +74,6 @@ public class OrderService {
         OrderDTO dto = new OrderDTO();
         dto.setId(order.getId());
         dto.setUserId(order.getUserId());
-        dto.setItems(order.getItems());
         dto.setTotalPrice(order.getTotalPrice());
         dto.setStatus(order.getStatus());
         dto.setCreatedAt(order.getCreatedAt());
@@ -114,4 +105,28 @@ public class OrderService {
                 .mapToDouble(order -> order.getTotalPrice().doubleValue())
                 .sum();
     }
+
+    // 根据订单号获取订单商品及商品详情
+    public List<OrderAndItsItem> getAllOrderAndItsItems() {
+        List<Order> orders = orderRepository.findAll();
+
+        return orders.stream() // 改为普通流
+                .map(order -> {
+                    OrderAndItsItem orderAndItsItem = new OrderAndItsItem();
+
+                    // 直接使用 @OneToMany 关系获取订单项
+                    List<MenuItem> menuItems = order.getOrderItems().stream()
+                            .map(orderItem -> menuItemRepository.findById(orderItem.getMenuItemId()))
+                            .filter(Optional::isPresent)
+                            .map(Optional::get)
+                            .collect(Collectors.toList());
+
+                    orderAndItsItem.setOrder(order);
+                    orderAndItsItem.setItems(menuItems);
+                    return orderAndItsItem;
+                })
+                .collect(Collectors.toList());
+    }
+
+
 }
