@@ -13,4 +13,5 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     List<Order> findByStatus(String status);
     List<Order> findByIsPaid(Boolean isPaid);
     List<Order> findTop5ByOrderByCreatedAtDesc();
+    Long countByStatus(String status);
 }

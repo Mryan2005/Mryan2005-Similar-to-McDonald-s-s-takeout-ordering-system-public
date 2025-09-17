@@ -90,6 +90,7 @@ interface Order {
   status: string
   statusText: string
   createdAt: Date
+  isPaid?: boolean // 添加支付状态字段
 }
 
 // 响应式数据
@@ -124,13 +125,21 @@ const loadStatistics = async (): Promise<void> => {
 	const [menuResponse] = await Promise.all([
 	  getAvailableMenuCount()
 	])
+
+    const [completedOrders] = await Promise.all([
+      loadFinishedOrders()
+    ])
+
+    const [todayRevenue] = await Promise.all([
+      loadTodayFinishedOrders()
+    ])
     
     // 设置统计数据，员工数量使用真实API数据，其他使用模拟数据
     statistics.value = {
       productsCount: menuResponse, // 模拟数据，后续可替换为真实API
-      completedOrders: 0, // 模拟数据，后续可替换为真实API
+      completedOrders: completedOrders, // 使用真实API数据
       employeesCount: employeesResponse, // 使用真实API数据
-      todayRevenue: 0 // 模拟数据，后续可替换为真实API
+      todayRevenue: todayRevenue // 模拟数据，后续可替换为真实API
     }
   } catch (error) {
     console.error('加载统计数据失败:', error)
@@ -234,6 +243,77 @@ const getAvailableMenuCount = (): Promise<number> => {
   });
 };
 
+const loadFinishedOrders = async (): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    const token = uni.getStorageSync('token')
+    
+    if (!token) {
+      console.error('未找到token')
+      reject(new Error('未找到token'))
+      return
+    }
+
+    uni.request({
+      url: 'http://127.0.0.1:8083/api/orders/countFinshed',
+      method: 'GET',
+      timeout: 10000, // 10秒超时
+      header: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': '*/*'
+      },
+
+      success: (res) => {
+        console.log('获取已完成订单数量响应:', res)
+        console.log('响应状态码:', res.statusCode)
+        console.log('响应数据:', res.data)
+        
+        let finishedOrders = res.data
+        resolve(finishedOrders)
+      },
+      fail: (err) => {
+        console.error('获取已完成订单数量请求失败:', err)
+        reject(new Error('网络请求失败: ' + (err.errMsg || '未知错误')))
+      }
+    })
+  })
+}
+
+const loadTodayFinishedOrders = async (): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    const token = uni.getStorageSync('token')
+    
+    if (!token) {
+      console.error('未找到token')
+      reject(new Error('未找到token'))
+      return
+    }
+
+    uni.request({
+      url: 'http://127.0.0.1:8083/api/orders/countTodayFinshed',
+      method: 'GET',
+      timeout: 10000, // 10秒超时
+      header: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': '*/*'
+      },
+      success: (res) => {
+        console.log('获取今日已完成订单数量响应:', res)
+        console.log('响应状态码:', res.statusCode)
+        console.log('响应数据:', res.data)
+        
+        let todayFinishedOrders = res.data
+        resolve(todayFinishedOrders)
+      },
+      fail: (err) => {
+        console.error('获取今日已完成订单数量请求失败:', err)
+        reject(new Error('网络请求失败: ' + (err.errMsg || '未知错误')))
+      }
+    })
+  })
+}
+
 // 加载最新订单
 const loadRecentOrders = async (): Promise<void> => {
   try {
@@ -274,15 +354,21 @@ const getTop5Orders = (): Promise<Order[]> => {
         if (res.statusCode === 200) {
           if (res.data && Array.isArray(res.data)) {
             // 转换后端数据格式为前端需要的格式
-            const formattedOrders = res.data.map((orderDTO: any) => ({
-              id: orderDTO.id,
-              customerName: orderDTO.userId || '未知客户',
-              itemsCount: orderDTO.items.length || 0,
-              totalAmount: orderDTO.totalPrice ? orderDTO.totalPrice.toString() : '0.00',
-              status: orderDTO.status || 'pending',
-              statusText: getStatusText(orderDTO.status || 'pending'),
-              createdAt: orderDTO.createdAt ? new Date(orderDTO.createdAt) : new Date()
-            }))
+            const formattedOrders = res.data.map((orderDTO: any) => {
+              const status = orderDTO.status || 'pending'
+              const isPaid = orderDTO.isPaid || false // 获取支付状态
+              
+              return {
+                id: orderDTO.id,
+                customerName: orderDTO.userId || '未知客户',
+                itemsCount: orderDTO.items.length || 0,
+                totalAmount: orderDTO.totalPrice ? orderDTO.totalPrice.toString() : '0.00',
+                status: status,
+                statusText: getStatusText(status, isPaid), // 传入支付状态
+                createdAt: orderDTO.createdAt ? new Date(orderDTO.createdAt) : new Date(),
+                isPaid: isPaid
+              }
+            })
             resolve(formattedOrders)
           } else {
             console.error('响应数据格式错误')
@@ -302,23 +388,23 @@ const getTop5Orders = (): Promise<Order[]> => {
   })
 }
 
-// 根据状态值获取状态文本
-const getStatusText = (status: string): string => {
+// 根据状态值和支付状态获取状态文本
+const getStatusText = (status: string, isPaid?: boolean): string => {
   const statusMap: Record<string, string> = {
-    'PENDING': '待处理',
-    'CONFIRMED': '已确认',
-    'PREPARING': '制作中',
-    'READY': '待取餐',
-    'COMPLETED': '已完成',
-    'CANCELLED': '已取消',
-    'pending': '待处理',
-    'confirmed': '已确认',
+    'unpaid': '未支付',
+    'pending': '待接单',
+    'confirmed': '已接单',
     'preparing': '制作中',
-    'ready': '待取餐',
+    'delivering': '配送中',
     'completed': '已完成',
     'cancelled': '已取消'
   }
-  return statusMap[status] || '未知状态'
+  
+  if (status === 'pending' && !isPaid) {
+    return statusMap['unpaid'] || status
+  } else {
+    return statusMap[status] || status
+  }
 }
 
 // 模拟API调用
@@ -339,22 +425,25 @@ const generateMockOrders = (): Order[] => {
   const orders: Order[] = []
   const customers = ['张三', '李四', '王五', '赵六', '钱七', '孙八', '周九', '吴十']
   const statuses = [
-    { value: 'pending', text: '待处理' },
+    { value: 'pending', text: '待接单' },
     { value: 'preparing', text: '制作中' },
     { value: 'completed', text: '已完成' },
-    { value: 'delivered', text: '已送达' }
+    { value: 'delivering', text: '配送中' }
   ]
   
   for (let i = 0; i < 10; i++) {
     const status = statuses[Math.floor(Math.random() * statuses.length)]
+    const isPaid = Math.random() > 0.3 // 70%概率已支付
+    
     orders.push({
       id: 1000 + i,
       customerName: customers[Math.floor(Math.random() * customers.length)],
       itemsCount: Math.floor(Math.random() * 5) + 1,
       totalAmount: (Math.random() * 200 + 50).toFixed(2),
       status: status.value,
-      statusText: status.text,
-      createdAt: new Date(Date.now() - Math.random() * 86400000) // 24小时内的随机时间
+      statusText: getStatusText(status.value, isPaid), // 使用新的方法生成状态文本
+      createdAt: new Date(Date.now() - Math.random() * 86400000), // 24小时内的随机时间
+      isPaid: isPaid
     })
   }
   
@@ -365,9 +454,11 @@ const generateMockOrders = (): Order[] => {
 const getStatusClass = (status: string): string => {
   const statusMap: Record<string, string> = {
     'pending': 'status-pending',
+    'confirmed': 'status-confirmed',
     'preparing': 'status-preparing',
+    'delivering': 'status-delivering',
     'completed': 'status-completed',
-    'delivered': 'status-delivered'
+    'cancelled': 'status-cancelled'
   }
   return statusMap[status] || 'status-pending'
 }
@@ -557,9 +648,11 @@ const viewAllOrders = (): void => {
 }
 
 .status-pending { background: #fff3cd; color: #856404; }
-.status-preparing { background: #d1ecf1; color: #0c5460; }
+.status-confirmed { background: #d1ecf1; color: #0c5460; }
+.status-preparing { background: #e2e3e5; color: #383d41; }
+.status-delivering { background: #cce5ff; color: #004085; }
 .status-completed { background: #d4edda; color: #155724; }
-.status-delivered { background: #f8d7da; color: #721c24; }
+.status-cancelled { background: #f8d7da; color: #721c24; }
 
 /* 响应式设计 */
 @media (max-width: 768px) {
