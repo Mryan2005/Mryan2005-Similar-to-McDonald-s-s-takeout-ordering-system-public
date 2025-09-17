@@ -3,6 +3,7 @@ package top.takeoutorderingsystem.backend.Controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import top.takeoutorderingsystem.backend.pojo.*;
+import top.takeoutorderingsystem.backend.pojo.dto.OrderForPay;
 import top.takeoutorderingsystem.backend.service.*;
 
 import java.util.Collections;
@@ -35,6 +36,35 @@ public class OrderInfoController {
 
         } catch (Exception e) {
             // 5. 使用正确的错误响应方法
+            return ResponseMessage.error(500);
+        }
+    }
+
+    @PutMapping("/pay")
+    public ResponseMessage<String> payOrder(@RequestBody OrderForPay orderForPay) {
+        /**
+         * public class OrderForPay {
+         *     private int orderId;
+         *     private int uid;
+         * }
+         */
+        try {
+            // 1. 参数验证
+            if (orderForPay == null || orderForPay.getOrderId() <= 0 || orderForPay.getUid() <= 0) {
+                return ResponseMessage.error(400);
+            }
+
+            // 2. 执行支付操作
+            boolean paymentResult = orderService.payOrder(orderForPay.getOrderId(), orderForPay.getUid());
+
+            // 3. 根据支付结果返回响应
+            if (paymentResult) {
+                return ResponseMessage.success("Payment successful");
+            } else {
+                return ResponseMessage.error(402); // 402 Payment Required
+            }
+        } catch (Exception e) {
+            // 4. 使用正确的错误响应方法
             return ResponseMessage.error(500);
         }
     }

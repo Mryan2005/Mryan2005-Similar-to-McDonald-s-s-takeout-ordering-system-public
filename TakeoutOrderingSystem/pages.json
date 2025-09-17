@@ -82,6 +82,13 @@
 			{
 				"navigationBarTitleText" : "修改密码"
 			}
+		},
+		{
+			"path" : "pages/PayIt/PayIt",
+			"style" : 
+			{
+				"navigationBarTitleText" : ""
+			}
 		}
 	],
 	"globalStyle": {

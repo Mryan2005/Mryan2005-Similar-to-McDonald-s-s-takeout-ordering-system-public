@@ -96,4 +96,23 @@ public class OrderService {
             return detail;
         }).collect(Collectors.toList());
     }
+
+    public boolean payOrder(int orderId, int uid) {
+        Optional<Order> orderOpt = orderRepo.findById(orderId);
+        if (orderOpt.isEmpty()) {
+            return false; // 订单不存在
+        }
+
+        Order order = orderOpt.get();
+        if (order.getIsPaid() || !order.getUserId().equals(uid)) {
+            return false; // 订单已支付或用户ID不匹配
+        }
+
+        // 模拟支付逻辑（实际应用中应集成支付网关）
+        order.setIsPaid(true);
+        order.setUpdatedAt(LocalDateTime.now());
+
+        orderRepo.save(order);
+        return true;
+    }
 }
