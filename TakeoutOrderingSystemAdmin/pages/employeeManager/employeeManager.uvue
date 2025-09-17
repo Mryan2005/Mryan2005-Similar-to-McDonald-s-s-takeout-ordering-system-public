@@ -61,8 +61,8 @@
                   <div class="employee-details">
                     <div class="employee-name">{{ employee.name }}</div>
                     <div class="employee-id">ID: {{ employee.id }}</div>
-                    <div class="employee-role" :class="{ 'is-admin': employee.isAdmin }">
-                      {{ employee.isAdmin ? '管理员' : '普通员工' }}
+                    <div class="employee-role" :class="{ 'is-admin': employee.admin }">
+                      {{ employee.admin ? '管理员' : '普通员工' }}
                     </div>
                   </div>
                 </div>
@@ -89,7 +89,7 @@
                   <span class="status-badge" :class="{ 'deleted': employee.deleted }">
                     {{ employee.deleted ? '已删除' : '正常' }}
                   </span>
-                  <span v-if="employee.isAdmin" class="admin-badge">管理员</span>
+                  <span v-if="employee.admin" class="admin-badge">管理员</span>
                 </div>
               </td>
               <td>
@@ -98,7 +98,7 @@
                     ✏️
                   </button>
                   <button @click="toggleAdminStatus(employee)" class="btn-action btn-toggle" title="切换管理员"  v-if="employee.id !== userid">
-                    {{ employee.isAdmin ? '👤' : '👑' }}
+                    {{ employee.admin ? '👤' : '👑' }}
                   </button>
                   <button @click="toggleDeleteStatus(employee)" class="btn-action btn-delete" title="切换删除状态"  v-if="employee.id !== userid">
                     {{ employee.deleted ? '♻️' : '🗑️' }}
@@ -251,10 +251,9 @@
                     管理员权限
                   </label>
                   <div class="toggle-container">
-                    <span class="toggle-text">{{ currentEmployee.isAdmin ? '管理员' : '普通员工' }}</span>
+                    <span class="toggle-text">{{ currentEmployee.admin ? '管理员' : '普通员工' }}</span>
                     <div class="toggle-switch">
-                      <input type="checkbox" id="admin-toggle" v-model="currentEmployee.isAdmin" />
-                      <label for="admin-toggle" class="toggle-label"></label>
+                      <switch :checked="currentEmployee.admin" @change="onAdminToggleChange" />
                     </div>
                   </div>
                 </div>
@@ -267,8 +266,7 @@
                   <div class="toggle-container">
                     <span class="toggle-text">{{ currentEmployee.deleted ? '已删除' : '正常' }}</span>
                     <div class="toggle-switch">
-                      <input type="checkbox" id="delete-toggle" v-model="currentEmployee.deleted" />
-                      <label for="delete-toggle" class="toggle-label delete-toggle"></label>
+                      <switch :checked="currentEmployee.deleted" @change="onDeleteToggleChange" />
                     </div>
                   </div>
                 </div>
@@ -278,7 +276,7 @@
                 <button type="button" @click="closeModal" class="btn btn-secondary">
                   取消
                 </button>
-                <button type="submit" class="btn btn-primary" @click="saveEmployee" :disabled="loading">
+                <button type="submit" class="btn btn-primary" @click="saveEmployee" :disabled="loading" v-if="admin">
                   <i class="btn-icon">💾</i>
                   {{ isEditMode ? '保存修改' : '添加员工' }}
                 </button>
@@ -382,6 +380,7 @@ export default {
       loading: false,
       currentPage: 1,
       pageSize: 20,
+      admin: false,
       totalPages: 0,
       userid: -1,
       showPassword: false,
@@ -396,7 +395,7 @@ export default {
         phone: '',
         region: '',
         language: '',
-        isAdmin: false,
+        admin: false,
         deleted: false,
         createdAt: ''
       }
@@ -414,7 +413,7 @@ export default {
       );
     },
     adminCount() {
-      return this.employees.filter(employee => employee.isAdmin).length;
+      return this.employees.filter(employee => employee.admin).length;
     },
     activeCount() {
       return this.employees.filter(employee => !employee.deleted).length;
@@ -439,6 +438,26 @@ export default {
         return null;
       }
       return token;
+    },
+
+    onAdminToggleChange(e) {
+      this.currentEmployee.admin = e.detail.value;
+    },
+
+    // 处理删除状态切换
+    onDeleteToggleChange(e) {
+      this.currentEmployee.deleted = e.detail.value;
+    },
+
+    loadUserInfo() {
+      const userInfo = uni.getStorageSync('userInfo');
+      if (userInfo && userInfo.id) {
+        this.userid = userInfo.id;
+        this.admin = userInfo.admin || false;
+      } else {
+        this.userid = -1;
+        this.admin = false;
+      }
     },
 
     // 加载员工列表
@@ -612,7 +631,7 @@ export default {
         phone: '',
         region: '',
         language: '',
-        isAdmin: false,
+        admin: false,
         deleted: false,
         createdAt: ''
       };
@@ -639,7 +658,7 @@ export default {
         phone: '',
         region: '',
         language: '',
-        isAdmin: false,
+        admin: false,
         deleted: false,
         createdAt: ''
       };
@@ -760,7 +779,7 @@ export default {
           phone: this.currentEmployee.phone,
           region: this.currentEmployee.region,
           language: this.currentEmployee.language,
-          isAdmin: this.currentEmployee.isAdmin,
+          admin: this.currentEmployee.admin,
           deleted: this.currentEmployee.deleted,
           createdAt: this.currentEmployee.createdAt ? this.currentEmployee.createdAt : new Date().toISOString()
         };
@@ -821,7 +840,7 @@ export default {
 
       const updatedEmployee = {
         ...employee,
-        isAdmin: !employee.isAdmin
+        admin: !employee.admin
       };
 
       try {
@@ -836,9 +855,9 @@ export default {
         });
 
         if (res.statusCode === 200 && res.data.code === 200) {
-          employee.isAdmin = !employee.isAdmin;
+          employee.admin = !employee.admin;
           uni.showToast({
-            title: employee.isAdmin ? '已设为管理员' : '已取消管理员',
+            title: employee.admin ? '已设为管理员' : '已取消管理员',
             icon: 'success'
           });
         } else {
@@ -881,7 +900,7 @@ export default {
 
       try {
         const res = await uni.request({
-          url: 'http://127.0.0.1:8083/api/employee/update',
+          url: 'http://127.0.0.1:8083/api/employees/update', // 修复：添加了缺失的 's'
           method: 'PUT',
           header: {
             'Authorization': `Bearer ${token}`,
