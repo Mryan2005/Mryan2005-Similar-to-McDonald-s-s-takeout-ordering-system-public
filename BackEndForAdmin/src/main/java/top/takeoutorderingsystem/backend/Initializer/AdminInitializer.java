@@ -24,7 +24,8 @@ public class AdminInitializer {
             admin.setPhone(System.getenv("INITIAL_ADMIN_PHONE"));
             MD5 md5 = new MD5();
             Hash hash = new Hash();
-            hash = md5.generateMd5HashPlusSalt(java.util.Objects.requireNonNull(System.getenv("INITIAL_ADMIN_PASSWORD"), "Set INITIAL_ADMIN_PASSWORD")); // 默认密码
+            hash = md5.generateMd5Hash(java.util.Objects.requireNonNull(System.getenv("INITIAL_ADMIN_PASSWORD"), "Set INITIAL_ADMIN_PASSWORD"));
+            hash = md5.generateMd5HashPlusSalt(hash.hash); // 默认密码
             admin.setPassword(hash.hash); // 默认密码
             admin.setPassSalt(hash.salt); // 默认密码盐
             admin.setAdmin(true);

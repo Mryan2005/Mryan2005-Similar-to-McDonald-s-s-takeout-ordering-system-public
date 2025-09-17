@@ -809,7 +809,7 @@ export default {
           data: employeeData
         });
 
-        if (res.statusCode === 200 && res.data.code === 200) {
+        if (res.statusCode === 200) {
           uni.showToast({
             title: this.isEditMode ? '修改成功' : '添加成功',
             icon: 'success'
