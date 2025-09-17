@@ -381,6 +381,50 @@ export default {
       };
     },
 
+    deleteCombo(id) {
+      uni.showModal({
+        title: '确认删除',
+        content: '删除套餐后不可恢复，是否继续？',
+        success: async (res) => {
+          if (res.confirm) {
+            const token = this.getAuthToken();
+            if (!token) return;
+
+            try {
+              const res = await uni.request({
+                url: `http://127.0.0.1:8083/api/combos/${id}`,
+                method: 'DELETE',
+                header: {
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json'
+                }
+              });
+
+              if (res.statusCode === 200) {
+                uni.showToast({
+                  title: '删除成功',
+                  icon: 'success'
+                });
+                this.loadCombos();
+                this.loadComboCount();
+              } else {
+                uni.showToast({
+                  title: res.data.message || '删除失败',
+                  icon: 'none'
+                });
+              }
+            } catch (error) {
+              console.error('删除套餐失败:', error);
+              uni.showToast({
+                title: '网络错误，请重试',
+                icon: 'none'
+              });
+            }
+          }
+        }
+      });
+    },
+
     async saveCombo() {
       const token = this.getAuthToken();
       if (!token) return;
@@ -476,7 +520,7 @@ export default {
           data: updatedCombo
         });
 
-        if (res.statusCode === 200 && res.data.code === 200) {
+        if (res.statusCode === 200) {
           combo.isFeatured = !combo.isFeatured;
           uni.showToast({
             title: combo.isFeatured ? '已设为特色' : '已取消特色',
@@ -517,7 +561,7 @@ export default {
           data: updatedCombo
         });
 
-        if (res.statusCode === 200 && res.data.code === 200) {
+        if (res.statusCode === 200) {
           combo.isAvailable = !combo.isAvailable;
           uni.showToast({
             title: combo.isAvailable ? '已上架' : '已下架',
