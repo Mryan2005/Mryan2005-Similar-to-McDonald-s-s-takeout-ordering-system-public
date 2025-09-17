@@ -114,7 +114,7 @@
                     🔄
                   </button>
                   <button 
-                    v-if="order.status === 'pending'" 
+                    v-if="['pending', 'confirmed', 'preparing', 'delivering'].includes(order.status)" 
                     @click="cancelOrder(order.id)" 
                     class="btn-action btn-cancel" 
                     title="取消订单"

@@ -108,13 +108,12 @@ public class OrderService {
 
     // 根据订单号获取订单商品及商品详情
     public List<OrderAndItsItem> getAllOrderAndItsItems() {
-        List<Order> orders = orderRepository.findAll();
+        List<Order> orders = orderRepository.findAllWithOrderItems();
 
-        return orders.stream() // 改为普通流
+        return orders.stream()
                 .map(order -> {
                     OrderAndItsItem orderAndItsItem = new OrderAndItsItem();
 
-                    // 直接使用 @OneToMany 关系获取订单项
                     List<MenuItem> menuItems = order.getOrderItems().stream()
                             .map(orderItem -> menuItemRepository.findById(orderItem.getMenuItemId()))
                             .filter(Optional::isPresent)
@@ -127,6 +126,4 @@ public class OrderService {
                 })
                 .collect(Collectors.toList());
     }
-
-
 }
