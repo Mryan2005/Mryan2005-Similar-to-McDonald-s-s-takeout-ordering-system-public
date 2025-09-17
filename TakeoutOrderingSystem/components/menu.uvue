@@ -562,6 +562,7 @@
 		border-radius: 50rpx;
 		box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.2); // 优化阴影
 		display: flex;
+		flex-direction: row;
 		align-items: center;
 		justify-content: space-between;
 		padding: 0 10rpx 0 30rpx;
@@ -573,6 +574,7 @@
 	.cart-info {
 		display: flex;
 		align-items: center;
+		flex-direction: row;
 	}
 
 	.cart-icon-wrapper {
@@ -615,7 +617,7 @@
 		border-radius: 40rpx;
 		padding: 0 40rpx;
 		font-size: 28rpx;
-		margin: 0;
+		margin-right: 8px;
 		
 		&::after {
 			border: none;
