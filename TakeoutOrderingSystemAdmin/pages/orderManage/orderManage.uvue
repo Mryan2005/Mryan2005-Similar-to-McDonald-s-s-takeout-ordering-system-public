@@ -97,7 +97,7 @@
               </td>
               <td>
                 <span class="status-badge" :class="order.status">
-                  {{ getStatusText(order.status) }}
+                  {{ getStatusText(order.status, order.isPaid) }}
                 </span>
               </td>
               <td>
@@ -106,7 +106,7 @@
                     👁️
                   </button>
                   <button 
-                    v-if="canUpdateStatus(order.status)" 
+                    v-if="canUpdateStatus(order.status, order.isPaid)"
                     @click="updateOrderStatus(order)" 
                     class="btn-action btn-update" 
                     title="更新状态"
@@ -168,7 +168,7 @@
                 <div class="detail-item">
                   <span class="label">订单状态:</span>
                   <span class="value status-badge" :class="currentOrder.status">
-                    {{ getStatusText(currentOrder.status) }}
+                    {{ getStatusText(currentOrder.status, currentOrder.isPaid) }}
                   </span>
                 </div>
               </div>
@@ -238,7 +238,7 @@
                 关闭
               </button>
               <button 
-                v-if="canUpdateStatus(currentOrder.status)" 
+                v-if="canUpdateStatus(currentOrder.status, currentOrder.isPaid)"
                 @click="updateOrderStatus(currentOrder)" 
                 class="btn btn-primary"
               >
@@ -419,6 +419,9 @@ export default {
       const token = this.getAuthToken();
       if (!token) return;
 
+	 /**
+	  * 'pending', 'confirmed', 'preparing', 'delivering', 'completed'
+	  */
       const statusFlow = {
         'pending': 'confirmed',
         'confirmed': 'preparing',
@@ -697,12 +700,13 @@ export default {
       this.currentOrder = {};
     },
 
-    canUpdateStatus(status) {
-      return ['pending', 'confirmed', 'preparing', 'delivering', 'completed'].includes(status);
+    canUpdateStatus(status, isPaid) {
+      return ['pending', 'confirmed', 'preparing', 'delivering', 'completed'].includes(status) && isPaid;
     },
 
-    getStatusText(status) {
+    getStatusText(status, isPaid) {
       const statusMap = {
+        'unpaid': '未支付',
         'pending': '待接单',
         'confirmed': '已接单',
         'preparing': '制作中',
@@ -710,7 +714,11 @@ export default {
         'completed': '已完成',
         'cancelled': '已取消'
       };
-      return statusMap[status] || status;
+      if(status === 'pending' && !isPaid) {
+        return statusMap['unpaid'] || status;
+      } else {
+        return statusMap[status] || status;
+      }
     },
 
     clearSearch() {
@@ -1036,7 +1044,7 @@ export default {
 }
 
 .status-badge.pending {
-  background-color: #f56565;
+  background-color:rgb(204, 101, 245);
 }
 
 .status-badge.confirmed {
