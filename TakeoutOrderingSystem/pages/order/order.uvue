@@ -121,6 +121,9 @@ export default {
         });
       }
     },
+    onShow() {
+      this.fetchUserOrders();
+    },
   methods: {
     async fetchUserOrders() {
       if (!this.uid) {
@@ -237,33 +240,39 @@ export default {
       },
     
     async payOrder(orderId) {
-      uni.showLoading({ title: '支付中...', mask: true });
+      uni.navigateTo({
+        url: '/pages/PayIt/PayIt?orderId=' + orderId,
+        success: res => {},
+        fail: () => {},
+        complete: () => {}
+      });
+      // uni.showLoading({ title: '支付中...', mask: true });
       
-      try {
-        const res = await uni.request({
-          url: 'http://127.0.0.1:8081/order/pay',
-          method: 'PUT',
-          data: { 
-            uid: this.uid,
-            orderId: orderId 
-          }
-        });
+      // try {
+      //   const res = await uni.request({
+      //     url: 'http://127.0.0.1:8081/order/pay',
+      //     method: 'PUT',
+      //     data: { 
+      //       uid: this.uid,
+      //       orderId: orderId 
+      //     }
+      //   });
 
-        if (res.statusCode === 200) {
-          uni.showToast({ title: '支付成功', icon: 'success' });
-          // 更新本地订单状态
-          this.orders = this.orders.map(order => {
-            if (order.id === orderId) {
-              return { ...order, status: 2 };
-            }
-            return order;
-          });
-        }
-      } catch (error) {
-        uni.showToast({ title: '支付失败', icon: 'none' });
-      } finally {
-        uni.hideLoading();
-      }
+      //   if (res.statusCode === 200) {
+      //     uni.showToast({ title: '支付成功', icon: 'success' });
+      //     // 更新本地订单状态
+      //     this.orders = this.orders.map(order => {
+      //       if (order.id === orderId) {
+      //         return { ...order, status: 2 };
+      //       }
+      //       return order;
+      //     });
+      //   }
+      // } catch (error) {
+      //   uni.showToast({ title: '支付失败', icon: 'none' });
+      // } finally {
+      //   uni.hideLoading();
+      // }
     },
     
     goShopping() {
