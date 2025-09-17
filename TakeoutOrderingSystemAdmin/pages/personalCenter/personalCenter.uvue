@@ -102,10 +102,12 @@
 
 <style>
 .layout {
-      display: flex;
-      flex-direction: column;
-      height: 100vh; /* 撑满浏览器窗口 */
-    }
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  height: 100%;
+  background-color: #f5f5f5;
+}
     
     .header {
       height: 60px; /* header 高度 */
@@ -116,11 +118,294 @@
         display: flex;
         flex-direction: column;
         flex: 1; /* 剩余空间全部交给 main */
+		background-color: #f5f5f5;
     }
     
     .content {
       width: 100%;
       height: 100%; /* 占满 main 区域 */
       overflow-y: auto; /* 允许垂直滚动 */
+	  background-color: #f5f5f5;
     }
+	
+	.container {
+	    background-color: #f5f5f5;
+	}
+	
+	.user-header {
+	    display: flex;
+	    align-items: center;
+		flex-direction: row;
+		background-color: aliceblue;
+		padding: 20px;
+	}
+	
+	.avatar {
+	    width: 70px;
+	    height: 70px;
+	    border-radius: 50%;
+	    background: white;
+	    display: flex;
+	    align-items: center;
+	    justify-content: center;
+		margin-left: 15px;
+	    margin-right: 15px;
+	    border: 3px solid rgba(255, 255, 255, 0.3);
+	}
+	
+	.popup-header {
+	  display: flex;
+	  justify-content: space-between;
+	  align-items: center;
+	  margin-bottom: 20px;
+	}
+	
+	.popup-title {
+	  font-size: 18px;
+	  font-weight: bold;
+	  color: #333;
+	}
+	
+	.auto-size-image {
+	    width: 100%;
+	    height: 100%;
+	    object-fit: cover;
+	}
+	
+	.user-info {
+	    flex: 1;
+	}
+	
+	.nickname {
+	    font-size: 18px;
+	    font-weight: 600;
+	    margin-bottom: 5px;
+	    display: block;
+	}
+	
+	.user-phone {
+		margin-top: 5px;
+		margin-bottom: 5px;
+	}
+	
+	.stats {
+	    display: flex;
+	    padding: 5px;
+	    background: white;
+	    text-align: center;
+		flex-direction: row;
+	    border-bottom: 1px solid #eee;
+	}
+	
+	.stat-item {
+	    flex: 1;
+	    padding: 10px;
+		align-items: center;
+	}
+	
+	.stat-value {
+	    font-size: 24px;
+	    font-weight: bold;
+	    color: #333;
+	    margin-bottom: 5px;
+	    display: block;
+	}
+	
+	.stat-label {
+	    font-size: 13px;
+	    color: #888;
+	    display: block;
+	}
+	
+	.module {
+	    flex: 1;
+	    margin-top: 5px;
+		margin-bottom: 5px;
+	    align-items: center;
+		flex-direction: row;
+		border-left: 1px solid #eee;
+		border-right: 1px solid #eee;
+	}
+	
+	.menu-container {
+	  background-color: #ffffff;
+	  border-radius: 12px; /* 圆角效果 */
+	  margin: 16px;
+	  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); /* 轻微阴影增加层次感 */
+	  overflow: hidden; /* 确保圆角效果不被子元素破坏 */
+	}
+	
+	.module-text {
+	    display: flex;
+	    align-items: left;
+	    margin-bottom: 8px;
+	}
+	
+	.module-icon {
+	    width: 34px;
+	    height: 34px;
+		margin-left: 10px;
+		margin-right: 15px;
+	    border-radius: 6px;
+	    display: flex;
+	    align-items: center;
+	    justify-content: center;
+	    color: white;
+	}
+	
+	.blue-icon {
+	    background-color: #3498db;
+	}
+	
+	.purple-icon {
+	    background-color: #40c200;
+	}
+	
+	.module-title {
+	    font-size: 16px;
+	    font-weight: 600;
+		margin-top: 3px;
+		margin-bottom: 3px;
+	}
+	
+	.module-desc {
+	    font-size: 13px;
+	    color: #888;
+	    display: block;
+	}
+	
+	.menu-item {
+	    padding: 16px 20px;
+		margin-left: 25px;
+	    background: white;
+	    border-bottom: 1px solid #eee;
+	    display: flex;
+	    align-items: left;
+	    justify-content: space-between;
+	}
+	
+	.menu-text {
+	    font-size: 15px;
+	}
+	
+	.footer {
+	    padding-left: 20px;
+	    text-align: center;
+	    color: #999;
+	    font-size: 10px;
+	    background: white;
+	    margin-top: 10px;
+		margin-bottom: 20px;
+	}
+	
+	.password-change-container {
+	  padding: 40rpx;
+	  min-height: 100vh;
+	  background-color: #f8f8f8;
+	}
+	
+	.title {
+	  font-size: 48rpx;
+	  font-weight: bold;
+	  color: #333;
+	  display: block;
+	}
+	
+	.subtitle {
+	  font-size: 28rpx;
+	  color: #999;
+	  margin-top: 10rpx;
+	  display: block;
+	}
+	
+	.form-container {
+	  background-color: #fff;
+	  border-radius: 16rpx;
+	  padding: 40rpx;
+	  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05);
+	}
+	
+	.input-group {
+	  margin-bottom: 40rpx;
+	  position: relative;
+	}
+	
+	.label {
+	  display: block;
+	  margin-bottom: 16rpx;
+	  font-size: 28rpx;
+	  color: #666;
+	}
+	
+	.input-wrapper {
+	  position: relative;
+	}
+	
+	.input {
+	  height: 88rpx;
+	  width: 100%;
+	  padding: 0 80rpx 0 24rpx;
+	  border: 1rpx solid #e6e6e6;
+	  border-radius: 8rpx;
+	  font-size: 32rpx;
+	  background-color: #fafafa;
+	}
+	
+	.eye-icon {
+	  position: absolute;
+	  right: 24rpx;
+	  top: 50%;
+	  transform: translateY(-50%);
+	  padding: 10rpx;
+	}
+	
+	.password-strength {
+	  margin-top: 10rpx;
+	}
+	
+	.strength-item {
+	  font-size: 24rpx;
+	}
+	
+	.weak {
+	  color: #ff4d4f;
+	}
+	
+	.medium {
+	  color: #faad14;
+	}
+	
+	.strong {
+	  color: #52c41a;
+	}
+	
+	.submit-btn {
+	  margin-top: 60rpx;
+	  height: 96rpx;
+	  line-height: 96rpx;
+	  font-size: 32rpx;
+	  color: #fff;
+	  background-color: #007aff;
+	  border-radius: 48rpx;
+	}
+	
+	.submit-btn.disabled {
+	  background-color: #c5c5c5;
+	  color: #fff;
+	}
+	
+	.password-popup-container {
+		position: fixed;
+		top: 50%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		width: 85%;
+		max-width: 400px;
+		background-color: #ffffff;
+		border-radius: 12px;
+		padding: 24px;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+		z-index: 1000;
+		box-sizing: border-box;
+	}
 </style>
