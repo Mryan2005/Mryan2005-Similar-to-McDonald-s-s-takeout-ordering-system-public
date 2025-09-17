@@ -59,6 +59,10 @@
 	        <text class="menu-text">条款与规则</text>
 	        <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
 	    </view>
+		<view class="menu-item" @click="navigateTo('logout')">
+		    <text class="menu-text">退出登录</text>
+		    <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
+		</view>
 	    <view class="menu-item" @click="showDeleteConfirm">
 	      <text class="menu-text" style="color: red;">删除账号</text>
 	      <uni-icons type="arrowright" size="16" color="#999"></uni-icons>
@@ -242,6 +246,14 @@ export default {
         },
         
         navigateTo(page) {
+			if (page === 'logout') {
+				wx.removeStorageSync("token");
+				wx.removeStorageSync("userinfo");
+				uni.navigateTo({
+					url: "/pages/login/login"
+				})
+				return;
+			}
             uni.navigateTo({
                 url: '/pages/' + page + '/' + page
             });

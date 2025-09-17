@@ -1,6 +1,6 @@
 <template>
     <home v-if="currentPageIndex === 0"></home>
-	<menu v-if="currentPageIndex === 1"></menu>
+	<menus v-if="currentPageIndex === 1"></menus>
 	<!-- 假设第四个图标是设置页 -->
 	<personalCenter v-if="currentPageIndex === 2"></personalCenter>
 	<dockbar @item-click="handleDockClick"></dockbar>

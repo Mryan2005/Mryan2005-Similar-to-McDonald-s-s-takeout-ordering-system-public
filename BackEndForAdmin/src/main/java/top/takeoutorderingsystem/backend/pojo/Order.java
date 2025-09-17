@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Data
 @Entity
 @Table(name = "`order`") // 使用反引号避免与 MySQL 保留关键字冲突
 public class Order {
