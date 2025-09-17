@@ -10,7 +10,6 @@ import java.util.List;
 public class OrderDTO {
     private Integer id;
     private Integer userId;
-    private List<String> items;
     private BigDecimal totalPrice;
     private String status;
     private LocalDateTime createdAt;

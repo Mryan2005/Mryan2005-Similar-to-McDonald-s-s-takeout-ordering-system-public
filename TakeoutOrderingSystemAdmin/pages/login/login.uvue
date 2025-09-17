@@ -265,9 +265,10 @@ export default {
                                 });
                             }
                         } else {
+                            const result = response.data as ApiResult;
                             resolve({
                                 success: false,
-                                message: `请求失败，状态码: ${response.statusCode}`
+                                message: `请求失败，${result.data}`
                             });
                         }
                     },

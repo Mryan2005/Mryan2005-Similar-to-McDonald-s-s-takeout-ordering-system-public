@@ -220,49 +220,6 @@
                   ></textarea>
                 </div>
 
-                <div class="form-group form-group-full">
-                  <label>
-                    <i class="label-icon">🍽️</i>
-                    包含菜品
-                  </label>
-                  <div class="dishes-selector">
-                    <div class="available-dishes">
-                      <h4>可选菜品</h4>
-                      <div class="dish-list">
-                        <div 
-                          v-for="dish in availableDishes" 
-                          :key="dish.id" 
-                          class="dish-item"
-                          :class="{ 'selected': isItemSelected(dish.id) }"
-                          @click="toggleDishSelection(dish)"
-                        >
-                          <img v-if="dish.imageUrl" :src="dish.imageUrl" :alt="dish.name" class="dish-small-image" />
-                          <div v-else class="dish-small-placeholder">🍽️</div>
-                          <div class="dish-item-info">
-                            <div class="dish-item-name">{{ dish.name }}</div>
-                            <div class="dish-item-price">¥{{ dish.price }}</div>
-                          </div>
-                          <button class="btn-toggle-dish">
-                            {{ isItemSelected(dish.id) ? '−' : '+' }}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div class="selected-dishes">
-                      <h4>已选菜品 ({{ selectedItemsCount }}道)</h4>
-                      <div class="selected-items-text">
-                        <textarea 
-                          v-model="currentCombo.items"
-                          placeholder="菜品ID列表，用逗号分隔，如：1,2,3"
-                          rows="4"
-                          class="items-textarea"
-                        ></textarea>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
                 <div class="form-group form-group-toggle">
                   <label class="toggle-main-label">
                     <i class="label-icon">✅</i>
@@ -321,7 +278,6 @@ export default {
     return {
       indexDockbar: 4,
       combos: [],
-      availableDishes: [],
       totalCount: 0,
       searchText: '',
       showModal: false,
@@ -365,7 +321,6 @@ export default {
   },
   created() {
     this.loadCombos();
-    this.loadAvailableDishes();
     this.loadComboCount();
   },
   methods: {
@@ -386,39 +341,6 @@ export default {
     getItemsCount(items) {
       if (!items) return 0;
       return 0;
-    },
-
-    getItemsPreview(items) {
-      if (!items) return [];
-      const itemIds = items.split(',').filter(item => item.trim()).slice(0, 3);
-      return itemIds.map(id => {
-        const dish = this.availableDishes.find(d => d.id.toString() === id.trim());
-        return dish ? dish.name : `菜品${id}`;
-      });
-    },
-
-    isItemSelected(dishId) {
-      if (!this.currentCombo.items) return false;
-      const itemIds = this.currentCombo.items.split(',').map(id => id.trim());
-      return itemIds.includes(dishId.toString());
-    },
-
-    toggleDishSelection(dish) {
-      if (!this.currentCombo.items) {
-        this.currentCombo.items = dish.id.toString();
-        return;
-      }
-
-      const itemIds = this.currentCombo.items.split(',').map(id => id.trim()).filter(id => id);
-      const dishIdStr = dish.id.toString();
-      
-      if (itemIds.includes(dishIdStr)) {
-        const newItems = itemIds.filter(id => id !== dishIdStr);
-        this.currentCombo.items = newItems.join(',');
-      } else {
-        itemIds.push(dishIdStr);
-        this.currentCombo.items = itemIds.join(',');
-      }
     },
 
     openAddModal() {
@@ -459,6 +381,50 @@ export default {
       };
     },
 
+    deleteCombo(id) {
+      uni.showModal({
+        title: '确认删除',
+        content: '删除套餐后不可恢复，是否继续？',
+        success: async (res) => {
+          if (res.confirm) {
+            const token = this.getAuthToken();
+            if (!token) return;
+
+            try {
+              const res = await uni.request({
+                url: `http://127.0.0.1:8083/api/combos/${id}`,
+                method: 'DELETE',
+                header: {
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json'
+                }
+              });
+
+              if (res.statusCode === 200) {
+                uni.showToast({
+                  title: '删除成功',
+                  icon: 'success'
+                });
+                this.loadCombos();
+                this.loadComboCount();
+              } else {
+                uni.showToast({
+                  title: res.data.message || '删除失败',
+                  icon: 'none'
+                });
+              }
+            } catch (error) {
+              console.error('删除套餐失败:', error);
+              uni.showToast({
+                title: '网络错误，请重试',
+                icon: 'none'
+              });
+            }
+          }
+        }
+      });
+    },
+
     async saveCombo() {
       const token = this.getAuthToken();
       if (!token) return;
@@ -479,21 +445,12 @@ export default {
         return;
       }
 
-      if (!this.currentCombo.items || !this.currentCombo.items.trim()) {
-        uni.showToast({
-          title: '请至少选择一道菜品',
-          icon: 'none'
-        });
-        return;
-      }
-
       this.loading = true;
       try {
         const comboData = {
           name: this.currentCombo.name,
           description: this.currentCombo.description || null,
           price: parseFloat(this.currentCombo.price),
-          items: this.currentCombo.items.trim(),
           imageUrl: this.currentCombo.imageUrl || null,
           isAvailable: this.currentCombo.isAvailable,
           isFeatured: this.currentCombo.isFeatured
@@ -518,7 +475,7 @@ export default {
           data: comboData
         });
 
-        if (res.statusCode === 200 && res.data.code === 200) {
+        if (res.statusCode === 200) {
           uni.showToast({
             title: this.isEditMode ? '修改成功' : '添加成功',
             icon: 'success'
@@ -563,7 +520,7 @@ export default {
           data: updatedCombo
         });
 
-        if (res.statusCode === 200 && res.data.code === 200) {
+        if (res.statusCode === 200) {
           combo.isFeatured = !combo.isFeatured;
           uni.showToast({
             title: combo.isFeatured ? '已设为特色' : '已取消特色',
@@ -604,7 +561,7 @@ export default {
           data: updatedCombo
         });
 
-        if (res.statusCode === 200 && res.data.code === 200) {
+        if (res.statusCode === 200) {
           combo.isAvailable = !combo.isAvailable;
           uni.showToast({
             title: combo.isAvailable ? '已上架' : '已下架',
@@ -699,28 +656,6 @@ export default {
         });
       } finally {
         this.loading = false;
-      }
-    },
-
-    async loadAvailableDishes() {
-      const token = this.getAuthToken();
-      if (!token) return;
-
-      try {
-        const res = await uni.request({
-          url: 'http://127.0.0.1:8083/api/menu/getAll',
-          method: 'GET',
-          header: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        });
-
-        if (res.statusCode === 200 && res.data.code === 200) {
-          this.availableDishes = res.data.data.filter(dish => dish.isAvailable) || [];
-        }
-      } catch (error) {
-        console.error('加载菜品失败:', error);
       }
     },
 

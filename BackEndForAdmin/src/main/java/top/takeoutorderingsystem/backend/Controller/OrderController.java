@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import top.takeoutorderingsystem.backend.pojo.Order;
+import top.takeoutorderingsystem.backend.pojo.OrderAndItsItem;
 import top.takeoutorderingsystem.backend.service.OrderService;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderDTO;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderCreateRequest;
@@ -20,8 +21,8 @@ public class OrderController {
     private OrderService orderService;
 
     @GetMapping("getAll")
-    public ResponseEntity<List<OrderDTO>> getAllOrders() {
-        List<OrderDTO> orders = orderService.getAllOrders();
+    public ResponseEntity<List<OrderAndItsItem>> getAllOrders() {
+        List<OrderAndItsItem> orders = orderService.getAllOrderAndItsItems();
         return ResponseEntity.ok(orders);
     }
 
@@ -44,11 +45,11 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
-    @PostMapping("/create")
-    public ResponseEntity<OrderDTO> createOrder(@Valid @RequestBody OrderCreateRequest request) {
-        OrderDTO createdOrder = orderService.createOrder(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdOrder);
-    }
+//    @PostMapping("/create")
+//    public ResponseEntity<OrderDTO> createOrder(@Valid @RequestBody OrderCreateRequest request) {
+//        OrderDTO createdOrder = orderService.createOrder(request);
+//        return ResponseEntity.status(HttpStatus.CREATED).body(createdOrder);
+//    }
 
     @PutMapping("/{id}/status")
     public ResponseEntity<OrderDTO> updateOrderStatus(@PathVariable Integer id, @RequestBody String status) {
@@ -78,4 +79,15 @@ public class OrderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(updatedOrder);
     }
 
+    @GetMapping("/countFinshed")
+    public ResponseEntity<Long> countFinshedOrders() {
+        Long count = orderService.countFinshedOrders();
+        return ResponseEntity.ok(count);
+    }
+
+    @GetMapping("/countTodayFinshed")
+    public ResponseEntity<Double> countTodayFinshedOrders() {
+        Double res = orderService.countTodayFinshedOrders();
+        return ResponseEntity.ok(res);
+    }
 }
