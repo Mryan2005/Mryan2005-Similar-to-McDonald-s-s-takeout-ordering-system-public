@@ -51,10 +51,11 @@ public class EmployeeController {
     }
 
     @PutMapping("/api/employees/update")
-    public ResponseMessage<Employee> updateEmployee(@RequestBody Employee employeeDto) {
+    public ResponseMessage<Employee> updateEmployee(@RequestBody EmployeeDto employeeDto) {
         Employee existingEmployee = employeeRepository.findById(employeeDto.getId()).orElse(null);
         if (existingEmployee != null) {
-            employeeRepository.save(employeeDto);
+            BeanUtils.copyProperties(employeeDto, existingEmployee, "id", "createdAt", "password", "passSalt");
+            employeeRepository.save(existingEmployee);
             return new ResponseMessage<>(200, "员工信息更新成功", existingEmployee);
         } else {
             return new ResponseMessage<>(404, "员工不存在", null);
