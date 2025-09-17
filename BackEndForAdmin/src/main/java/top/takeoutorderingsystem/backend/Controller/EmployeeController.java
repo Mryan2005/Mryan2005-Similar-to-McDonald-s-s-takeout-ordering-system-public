@@ -44,14 +44,14 @@ public class EmployeeController {
         BeanUtils.copyProperties(employee, newEmployee);
         MD5 md5 = new MD5();
         Hash hashedPassword = md5.generateMd5HashPlusSalt(employee.getPassword());
-        employee.setPassword(hashedPassword.hash);
+        newEmployee.setPassword(hashedPassword.hash);
         newEmployee.setPassSalt(hashedPassword.salt);
         newEmployee.setDeleted(false); // 默认未删除
         return employeeRepository.save(newEmployee);
     }
 
     @PutMapping("/api/employees/update")
-    public ResponseMessage<Employee> updateEmployee(@RequestBody EmployeeDto employeeDto) {
+    public ResponseMessage<Employee> updateEmployee(@RequestBody Employee employeeDto) {
         Employee existingEmployee = employeeRepository.findById(employeeDto.getId()).orElse(null);
         if (existingEmployee != null) {
             BeanUtils.copyProperties(employeeDto, existingEmployee, "id", "createdAt", "password", "passSalt");
