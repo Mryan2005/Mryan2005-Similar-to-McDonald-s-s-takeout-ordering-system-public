@@ -1,9 +1,6 @@
 package top.takeoutorderingsystem.backend.pojo;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Data;
 
 
@@ -14,6 +11,7 @@ public class Employee {
 
     @Id
     @Column(name = "id", nullable = false)
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // 确保使用自增主键
     private int id; // 员工的唯一标识符
 
     @Column(name = "name", nullable = false)

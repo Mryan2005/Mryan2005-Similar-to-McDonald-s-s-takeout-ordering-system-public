@@ -121,6 +121,9 @@ export default {
         });
       }
     },
+    onShow() {
+      this.fetchUserOrders();
+    },
   methods: {
     async fetchUserOrders() {
       if (!this.uid) {
@@ -141,8 +144,10 @@ export default {
         console.log('API响应:', JSON.parse(JSON.stringify(res.data)));
 
         if (res.statusCode === 200 && res.data.code === 200) {
+
           this.orders = (res.data.data || []).map(order => {
             // 状态转换逻辑
+			// ['pending', 'confirmed', 'preparing', 'delivering', 'completed']
             let status = 0;
             if (order.status === 'pending' && order.isPaid === false) {
               status = 1; 
@@ -178,7 +183,7 @@ export default {
     },
     
     getStatusText(status) {
-      const map = { 1: '待付款', 2: '待收货', 3:'已完成'};
+      const map = { 1: '待付款', 2: '待收货', 3:'已完成', 4: '已取消'}
       return map[status] || '';
     },
     
@@ -235,33 +240,39 @@ export default {
       },
     
     async payOrder(orderId) {
-      uni.showLoading({ title: '支付中...', mask: true });
+      uni.navigateTo({
+        url: '/pages/PayIt/PayIt?orderId=' + orderId,
+        success: res => {},
+        fail: () => {},
+        complete: () => {}
+      });
+      // uni.showLoading({ title: '支付中...', mask: true });
       
-      try {
-        const res = await uni.request({
-          url: 'http://127.0.0.1:8081/order/pay',
-          method: 'POST',
-          data: { 
-            uid: this.uid,
-            orderId: orderId 
-          }
-        });
+      // try {
+      //   const res = await uni.request({
+      //     url: 'http://127.0.0.1:8081/order/pay',
+      //     method: 'PUT',
+      //     data: { 
+      //       uid: this.uid,
+      //       orderId: orderId 
+      //     }
+      //   });
 
-        if (res.statusCode === 200) {
-          uni.showToast({ title: '支付成功', icon: 'success' });
-          // 更新本地订单状态
-          this.orders = this.orders.map(order => {
-            if (order.id === orderId) {
-              return { ...order, status: 2 };
-            }
-            return order;
-          });
-        }
-      } catch (error) {
-        uni.showToast({ title: '支付失败', icon: 'none' });
-      } finally {
-        uni.hideLoading();
-      }
+      //   if (res.statusCode === 200) {
+      //     uni.showToast({ title: '支付成功', icon: 'success' });
+      //     // 更新本地订单状态
+      //     this.orders = this.orders.map(order => {
+      //       if (order.id === orderId) {
+      //         return { ...order, status: 2 };
+      //       }
+      //       return order;
+      //     });
+      //   }
+      // } catch (error) {
+      //   uni.showToast({ title: '支付失败', icon: 'none' });
+      // } finally {
+      //   uni.hideLoading();
+      // }
     },
     
     goShopping() {

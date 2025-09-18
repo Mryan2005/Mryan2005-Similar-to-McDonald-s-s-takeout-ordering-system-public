@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import top.mryan2005.simplifiedjava.Hash;
 import top.mryan2005.simplifiedjava.MD5;
 import top.takeoutorderingsystem.backend.pojo.*;
+import top.takeoutorderingsystem.backend.pojo.dto.PasswordChangeRequest;
 import top.takeoutorderingsystem.backend.service.DiscountService;
 import top.takeoutorderingsystem.backend.service.MenuService;
 
@@ -81,12 +82,14 @@ public class UserInfoController {
 
     @PutMapping("/change-password")
     public ResponseMessage<String> changePassword(
-            HttpServletRequest request,
-            @RequestParam String oldPassword,
-            @RequestParam String newPassword) {
+            @RequestHeader("Authorization") String authorizationHeader,
+            @RequestBody PasswordChangeRequest passwordChangeRequest
+    ) {
+
+        String oldPassword = passwordChangeRequest.getOldPassword();
+        String newPassword = passwordChangeRequest.getNewPassword();
 
         // ==================== 1. Token验证阶段 ====================
-        String authorizationHeader = request.getHeader("Authorization");
         if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
             return new ResponseMessage<>(401, "Authorization头无效或缺失", null);
         }
@@ -134,7 +137,7 @@ public class UserInfoController {
             Hash newHash = md5.generateMd5HashPlusSalt(newPassword);
             user.setPassword(newHash.hash);
             user.setPassSalt(newHash.salt);
-            userService.changePassword(username, oldPassword, newPassword);
+            userService.changePassword(user);
 
             return new ResponseMessage<>(200, "密码修改成功", null);
 

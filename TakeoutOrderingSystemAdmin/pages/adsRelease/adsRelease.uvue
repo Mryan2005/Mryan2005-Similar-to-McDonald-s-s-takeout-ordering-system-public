@@ -1,117 +1,1537 @@
 <template>
-	<loginStatusChecker></loginStatusChecker>
-	<headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
+  <loginStatusChecker></loginStatusChecker>
+  <headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
+  <div class="menu-container">
+    <!-- 工具栏 -->
+    <div class="toolbar">
+      <div class="search-section">
+        <div class="search-wrapper">
+          <i class="search-icon">🔍</i>
+          <input 
+            type="text" 
+            v-model="searchText" 
+            placeholder="搜索菜品名称或描述..." 
+            class="search-input" 
+          />
+          <span v-if="searchText" @click="clearSearch" class="clear-search">×</span>
+        </div>
+      </div>
+      
+      <div class="toolbar-actions">
+        <div class="stats-info">
+          <span class="stats-item">总菜品: {{ totalCount }}</span>
+          <span class="stats-item">在售: {{ availableCount }}</span>
+          <span class="stats-item">特色: {{ featuredCount }}</span>
+        </div>
+        <button @click="openAddModal" class="btn btn-primary">
+          <i class="btn-icon">+</i>
+          添加菜品
+        </button>
+      </div>
+    </div>
+
+    <!-- 菜品列表 -->
+    <div class="menu-list-container">
+      <!-- 加载状态 -->
+      <div v-if="loading" class="loading-state">
+        <div class="loading-spinner"></div>
+        <p>加载中...</p>
+      </div>
+
+      <!-- 菜品表格 -->
+      <div v-else-if="filteredMenus.length > 0" class="menu-table-wrapper">
+        <table class="menu-table">
+          <thead>
+            <tr>
+              <th>菜品信息</th>
+              <th>价格</th>
+              <th>分类</th>
+              <th>库存</th>
+              <th>状态</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="menu in filteredMenus" :key="menu.id" class="menu-row">
+              <td>
+                <div class="menu-info">
+                  <div class="menu-image">
+                    <img v-if="menu.imageUrl" :src="menu.imageUrl" :alt="menu.name" />
+                    <div v-else class="menu-placeholder">🍽️</div>
+                  </div>
+                  <div class="menu-details">
+                    <div class="menu-name">
+                      {{ menu.name }}
+                      <span v-if="menu.isFeatured" class="featured-badge">⭐</span>
+                    </div>
+                    <div class="menu-description">{{ menu.description || '暂无描述' }}</div>
+                    <div class="menu-ingredients" v-if="menu.ingredients">
+                      配料: {{ menu.ingredients }}
+                    </div>
+                    <div class="menu-id">ID: {{ menu.id }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="price-info">
+                  <div class="current-price">¥{{ menu.price }}</div>
+                </div>
+              </td>
+              <td>
+                <div class="category-info">
+                  <span class="category-badge">{{ menu.category || '未分类' }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="stock-info">
+                  <span class="stock-count">{{ menu.count || 0 }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="status-badges">
+                  <span class="status-badge" :class="{ 'available': menu.isAvailable }">
+                    {{ menu.isAvailable ? '在售' : '停售' }}
+                  </span>
+                  <span v-if="menu.isFeatured" class="featured-status">特色</span>
+                </div>
+              </td>
+              <td>
+                <div class="time-info">
+                  <div class="create-time">{{ formatDate(menu.createdAt) }}</div>
+                  <div v-if="menu.updatedAt" class="update-time">
+                    更新: {{ formatDate(menu.updatedAt) }}
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <button @click="openEditModal(menu)" class="btn-action btn-edit" title="编辑">
+                    ✏️
+                  </button>
+                  <button @click="toggleStatus(menu)" class="btn-action btn-toggle" title="切换状态">
+                    {{ menu.isAvailable ? '⏸️' : '▶️' }}
+                  </button>
+                  <button @click="toggleFeatured(menu)" class="btn-action btn-featured" title="切换特色">
+                    {{ menu.isFeatured ? '⭐' : '☆' }}
+                  </button>
+                  <button @click="deleteMenu(menu.id)" class="btn-action btn-delete" title="删除">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <!-- 分页器 -->
+        <div class="pagination">
+          <button 
+            @click="changePage(currentPage - 1)" 
+            :disabled="currentPage <= 1 || loading"
+            class="btn-page"
+          >
+            上一页
+          </button>
+          
+          <div class="page-info">
+            <span>第 {{ currentPage }} 页，共 {{ totalPages }} 页</span>
+            <select v-model="pageSize" @change="changePageSize" class="page-size-select">
+              <option value="10">10条/页</option>
+              <option value="20">20条/页</option>
+              <option value="50">50条/页</option>
+            </select>
+          </div>
+          
+          <button 
+            @click="changePage(currentPage + 1)" 
+            :disabled="currentPage >= totalPages || loading"
+            class="btn-page"
+          >
+            下一页
+          </button>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <div v-else class="empty-state">
+        <div class="empty-icon">🍽️</div>
+        <h3>{{ searchText ? '未找到相关菜品' : '暂无菜品' }}</h3>
+        <p>{{ searchText ? '请尝试其他关键词' : '点击"添加菜品"开始创建您的第一道菜品' }}</p>
+        <button v-if="!searchText" @click="openAddModal" class="btn btn-primary">
+          添加第一道菜品
+        </button>
+      </div>
+    </div>
+
+    <!-- 模态框 -->
+    <transition name="modal">
+      <div v-if="showModal" class="modal-overlay" @click="closeModal">
+        <div class="modal" @click.stop>
+          <div class="modal-header">
+            <div class="modal-title-section">
+              <h3>{{ isEditMode ? '编辑菜品' : '添加菜品' }}</h3>
+              <p class="modal-subtitle">{{ isEditMode ? '修改菜品信息' : '填写菜品详细信息' }}</p>
+            </div>
+            <button class="btn-close" @click="closeModal">×</button>
+          </div>
+          
+          <div class="modal-body">
+            <div class="form-wrapper">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="menu-name">
+                    <i class="label-icon">🍽️</i>
+                    菜品名称
+                  </label>
+                  <input 
+                    type="text" 
+                    id="menu-name" 
+                    v-model="currentMenu.name" 
+                    placeholder="请输入菜品名称"
+                    required 
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="menu-price">
+                    <i class="label-icon">💰</i>
+                    菜品价格 (元)
+                  </label>
+                  <input 
+                    type="number" 
+                    id="menu-price" 
+                    v-model="currentMenu.price" 
+                    placeholder="请输入菜品价格"
+                    step="0.01"
+                    min="0"
+                    required 
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="menu-category">
+                    <i class="label-icon">📂</i>
+                    分类
+                  </label>
+                  <select id="menu-category" v-model="currentMenu.category">
+                    <option value="">请选择分类</option>
+                    <option value="主菜">主菜</option>
+                    <option value="汤品">汤品</option>
+                    <option value="小食">小食</option>
+                    <option value="饮品">饮品</option>
+                    <option value="甜品">甜品</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="menu-count">
+                    <i class="label-icon">📦</i>
+                    库存数量
+                  </label>
+                  <input 
+                    type="number" 
+                    id="menu-count" 
+                    v-model="currentMenu.count" 
+                    placeholder="请输入库存数量"
+                    min="0"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="menu-image">
+                    <i class="label-icon">📷</i>
+                    图片URL
+                  </label>
+                  <input 
+                    type="url" 
+                    id="menu-image" 
+                    v-model="currentMenu.imageUrl" 
+                    placeholder="请输入图片链接"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="menu-ingredients">
+                    <i class="label-icon">🥬</i>
+                    配料
+                  </label>
+                  <input 
+                    type="text" 
+                    id="menu-ingredients" 
+                    v-model="currentMenu.ingredients" 
+                    placeholder="请输入配料，用空格分隔"
+                  />
+                </div>
+
+                <div class="form-group form-group-full">
+                  <label for="menu-description">
+                    <i class="label-icon">📝</i>
+                    描述
+                  </label>
+                  <textarea 
+                    id="menu-description" 
+                    v-model="currentMenu.description" 
+                    placeholder="请输入菜品描述"
+                    rows="3"
+                  ></textarea>
+                </div>
+
+                <div class="form-group form-group-toggle">
+                  <label class="toggle-main-label">
+                    <i class="label-icon">✅</i>
+                    销售状态
+                  </label>
+                  <div class="toggle-container">
+                    <span class="toggle-text">{{ currentMenu.isAvailable ? '在售' : '停售' }}</span>
+                    <div class="toggle-switch">
+                      <switch :checked="currentMenu.isAvailable" @change="handleStatusChange" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-group form-group-toggle">
+                  <label class="toggle-main-label">
+                    <i class="label-icon">⭐</i>
+                    特色菜品
+                  </label>
+                  <div class="toggle-container">
+                    <span class="toggle-text">{{ currentMenu.isFeatured ? '特色' : '普通' }}</span>
+                    <div class="toggle-switch">
+                      <switch :checked="currentMenu.isFeatured" @change="handleFeaturedChange" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="modal-actions">
+                <button type="button" @click="closeModal" class="btn btn-secondary">
+                  取消
+                </button>
+                <button type="button" @click="saveMenu" class="btn btn-primary">
+                  <i class="btn-icon">💾</i>
+                  {{ isEditMode ? '保存修改' : '添加菜品' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </transition>
+  </div>
 </template>
 
 <script>
-	import headerbar from '../../components/headerbar.uvue';
-	import loginStatusChecker from '../../components/loginStatusChecker.uvue';
+import headerbar from '@/components/headerbar.uvue';
+import loginStatusChecker from '@/components/loginStatusChecker.uvue';
 
-	export default {
-		components: {
-			headerbar,
-			loginStatusChecker
-		},
-		data() {
-			return {
-				indexDockbar: 1
-			}
-		},
-		methods: { 
-			/**
-			 * 更改Part的函数
-			 * @param { number } index 顶部栏指向的页面
-			 * @return { void } 没有返回值
-			 */
-			changePart(index: number): void {
-				console.log('父组件接收到子组件传递的值:', index);
-				this.indexDockbar = index; // 更新当前选中的导航索引
-				
-				// 根据索引值执行不同的操作
-				switch(index) {
-					case 0:
-						console.log('切换到主页');
-						uni.navigateTo({
-							url: '/pages/index/index',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 1:
-						console.log('切换到广告定制');
-						uni.navigateTo({
-							url: '/pages/adsRelease/adsRelease',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 2:
-						console.log('切换到订单管理');
-						uni.navigateTo({
-							url: '/pages/orderManage/orderManage',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 3:
-						console.log('切换到菜品管理');
-						uni.navigateTo({
-							url: '/pages/menuManager/menuManager',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 4:
-						console.log('切换到员工管理');
-						uni.navigateTo({
-							url: '/pages/employeeManager/employeeManager',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 9394:
-						console.log('切换到个人中心');
-						uni.navigateTo({
-							url: '/pages/personalCenter/personalCenter',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						})
-						break;	
-					default:
-						console.log('未知的导航项');
-				}
-			}
-		}
-	}
+export default {
+  name: "menuManager",
+  components: {
+    headerbar,
+    loginStatusChecker
+  },
+  data() {
+    return {
+      indexDockbar: 1,
+      newestMenuItems: [],
+      totalCount: 0,
+      searchText: '',
+      showModal: false,
+      isEditMode: false,
+      loading: false,
+      currentPage: 1,
+      pageSize: 20,
+      totalPages: 0,
+      currentMenu: {
+        id: null,
+        name: '',
+        description: '',
+        price: 0,
+        category: '',
+        isAvailable: true,
+        imageUrl: '',
+        ingredients: '',
+        count: 0,
+        isFeatured: false
+      }
+    };
+  },
+  computed: {
+    filteredMenus() {
+      if (!this.searchText) {
+        return this.newestMenuItems;
+      }
+      return this.newestMenuItems.filter(menu =>
+        menu.name.toLowerCase().includes(this.searchText.toLowerCase()) ||
+        (menu.description && menu.description.toLowerCase().includes(this.searchText.toLowerCase())) ||
+        (menu.category && menu.category.toLowerCase().includes(this.searchText.toLowerCase()))
+      );
+    },
+    availableCount() {
+      return this.newestMenuItems.filter(menu => menu.isAvailable).length;
+    },
+    featuredCount() {
+      return this.newestMenuItems.filter(menu => menu.isFeatured).length;
+    }
+  },
+  created() {
+    this.loadNewestMenuItems();
+    this.loadMenuCount();
+  },
+  methods: {
+    // 添加缺失的 loadMenus 方法
+    async loadMenus() {
+      const token = this.getAuthToken();
+      if (!token) return;
+
+      this.loading = true;
+      try {
+        const res = await uni.request({
+          url: `http://127.0.0.1:8083/api/menu/list?page=${this.currentPage}&size=${this.pageSize}`,
+          method: 'GET',
+          header: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (res.statusCode === 200 && res.data.code === 200) {
+          this.newestMenuItems = res.data.data.content || [];
+          this.totalPages = res.data.data.totalPages || 0;
+          this.totalCount = res.data.data.totalElements || 0;
+        } else {
+          uni.showToast({
+            title: res.data.message || '加载菜品失败',
+            icon: 'none'
+          });
+        }
+      } catch (error) {
+        console.error('加载菜品失败:', error);
+        uni.showToast({
+          title: '网络错误，请重试',
+          icon: 'none'
+        });
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    handleStatusChange(e) {
+      this.currentMenu.isAvailable = e.detail.value;
+    },
+
+    handleFeaturedChange(e) {
+      this.currentMenu.isFeatured = e.detail.value;
+    },
+
+    formatDate(dateString) {
+      if (!dateString) return '';
+      const date = new Date(dateString);
+      return date.toLocaleDateString('zh-CN') + ' ' + date.toLocaleTimeString('zh-CN', { hour12: false });
+    },
+
+    openAddModal() {
+      this.isEditMode = false;
+      this.currentMenu = {
+        id: null,
+        name: '',
+        description: '',
+        price: 0,
+        category: '',
+        isAvailable: true,
+        imageUrl: '',
+        ingredients: '',
+        count: 0,
+        isFeatured: false
+      };
+      this.showModal = true;
+    },
+
+    openEditModal(menu) {
+      this.isEditMode = true;
+      this.currentMenu = { ...menu };
+      this.showModal = true;
+    },
+
+    closeModal() {
+      this.showModal = false;
+      this.currentMenu = {
+        id: null,
+        name: '',
+        description: '',
+        price: 0,
+        category: '',
+        isAvailable: true,
+        imageUrl: '',
+        ingredients: '',
+        count: 0,
+        isFeatured: false
+      };
+    },
+
+    async saveMenu() {
+      const token = this.getAuthToken();
+      if (!token) return;
+
+      if (!this.currentMenu.name) {
+        uni.showToast({
+          title: '请填写菜品名称',
+          icon: 'none'
+        });
+        return;
+      }
+
+      if (this.currentMenu.price <= 0) {
+        uni.showToast({
+          title: '请输入有效的价格',
+          icon: 'none'
+        });
+        return;
+      }
+
+      this.loading = true;
+      try {
+        const menuData = {
+          name: this.currentMenu.name,
+          description: this.currentMenu.description || null,
+          price: parseFloat(this.currentMenu.price),
+          category: this.currentMenu.category || null,
+          isAvailable: this.currentMenu.isAvailable,
+          imageUrl: this.currentMenu.imageUrl || null,
+          ingredients: this.currentMenu.ingredients || null,
+          count: parseInt(this.currentMenu.count) || 0,
+          isFeatured: this.currentMenu.isFeatured
+        };
+
+        let url, method;
+        if (this.isEditMode) {
+          url = `http://127.0.0.1:8083/api/menu/update/${this.currentMenu.id}`;
+          method = 'PUT';
+        } else {
+          url = 'http://127.0.0.1:8083/api/menu/add';
+          method = 'POST';
+        }
+
+        const res = await uni.request({
+          url: url,
+          method: method,
+          header: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          data: menuData
+        });
+
+        if (res.statusCode === 200 && res.data.code === 200) {
+          uni.showToast({
+            title: this.isEditMode ? '修改成功' : '添加成功',
+            icon: 'success'
+          });
+          this.closeModal();
+          this.loadMenus();
+          this.loadMenuCount();
+        } else {
+          uni.showToast({
+            title: res.data.message || (this.isEditMode ? '修改失败' : '添加失败'),
+            icon: 'none'
+          });
+        }
+      } catch (error) {
+        console.error('保存菜品失败:', error);
+        uni.showToast({
+          title: '网络错误，请重试',
+          icon: 'none'
+        });
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async toggleFeatured(menu) {
+      const token = this.getAuthToken();
+      if (!token) return;
+
+      const updatedMenu = {
+        ...menu,
+        isFeatured: !menu.isFeatured
+      };
+
+      try {
+        const res = await uni.request({
+          url: `http://127.0.0.1:8083/api/menu/update/${menu.id}`,
+          method: 'PUT',
+          header: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          data: updatedMenu
+        });
+
+        if (res.statusCode === 200 && res.data.code === 200) {
+          menu.isFeatured = !menu.isFeatured;
+          uni.showToast({
+            title: menu.isFeatured ? '已设为特色' : '已取消特色',
+            icon: 'success'
+          });
+        } else {
+          uni.showToast({
+            title: res.data.message || '状态修改失败',
+            icon: 'none'
+          });
+        }
+      } catch (error) {
+        console.error('切换特色状态失败:', error);
+        uni.showToast({
+          title: '网络错误，请重试',
+          icon: 'none'
+        });
+      }
+    },
+
+    async toggleStatus(menu) {
+      const token = this.getAuthToken();
+      if (!token) return;
+
+      const updatedMenu = {
+        ...menu,
+        isAvailable: !menu.isAvailable
+      };
+
+      try {
+        const res = await uni.request({
+          url: `http://127.0.0.1:8083/api/menu/update/${menu.id}`,
+          method: 'PUT',
+          header: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          data: updatedMenu
+        });
+
+        if (res.statusCode === 200 && res.data.code === 200) {
+          menu.isAvailable = !menu.isAvailable;
+          uni.showToast({
+            title: menu.isAvailable ? '已上架' : '已下架',
+            icon: 'success'
+          });
+          this.loadMenuCount();
+        } else {
+          uni.showToast({
+            title: res.data.message || '状态修改失败',
+            icon: 'none'
+          });
+        }
+      } catch (error) {
+        console.error('切换状态失败:', error);
+        uni.showToast({
+          title: '网络错误，请重试',
+          icon: 'none'
+        });
+      }
+    },
+
+    async deleteMenu(menuId) {
+      const token = this.getAuthToken();
+      if (!token) return;
+
+      uni.showModal({
+        title: '确认删除',
+        content: '确定要删除这道菜品吗？删除后无法恢复。',
+        success: async (res) => {
+          if (res.confirm) {
+            try {
+              const deleteRes = await uni.request({
+                url: `http://127.0.0.1:8083/api/menu/delete/${menuId}`,
+                method: 'DELETE',
+                header: {
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json'
+                }
+              });
+
+              if (deleteRes.statusCode === 200 && deleteRes.data.code === 200) {
+                uni.showToast({
+                  title: '删除成功',
+                  icon: 'success'
+                });
+                this.loadMenus();
+                this.loadMenuCount();
+              } else {
+                uni.showToast({
+                  title: deleteRes.data.message || '删除失败',
+                  icon: 'none'
+                });
+              }
+            } catch (error) {
+              console.error('删除菜品失败:', error);
+              uni.showToast({
+                title: '网络错误，请重试',
+                icon: 'none'
+              });
+            }
+          }
+        }
+      });
+    },
+
+    getAuthToken() {
+      const token = uni.getStorageSync('token');
+      if (!token) {
+        uni.showToast({
+          title: '请先登录',
+          icon: 'none'
+        });
+        uni.navigateTo({
+          url: '/pages/login/login'
+        });
+        return null;
+      }
+      return token;
+    },
+
+    async loadMenuCount() {
+      const token = this.getAuthToken();
+      if (!token) return;
+
+      try {
+        const res = await uni.request({
+          url: 'http://127.0.0.1:8083/api/menu/count',
+          method: 'GET',
+          header: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (res.statusCode === 200 && res.data.code === 200) {
+          this.totalCount = res.data.data || 0;
+        }
+      } catch (error) {
+        console.error('加载菜品数量失败:', error);
+      }
+    },
+
+    async loadNewestMenuItems() {
+      try {
+        const res = await uni.request({
+          url: 'http://127.0.0.1:8081/public/home/newest-menu-items',
+          method: 'GET',
+          header: {
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (res.statusCode === 200) {
+          console.log('最新菜品数据:', res.data);
+          if (res.data && res.data.data) {
+            this.newestMenuItems = res.data.data;
+          }
+          return res.data;
+        } else {
+          uni.showToast({
+            title: '获取最新菜品失败',
+            icon: 'none'
+          });
+          console.error('获取最新菜品失败:', res);
+        }
+      } catch (error) {
+        console.error('网络请求失败:', error);
+        uni.showToast({
+          title: '网络错误，请重试',
+          icon: 'none'
+        });
+      }
+    },
+
+    changePage(page) {
+      if (page < 1 || page > this.totalPages || this.loading) return;
+      this.currentPage = page;
+      this.loadMenus();
+    },
+
+    changePageSize() {
+      this.currentPage = 1;
+      this.loadMenus();
+    },
+
+    changePart(index) {
+      console.log('父组件接收到子组件传递的值:', index);
+      this.indexDockbar = index;
+      
+      switch(index) {
+        case 0:
+          console.log('切换到主页');
+          uni.navigateTo({
+            url: '/pages/index/index'
+          });
+          break;
+        case 1:
+          console.log('切换到广告定制');
+          uni.navigateTo({
+            url: '/pages/adsRelease/adsRelease'
+          });
+          break;
+        case 2:
+          console.log('切换到订单管理');
+          uni.navigateTo({
+            url: '/pages/orderManage/orderManage'
+          });
+          break;
+        case 3:
+          console.log('当前在菜品管理页面');
+          break;
+        case 4:
+          console.log('切换到套餐管理');
+          uni.navigateTo({
+            url: '/pages/combo/combo'
+          });
+          break;
+        case 5:
+          console.log('切换到员工管理');
+          uni.navigateTo({
+            url: '/pages/employeeManager/employeeManager'
+          });
+          break;
+        case 9394:
+          console.log('切换到个人中心');
+          uni.navigateTo({
+            url: '/pages/personalCenter/personalCenter'
+          })
+          break;	
+        case 900001:
+          console.log('切换到帮助');
+          uni.navigateTo({
+            url: '/pages/help/help'
+          })
+          break;	
+        default:
+          console.log('未知的导航项');
+      }
+    },
+
+    clearSearch() {
+      this.searchText = '';
+    }
+  }
+};
 </script>
 
-<style>
-	.layout {
-		display: flex;
-		flex-direction: column;
-		height: 100vh; /* 撑满浏览器窗口 */
-    }
-    
-    .header {
-		height: 60px; /* header 高度 */
-		flex-shrink: 0;
-    }
-    
-    .main {
-        display: flex;
-        flex-direction: column;
-        flex: 1; /* 剩余空间全部交给 main */
-    }
-    
-    .content {
-		width: 100%;
-		height: 100%; /* 占满 main 区域 */
-		overflow-y: auto; /* 允许垂直滚动 */
-    }
+<style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+* {
+  box-sizing: border-box;
+}
+
+.menu-container {
+  width: 100%;
+  min-height: 100vh;
+  padding: 16px;
+  background: #f5f7fa;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #2d3748;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  background: white;
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.search-section {
+  flex: 1;
+  max-width: 350px;
+}
+
+.search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  color: #a0aec0;
+  z-index: 1;
+  font-size: 14px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 10px 14px 10px 32px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #f7fafc;
+  font-size: 13px;
+  transition: all 0.2s;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: #667eea;
+  background-color: white;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+}
+
+.clear-search {
+  position: absolute;
+  right: 10px;
+  cursor: pointer;
+  color: #a0aec0;
+  font-size: 16px;
+  transition: color 0.2s;
+}
+
+.clear-search:hover {
+  color: #718096;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.stats-info {
+  display: flex;
+  gap: 12px;
+}
+
+.stats-item {
+  font-size: 13px;
+  color: #718096;
+  font-weight: 500;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.btn-secondary {
+  background: #edf2f7;
+  color: #4a5568;
+}
+
+.btn-secondary:hover {
+  background: #e2e8f0;
+}
+
+.menu-list-container {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.menu-table-wrapper {
+  overflow-x: auto;
+}
+
+.menu-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.menu-table th {
+  background: #f7fafc;
+  padding: 12px;
+  text-align: left;
+  font-weight: 600;
+  color: #4a5568;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13px;
+}
+
+.menu-table td {
+  padding: 12px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 13px;
+}
+
+.menu-row:hover {
+  background: #f7fafc;
+}
+
+.menu-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-image {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f7fafc;
+}
+
+.menu-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.menu-placeholder {
+  font-size: 20px;
+  color: #a0aec0;
+}
+
+.menu-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menu-name {
+  font-weight: 600;
+  color: #2d3748;
+  font-size: 14px;
+}
+
+.menu-description {
+  font-size: 12px;
+  color: #718096;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-ingredients {
+  font-size: 11px;
+  color: #805ad5;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-id {
+  font-size: 11px;
+  color: #a0aec0;
+}
+
+.price-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.current-price {
+  font-weight: 600;
+  color: #e53e3e;
+  font-size: 14px;
+}
+
+.category-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.category-badge {
+  padding: 3px 10px;
+  border-radius: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  background-color: #667eea;
+  display: inline-block;
+  text-align: center;
+}
+
+.stock-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stock-count {
+  font-weight: 600;
+  color: #2d3748;
+  font-size: 14px;
+}
+
+.status-badge {
+  padding: 3px 10px;
+  border-radius: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  background-color: #e53e3e;
+  display: inline-block;
+}
+
+.status-badge.available {
+  background-color: #38a169;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-action {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-size: 12px;
+}
+
+.btn-edit {
+  background: #e6fffa;
+  color: #319795;
+}
+
+.btn-edit:hover {
+  background: #b2f5ea;
+}
+
+.btn-toggle {
+  background: #fef5e7;
+  color: #d69e2e;
+}
+
+.btn-toggle:hover {
+  background: #faf089;
+}
+
+.btn-delete {
+  background: #fed7d7;
+  color: #e53e3e;
+}
+
+.btn-delete:hover {
+  background: #feb2b2;
+}
+
+.featured-badge {
+  color: #f6ad55;
+  font-size: 12px;
+  margin-left: 4px;
+}
+
+.status-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.featured-status {
+  background: #fef5e7;
+  color: #d69e2e;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 500;
+  display: inline-block;
+  text-align: center;
+}
+
+.time-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.create-time {
+  font-size: 12px;
+  color: #4a5568;
+}
+
+.update-time {
+  font-size: 11px;
+  color: #a0aec0;
+}
+
+.btn-featured {
+  background: #fef5e7;
+  color: #d69e2e;
+}
+
+.btn-featured:hover {
+  background: #faf089;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.empty-icon {
+  font-size: 3rem;
+  margin-bottom: 16px;
+}
+
+.empty-state h3 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #2d3748;
+  margin: 0 0 6px 0;
+}
+
+.empty-state p {
+  color: #718096;
+  margin: 0 0 20px 0;
+  font-size: 14px;
+}
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.loading-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e2e8f0;
+  border-top: 3px solid #667eea;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 12px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  backdrop-filter: blur(6px);
+}
+
+.modal {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  width: 800px;
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 20px 20px 0 20px;
+}
+
+.modal-title-section h3 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #1a202c;
+  margin: 0 0 3px 0;
+}
+
+.modal-subtitle {
+  font-size: 0.85rem;
+  color: #718096;
+  margin: 0;
+}
+
+.btn-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: #f7fafc;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-size: 18px;
+  color: #a0aec0;
+}
+
+.btn-close:hover {
+  background: #edf2f7;
+  color: #718096;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.form-wrapper {
+  width: 100%;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group-full {
+  grid-column: 1 / -1;
+}
+
+.form-group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: #4a5568;
+  font-size: 13px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f7fafc;
+  font-size: 13px;
+  transition: all 0.2s;
+  outline: none;
+  font-family: inherit;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: #667eea;
+  background: white;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.form-group-toggle {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background: #f7fafc;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.toggle-main-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: #4a5568;
+  margin: 0;
+  font-size: 13px;
+}
+
+.toggle-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toggle-text {
+  font-size: 13px;
+  color: #718096;
+  font-weight: 500;
+}
+
+.toggle-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-top: 1px solid #e2e8f0;
+  background: #f7fafc;
+}
+
+.btn-page {
+  padding: 8px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: white;
+  color: #4a5568;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-page:hover:not(:disabled) {
+  background: #edf2f7;
+  border-color: #cbd5e0;
+}
+
+.btn-page:disabled {
+  background: #f7fafc;
+  color: #a0aec0;
+  cursor: not-allowed;
+}
+
+.page-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #718096;
+}
+
+.page-size-select {
+  padding: 4px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  background: white;
+  font-size: 12px;
+  outline: none;
+}
+
+.modal-enter-active, .modal-leave-active {
+  transition: all 0.3s ease;
+}
+
+.modal-enter-from, .modal-leave-to {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+@media (max-width: 768px) {
+  .menu-container {
+    padding: 12px;
+  }
+  
+  .toolbar {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+  
+  .toolbar-actions {
+    justify-content: space-between;
+  }
+  
+  .menu-table {
+    font-size: 12px;
+  }
+  
+  .menu-table th,
+  .menu-table td {
+    padding: 8px 6px;
+  }
+  
+  .modal {
+    width: 95vw;
+    margin: 16px;
+  }
+  
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .pagination {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .page-info {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-info {
+    flex-direction: column;
+    gap: 6px;
+  }
+  
+  .modal-actions {
+    flex-direction: column;
+  }
+  
+  .action-buttons {
+    flex-direction: column;
+  }
+  
+  .menu-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
 </style>

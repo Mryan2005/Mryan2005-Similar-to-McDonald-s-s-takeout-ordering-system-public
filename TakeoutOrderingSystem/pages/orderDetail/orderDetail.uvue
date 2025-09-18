@@ -179,8 +179,8 @@ export default {
       
       // 设置费用信息（示例数据，需根据实际API调整）
       this.fees = {
-        packingFee: 2.00,
-        deliveryFee: 5.00,
+        packingFee: 0.00,
+        deliveryFee: 0.00,
         insurance: 0.00,
         punctualityInsurance: 0.00
       }

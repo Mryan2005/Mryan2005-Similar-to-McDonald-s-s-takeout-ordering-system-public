@@ -9,7 +9,7 @@
                     v-for="(item, index) in navList"
                     :key="index"
                     class="nav-item"
-                    :class="{ 'active': currentActiveIndex === index }"
+                    :class="{ 'active': currentActiveIndex === index, 'hidden': item.name === '广告定制' }"
                     @click="navClick(index)"
                 >
                     <text class="nav-text">{{ item.name }}</text>
@@ -18,15 +18,23 @@
         </view>
 
         <view class="user-area" @click="toggleDropdown">
-            <text class="user-name">{{ username }}</text>
+            <text class="user-name" v-if="isLoggedIn">
+                hi, {{ username }}
+            </text>
+            <text class="user-name" v-else>
+                未登录
+            </text>
             <view class="user-dropdown" v-if="showDropdown">
-				<view class="dropdown-item" @click.stop="navClick(9394)">
+				<view class="dropdown-item" @click.stop="navClick(9394)" v-if="isLoggedIn">
 				    <text>个人中心</text>
 				</view>
+                <view class="dropdown-item" @click.stop="navClick(9394)" v-if="!isLoggedIn">
+                    <text>登录</text>
+                </view>
 				<view class="dropdown-item" @click.stop="navClick(900001)">
 				    <text>帮助</text>
 				</view>
-                <view class="dropdown-item" @click.stop="logout">
+                <view class="dropdown-item" @click.stop="logout" v-if="isLoggedIn">
                     <text>退出登录</text>
                 </view>
             </view>
@@ -45,19 +53,32 @@
         },
         data() {
             return {
-                username: 'Admin', // 示例用户名
+                username: '未登录', // 示例用户名
+                isLoggedIn: false, // 登录状态
+                isAdmin: false, // 是否为管理员
                 showDropdown: false, // 控制下拉菜单显示
                 currentActiveIndex: this.activeIndex, // 使用本地状态管理激活索引
                 // 导航列表
-                navList: [
+                navListForEmployees: [
+					{ name: '概览' },
+					{ name: '广告定制' },
+                    { name: '订单管理' },
+                    { name: '菜品管理' },
+                    { name: '套餐管理' }
+                ],
+                navListForAdmins: [
 					{ name: '概览' },
 					{ name: '广告定制' },
                     { name: '订单管理' },
                     { name: '菜品管理' },
                     { name: '套餐管理' },
                     { name: '员工管理' }
-                ]
+                ],
+                navList: []
             };
+        },
+        mounted() {
+            this.loadUserInfo()
         },
         watch: {
             // 监听 props 变化，同步更新本地状态
@@ -69,10 +90,18 @@
             // 导航点击事件
             navClick(index: number) {
                 this.currentActiveIndex = index;
-                this.$emit('item-index', index);
 				if(index === 900001 || index === 9394) {
+                    if (!this.isLoggedIn) {
+                        console.log('跳转到登录页');
+                        uni.navigateTo({
+                            url: '/pages/login/login'
+                        });
+                        this.showDropdown = false;
+                        return;
+                    }
 					this.showDropdown = false; // 关闭下拉菜单
 				}
+                this.$emit('item-index', index);
             },
             // 切换下拉菜单显示状态
             toggleDropdown() {
@@ -82,10 +111,27 @@
             logout() {
                 console.log('执行退出登录操作');
                 this.showDropdown = false; // 关闭下拉菜单
+				uni.removeStorageSync("token")
+				uni.removeStorageSync("userInfo")
+                this.loadUserInfo()
                 // 在这里添加清除 token、跳转到登录页等逻辑
                 // uni.reLaunch({
                 //     url: '/pages/login/index'
                 // });
+            },
+            loadUserInfo() {
+                const userInfo = uni.getStorageSync('userInfo');
+                console.log('加载用户信息:', userInfo);
+                if (userInfo) {
+                    this.isAdmin = userInfo?.admin || false;
+                    this.isLoggedIn = true;
+                    this.username = userInfo?.name || '未登录';
+                } else {
+                    this.isAdmin = false;
+                    this.isLoggedIn = false;
+                    this.username = '未登录';
+                }
+                this.navList = this.isAdmin ? this.navListForAdmins : this.navListForEmployees;
             }
         }
     }
@@ -151,6 +197,10 @@
         color: #2979ff;
         font-weight: 500;
     }
+}
+
+.nav-item.hidden {
+    display: none !important;
 }
 
 // 用户区域样式

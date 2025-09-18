@@ -2,6 +2,9 @@ package top.takeoutorderingsystem.backend.pojo;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import lombok.ToString;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -9,6 +12,10 @@ import java.util.List;
 
 @Entity
 @Table(name = "`order`") // 使用反引号避免与 MySQL 保留关键字冲突
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@ToString(exclude = "orderItems") // 排除 orderItems 防止递归
 public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -16,9 +23,11 @@ public class Order {
 
     private Integer userId;
 
+    /*
     @ElementCollection
-    @CollectionTable(name = "order_items")   //
+    @CollectionTable(name = "order_items")
     private List<String> items;
+     */
 
     private BigDecimal totalPrice;
 
@@ -32,6 +41,7 @@ public class Order {
 
     private String paymentMethod;
 
+    /*
     // 构造方法、getter 和 setter
     public Order() {}
 
@@ -61,4 +71,8 @@ public class Order {
             this.quantity = quantity;
         }
     }
+     */
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<OrderItem> orderItems;
 }
