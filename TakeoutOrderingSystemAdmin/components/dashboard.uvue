@@ -53,7 +53,7 @@
         
         <div class="table-body">
           <div class="table-row" v-for="order in recentOrders" :key="order.id">
-            <span class="col-id">#{{ order.id }}</span>
+            <span class="col-id">ORD-{{ order.id }}</span>
             <span class="col-customer">{{ order.customerName }}</span>
             <span class="col-amount">¥{{ order.totalAmount }}</span>
             <span class="col-status">
