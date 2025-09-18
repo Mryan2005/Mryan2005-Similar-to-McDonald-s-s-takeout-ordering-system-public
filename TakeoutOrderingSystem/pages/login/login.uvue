@@ -643,6 +643,9 @@
                     console.log('用户已登录')
                     // 可以在这里验证token是否有效
                     this.validateToken(token)
+					uni.navigateBack({
+						delta: 1
+					});
                 } else {
                     console.log('用户未登录')
                 }

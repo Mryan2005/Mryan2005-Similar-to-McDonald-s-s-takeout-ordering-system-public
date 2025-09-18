@@ -125,12 +125,40 @@ export default {
       this.fetchUserOrders();
     },
   methods: {
+	  
+	  validateToken(token) {
+	      uni.request({
+	          url: 'http://127.0.0.1:8081/auth/validate-token',
+	          method: 'POST',
+	          header: {
+	              'Authorization': `Bearer ${token}`
+	          },
+	          success: (res) => {
+	              if (res.statusCode === 200) {
+	                  console.log('Token有效');
+	  				console.log('Token有效',token);
+	                  // 新增：验证成功后获取用户信息
+	                  this.fetchUserInfo();
+	              } else {
+	                  console.log('Token无效，清除存储');
+	                  this.clearLoginInfo();
+	                  uni.navigateTo({
+	                      url: '/pages/login/login'
+	                  });
+	              }
+	          },
+	          fail: (e) => {
+	              console.error('验证token失败:', e);
+	          }
+	      });
+	  },
+	  
     async fetchUserOrders() {
-      if (!this.uid) {
-        uni.showToast({ title: '请先登录', icon: 'none' });
-        return uni.navigateTo({ url: '/pages/login/login' });
-      }
-
+		const token = uni.getStorageSync('token')
+		this.validateToken(token)
+		const userInfo = uni.getStorageSync('userInfo')
+		const uid1 = userInfo?.id
+	  
       this.isLoading = true;
       uni.showLoading({ title: '加载中...', mask: true });
 
@@ -138,7 +166,7 @@ export default {
         const res = await uni.request({
           url: 'http://127.0.0.1:8081/user/order/select',
           method: 'GET',
-          data: { uid: this.uid }
+          data: { uid: uid1 }
         });
 
         console.log('API响应:', JSON.parse(JSON.stringify(res.data)));
