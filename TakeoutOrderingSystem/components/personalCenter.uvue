@@ -150,7 +150,13 @@ export default {
                 },
                 success: (res) => {
                     if (res.statusCode === 200) {
-                        console.log('Token有效');
+						if (res.data.code === 401) {
+							console.log('Token无效，清除存储');
+							this.clearLoginInfo();
+							uni.navigateTo({
+							    url: '/pages/login/login'
+							});
+						}
 						console.log('Token有效',token);
                         // 新增：验证成功后获取用户信息
                         this.fetchUserInfo();

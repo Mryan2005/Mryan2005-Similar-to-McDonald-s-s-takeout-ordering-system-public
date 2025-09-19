@@ -98,7 +98,6 @@ export default {
     },
     mounted() {
         let token = uni.getStorageSync('token')
-        console.debug(token);
         if (token) {
             this.validateToken(token);
         } else {
@@ -148,7 +147,13 @@ export default {
                 },
                 success: (res) => {
                     if (res.statusCode === 200) {
-                        console.log('Token有效');
+						console.log(res);
+						if (res.data.code === 401) {
+							uni.navigateTo({
+							    url: '/pages/login/login'
+							});
+							return
+						}
 						console.log('Token有效',token);
                         // 新增：验证成功后获取用户信息
                         this.fetchUserInfo();
