@@ -12,19 +12,24 @@
 
 ### 项目结构
 
-```plaintext
-├── README.md
-├── LICENSE               # GNU GPLv3
-├── Android App           # 安卓 App
-│—— BackEnd               # 后端
-│—— FrontEnd              # 前端
-|—— TakeoutOrderingSystem # uni前端（用户端）
-|—— TakeoutOrderingSystemAdmin # uni前端（商家端）
-│── Database              # 数据库表
-│── .github
-│──|── workflows          # CI/CD
-│──|──|── android-ci.yml  # 构建文件，打包app，后端的jar，前端的dist
-```
+| 目录 | 职责 |
+| --- | --- |
+| [BackEnd](BackEnd) | 顾客服务，默认端口 8081。处理注册、登录、下单和模拟支付。 |
+| [BackEndForAdmin](BackEndForAdmin) | 商家服务，默认端口 8083。处理员工权限、菜品维护、履约和统计。 |
+| [BackEndCommon](BackEndCommon) | 两个服务共用的订单、商品模型、仓储、凭据处理及兼容性测试。 |
+| [Android App](Android%20App) | Android 顾客端。菜单与购物车共用商品模型和结算状态。 |
+| [TakeoutOrderingSystem](TakeoutOrderingSystem) | uni-app 顾客端。订单详情和模拟支付共用订单明细组件。 |
+| [TakeoutOrderingSystemAdmin](TakeoutOrderingSystemAdmin) | uni-app 商家端。管理订单、菜品、套餐和员工，查看经营统计。 |
+| [FrontEnd](FrontEnd) | Angular 桌面管理端。支持员工登录、偏好设置、菜品列表和新增菜品，管理员可查看员工列表。 |
+
+根目录的 [pom.xml](pom.xml) 负责统一依赖和构建。Maven 将 `BackEndCommon/src/main/java` 和 `BackEndCommon/src/test/java` 加入两个服务的源码路径。请保留这三个目录的相对位置。两个服务分别生成可执行 JAR，仍使用独立的配置和鉴权。
+
+### 修改代码时从哪里入手
+
+- **订单**。在共享的 `Order` 中维护付款条件和状态流转，在 `ProductCatalog` 中按商品类型和编号批量查询。顾客和商家接口各自检查访问权限。修改订单规则后应同时运行两个服务的测试。
+- **商家端**。`TakeoutOrderingSystemAdmin/services` 负责请求、会话和数据转换，`composables` 处理列表和表单状态。旧的广告管理入口会转到菜品管理页，可在该页维护特色商品。
+- **顾客端**。`TakeoutOrderingSystem/utils/receipt.js` 处理订单加载和模拟支付，`components/OrderReceipt.uvue` 展示明细。Android 的 `Cart` 维护购物车数量和结算规则，`CartManager` 向页面发布状态。
+- **Angular**。`JwtService` 管理登录和续期，`AdminApi` 调用员工、菜品接口。墙纸使用随项目提供的图片，头像和挂件只在当前会话预览。菜品图片填写地址或已有文件名。
 
 ### 运行环境
 
@@ -38,7 +43,7 @@
 ### 安全更新与部署
 
 - 两个后端分别配置独立的 `JWT_SECRET`，每个使用至少 32 字节的密码学随机值。新版令牌区分顾客和员工，升级后所有客户端都需重新登录。订单接口和管理接口使用 `Authorization: Bearer <token>`。
-- 两端配置 `JDBC_URL`、`DB_USERNAME` 和 `DB_PASSWORD`。用户端另需 `R2DBC_URL`、`MAIL_HOST`、`MAIL_USERNAME` 和 `MAIL_PASSWORD`，可用 `MAIL_PORT` 修改默认端口 587。
+- 两端配置 `JDBC_URL`、`DB_USERNAME` 和 `DB_PASSWORD`。顾客服务另需 `MAIL_HOST`、`MAIL_USERNAME` 和 `MAIL_PASSWORD`，可用 `MAIL_PORT` 修改默认端口 587。
 - 只有管理端会在员工表为空时创建管理员。首次启动时设置 `INITIAL_ADMIN_PHONE` 和 `INITIAL_ADMIN_PASSWORD`，创建成功后移除这两个环境变量。
 - 旧账号成功登录后，服务端自动将旧密码摘要升级为 PBKDF2-HMAC-SHA256。部署前请备份数据库，确认顾客和员工表的密码字段至少可保存 65 个字符，盐字段至少可保存 24 个字符。保留了现有客户端的预哈希协议，生产环境仍需使用 HTTPS。
 - `CORS_ALLOWED_ORIGINS` 接受逗号分隔的完整来源（协议、域名和端口），默认只允许 localhost 的 4200、5173 和 8080 端口。部署时填写实际前端来源，同时更新客户端中用于本地调试的 API 地址。
@@ -55,7 +60,14 @@
 
 ### 运行检查
 
-在 `BackEnd` 和 `BackEndForAdmin` 目录分别执行 `sh ./mvnw clean test`。测试使用内存 H2 数据库，不需要生产凭据。
+在项目根目录运行以下命令，构建两个后端并测试两套 uni-app 的业务逻辑。后端测试使用内存 H2 数据库，无需生产凭据。Node.js 测试使用内置测试框架。
+
+```sh
+sh BackEnd/mvnw clean verify
+node --test TakeoutOrderingSystem/tests/*.mjs TakeoutOrderingSystemAdmin/tests/*.mjs
+```
+
+要单独检查一个服务，进入 `BackEnd` 或 `BackEndForAdmin` 目录执行 `sh ./mvnw clean verify`。两个服务的 JAR 均位于各自的 `target` 目录。
 
 在 `FrontEnd` 目录执行以下命令。
 
@@ -66,6 +78,6 @@ npx ng test --watch=false
 npx ng build
 ```
 
-在项目根目录执行 `node --test TakeoutOrderingSystem/tests/*.mjs` 检查顾客端的订单展示、会话失效和支付防重复逻辑。两套 uni-app 的完整运行验证需使用 HBuilderX。
+两套 uni-app 的完整运行验证需使用 HBuilderX。可用同一笔演示订单依次检查顾客下单、模拟支付、商家接单和完成，再核对顾客订单详情与当日营业额。
 
 在 `Android App` 目录配置好 Android SDK 后执行 `sh ./gradlew :app:testDebugUnitTest :app:assembleDebug`。模拟器默认通过 `10.0.2.2` 访问本机服务。真机使用时需设置可访问的 HTTPS 服务地址。
