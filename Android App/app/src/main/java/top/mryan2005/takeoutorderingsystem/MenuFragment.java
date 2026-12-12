@@ -162,7 +162,7 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
         OrderRequestDto orderRequest = new OrderRequestDto(currentUserId, totalPrice, orderItemDtos);
 
         // 3. 发送创建订单请求
-        apiService.createOrder(orderRequest).enqueue(new Callback<ResponseMessage<Order>>() {
+        apiService.createOrder("Bearer " + top.mryan2005.takeoutorderingsystem.Mods.JWT.getToken(), orderRequest).enqueue(new Callback<ResponseMessage<Order>>() {
             @Override
             public void onResponse(Call<ResponseMessage<Order>> call, Response<ResponseMessage<Order>> response) {
                 progressBarOrdering.setVisibility(View.GONE);

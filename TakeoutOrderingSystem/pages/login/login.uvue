@@ -306,7 +306,6 @@
             
             // 保存登录信息的方法
             saveLoginInfo(token, userInfo) {
-				console.log('保存登录信息:', { token, userInfo })
                 try {
                     // 先尝试同步保存
                     uni.setStorageSync('token', token)
@@ -636,7 +635,6 @@
                 const token = this.getStoredToken()
                 const userInfo = this.getStoredUserInfo()
                 
-                console.log('检查登录状态:', { token, userInfo })
                 
                 if (token && userInfo) {
                     // 已登录，可以直接跳转到首页

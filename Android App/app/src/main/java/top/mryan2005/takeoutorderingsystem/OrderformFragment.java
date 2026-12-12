@@ -79,7 +79,7 @@ public class OrderformFragment extends Fragment implements OrderAdapter.OnOrderI
 
         showLoadingState(true);
 
-        apiService.getUserOrders(uid).enqueue(new Callback<ResponseMessage<List<Order>>>() {
+        apiService.getUserOrders("Bearer " + top.mryan2005.takeoutorderingsystem.Mods.JWT.getToken(), uid).enqueue(new Callback<ResponseMessage<List<Order>>>() {
             @Override
             public void onResponse(Call<ResponseMessage<List<Order>>> call, Response<ResponseMessage<List<Order>>> response) {
                 if (!isAdded()) return;

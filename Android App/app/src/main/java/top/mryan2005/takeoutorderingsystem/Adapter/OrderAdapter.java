@@ -97,7 +97,7 @@ public class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.OrderViewHol
     }
 
     private void loadOrderItemsForCard(String orderId, OrderViewHolder holder) {
-        apiService.getOrderItems(orderId).enqueue(new Callback<ResponseMessage<List<OrderItem>>>() {
+        apiService.getOrderItems("Bearer " + top.mryan2005.takeoutorderingsystem.Mods.JWT.getToken(), orderId).enqueue(new Callback<ResponseMessage<List<OrderItem>>>() {
             @Override
             public void onResponse(Call<ResponseMessage<List<OrderItem>>> call, Response<ResponseMessage<List<OrderItem>>> response) {
                 if (response.isSuccessful() && response.body() != null && response.body().getData() != null) {

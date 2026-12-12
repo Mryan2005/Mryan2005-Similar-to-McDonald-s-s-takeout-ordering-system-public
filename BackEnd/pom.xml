@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>3.5.0</version>
+		<version>3.5.16</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>top.TakeoutOrderingSystem</groupId>
@@ -14,18 +14,6 @@
 	<name>BackEnd</name>
 	<description>BackEnd</description>
 	<url/>
-	<repositories>
-		<repository>
-			<id>central-no-mirror</id>
-			<url>https://repo.maven.apache.org/maven2</url>
-			<snapshots><enabled>false</enabled></snapshots>
-			<!-- 关键配置：声明该仓库不被镜像覆盖 -->
-			<releases>
-				<updatePolicy>always</updatePolicy>
-				<checksumPolicy>fail</checksumPolicy>
-			</releases>
-		</repository>
-	</repositories>
 	<licenses>
 		<license/>
 	</licenses>
@@ -42,6 +30,11 @@
 		<java.version>21</java.version>
 	</properties>
 	<dependencies>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
 		<dependency>
 			<groupId>org.mockito</groupId>
 			<artifactId>mockito-inline</artifactId>

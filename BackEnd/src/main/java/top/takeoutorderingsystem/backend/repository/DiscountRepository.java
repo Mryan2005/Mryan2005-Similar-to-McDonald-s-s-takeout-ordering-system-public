@@ -6,4 +6,5 @@ import top.takeoutorderingsystem.backend.pojo.Discount;
 
 @Repository
 public interface DiscountRepository extends JpaRepository<Discount, Integer> {
+    boolean existsByName(String name);
 }

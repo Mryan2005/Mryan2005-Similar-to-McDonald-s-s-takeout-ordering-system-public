@@ -142,6 +142,7 @@ export default {
       try {
         const res = await uni.request({
           url: `http://localhost:8081/public/orders/${this.orderId}/details`,
+          header: { Authorization: `Bearer ${uni.getStorageSync('token')}` },
           method: 'GET'
         })
         

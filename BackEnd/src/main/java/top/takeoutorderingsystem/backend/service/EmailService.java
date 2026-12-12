@@ -20,8 +20,9 @@ public class EmailService {
         mailSender.send(message);
     }
 
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
     public String sendVerificationCode() {
-        String code = String.valueOf((int)((Math.random() * 9 + 1) * 100000));
-        return code;
+        return Integer.toString(100000 + RANDOM.nextInt(900000));
     }
 }

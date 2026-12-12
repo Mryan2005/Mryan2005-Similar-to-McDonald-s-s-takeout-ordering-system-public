@@ -1,11 +1,11 @@
 package top.takeoutorderingsystem.backend.Controller;
 
+import top.takeoutorderingsystem.backend.util.PasswordHash;
+
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import top.mryan2005.simplifiedjava.Hash;
-import top.mryan2005.simplifiedjava.MD5;
 import top.takeoutorderingsystem.backend.exception.PasswordErrorException;
 import top.takeoutorderingsystem.backend.exception.UserHasAlreadyBeenDeleted;
 import top.takeoutorderingsystem.backend.exception.UserNotFound;
@@ -46,7 +46,6 @@ public class FrontDeskLoginController {
             return new ResponseMessage<>(400, "工号或密码不能为空", null);
         }
 
-        MD5 md5 = new MD5();
         Employee employee = employeeService.getEmployeeById(id);
         if (employee == null) {
             throw new UserNotFound("员工不存在");
@@ -54,10 +53,14 @@ public class FrontDeskLoginController {
             throw new UserHasAlreadyBeenDeleted("员工已被删除");
         }
 
-        // 使用 MD5 校验密码
-        Hash hash = md5.generateMd5Hash(password + employee.getPassSalt());
-        if (!employee.getPassword().equals(hash.hash)) {
+        if (!PasswordHash.matches(password, employee.getPassword(), employee.getPassSalt())) {
            throw new PasswordErrorException("密码错误");
+        }
+        if (PasswordHash.legacy(employee.getPassword())) {
+            PasswordHash upgraded = PasswordHash.create(password);
+            employee.setPassword(upgraded.value());
+            employee.setPassSalt(upgraded.salt());
+            employeeService.updateEmployee(employee);
         }
         String token = jwtUtil.generateEmployeeToken(employee);
         EmployeeLoginSuccessReturnDto employeeLoginSuccessReturnDto = new EmployeeLoginSuccessReturnDto();
@@ -103,7 +106,7 @@ public class FrontDeskLoginController {
 
     @GetMapping("/auth/employee/refreshToken")
     public ResponseMessage<?> refreshToken(@RequestHeader("Authorization") String authorizationHeader) {
-        String token = authorizationHeader;
+        String token = authorizationHeader.substring(7);
         if (token == null || token.isEmpty()) {
             return new ResponseMessage<>(401, "Token不能为空", null);
         }

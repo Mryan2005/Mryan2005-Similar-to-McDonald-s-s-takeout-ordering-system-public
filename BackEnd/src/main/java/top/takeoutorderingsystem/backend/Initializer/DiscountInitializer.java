@@ -15,10 +15,8 @@ public class DiscountInitializer {
 
     @PostConstruct
     public void insertDefaultDiscount() {
-        int discountId = 0; // 假设折扣的 ID 为 0
-        if (!discountRepository.existsById(discountId)) {
+        if (!discountRepository.existsByName("满30减3")) {
             Discount discount = new Discount();
-            discount.setId(discountId);
             discount.setDescription("菜品总价达到30元减3元");
             discount.setLimitAmount(30.0);
             discount.setName("满30减3");

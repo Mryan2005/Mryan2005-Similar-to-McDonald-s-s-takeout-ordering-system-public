@@ -1,10 +1,10 @@
 package top.takeoutorderingsystem.backend.Controller;
 
+import top.takeoutorderingsystem.backend.util.PasswordHash;
+
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-import top.mryan2005.simplifiedjava.Hash;
-import top.mryan2005.simplifiedjava.MD5;
 import top.takeoutorderingsystem.backend.pojo.Employee;
 import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
 import top.takeoutorderingsystem.backend.pojo.dto.EmployeeDto;
@@ -42,10 +42,9 @@ public class EmployeeController {
     public Employee addEmployee(@RequestBody EmployeeDto employee) {
         Employee newEmployee = new Employee();
         BeanUtils.copyProperties(employee, newEmployee);
-        MD5 md5 = new MD5();
-        Hash hashedPassword = md5.generateMd5HashPlusSalt(employee.getPassword());
-        newEmployee.setPassword(hashedPassword.hash);
-        newEmployee.setPassSalt(hashedPassword.salt);
+        PasswordHash hashedPassword = PasswordHash.create(employee.getPassword());
+        newEmployee.setPassword(hashedPassword.value());
+        newEmployee.setPassSalt(hashedPassword.salt());
         newEmployee.setDeleted(false); // 默认未删除
         return employeeRepository.save(newEmployee);
     }

@@ -38,7 +38,7 @@
                             v-model="loginForm.rememberMe" 
                             class="checkbox"
                         />
-                        <text class="checkbox-label">记住密码</text>
+                        <text class="checkbox-label">记住工号</text>
                     </view>
                     
                     <button 
@@ -191,7 +191,7 @@ export default {
                     // 保存登录状态
                     this.saveLoginState(response.data!);
                     
-                    // 记住密码功能
+                    // 记住工号功能
                     if (this.loginForm.rememberMe) {
                         this.saveCredentials();
                     } else {
@@ -289,12 +289,15 @@ export default {
             uni.setStorageSync('expiration', expirationTime.toString());
             uni.setStorageSync('userInfo', data.userInfo);
 
+            const apiOrigin = this.baseURL.replace(/\/auth$/, '');
             uni.addInterceptor('request', {
                 invoke(args) {
+                    if (!args.url.startsWith(apiOrigin + '/') && !args.url.startsWith('http://127.0.0.1:8083/')) return;
                     if (!args.header) {
                         args.header = {};
                     }
-                    args.header['Authorization'] = `Bearer ${data.token}`;
+                    const token = uni.getStorageSync('token');
+                    if (token) args.header['Authorization'] = `Bearer ${token}`;
                 }
             });
         },
@@ -302,7 +305,7 @@ export default {
         // 保存记住的凭据
         saveCredentials() {
             uni.setStorageSync('rememberedUsername', this.loginForm.id);
-            uni.setStorageSync('rememberedPassword', this.loginForm.password);
+            uni.removeStorageSync('rememberedPassword');
         },
         
         // 清除记住的凭据
@@ -314,11 +317,10 @@ export default {
         // 加载记住的凭据
         loadRememberedCredentials() {
             const username = uni.getStorageSync('rememberedUsername') as string;
-            const password = uni.getStorageSync('rememberedPassword') as string;
+            uni.removeStorageSync('rememberedPassword');
             
-            if (username && password) {
+            if (username) {
                 this.loginForm.id = username;
-                this.loginForm.password = password;
                 this.loginForm.rememberMe = true;
             }
         },

@@ -95,7 +95,7 @@ public class UserCenter extends Fragment {
 
         uid="1";//目前拿不到token，放个测试样例
         if (uid != null) {
-            apiService.getUserInfo(uid).enqueue(new Callback<ResponseMessage<UserInfo>>() {
+            apiService.getUserInfo("Bearer " + top.mryan2005.takeoutorderingsystem.Mods.JWT.getToken(), uid).enqueue(new Callback<ResponseMessage<UserInfo>>() {
                 @Override
                 public void onResponse(@NonNull Call<ResponseMessage<UserInfo>> call,
                                        @NonNull Response<ResponseMessage<UserInfo>> response) {

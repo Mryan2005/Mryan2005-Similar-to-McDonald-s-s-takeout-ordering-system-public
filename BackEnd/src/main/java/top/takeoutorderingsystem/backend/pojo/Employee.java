@@ -1,4 +1,6 @@
 package top.takeoutorderingsystem.backend.pojo;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.ToString;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,6 +15,7 @@ import lombok.Data;
 public class Employee {
 
     @Id
+    @jakarta.persistence.GeneratedValue(strategy = jakarta.persistence.GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
     private int id; // 员工的唯一标识符
 
@@ -23,12 +26,16 @@ public class Employee {
     private String phone; // 员工手机号码，唯一标识
 
     @Column(name = "password", nullable = false)
+    @ToString.Exclude
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password; // 员工密码
 
     @Column(name = "is_admin", nullable = false)
     private boolean isAdmin; // 是否为管理员，true表示是管理员，false表示普通员工
 
     @Column(name = "pass_salt", nullable = false)
+    @ToString.Exclude
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String passSalt; // 密码盐，用于加密密码的安全性增强
 
     @Column(name = "is_deleted", nullable = false)

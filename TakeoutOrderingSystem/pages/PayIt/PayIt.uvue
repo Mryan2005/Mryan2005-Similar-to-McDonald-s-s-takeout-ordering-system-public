@@ -159,6 +159,7 @@ export default {
       try {
         const res = await uni.request({
           url: `http://localhost:8081/public/orders/${this.orderId}/details`,
+          header: { Authorization: `Bearer ${uni.getStorageSync('token')}` },
           method: 'GET'
         })
         
@@ -236,6 +237,7 @@ export default {
 	  try {
 	    const res = await uni.request({
 	      url: 'http://127.0.0.1:8081/order/pay',
+	      header: { Authorization: `Bearer ${uni.getStorageSync('token')}` },
 	      method: 'PUT',
 	      data: { 
 	        uid: this.uid,

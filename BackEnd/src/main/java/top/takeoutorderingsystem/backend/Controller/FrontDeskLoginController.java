@@ -1,11 +1,11 @@
 package top.takeoutorderingsystem.backend.Controller;
 
+import top.takeoutorderingsystem.backend.util.PasswordHash;
+
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import top.mryan2005.simplifiedjava.Hash;
-import top.mryan2005.simplifiedjava.MD5;
 import top.takeoutorderingsystem.backend.exception.UserNotFound;
 import top.takeoutorderingsystem.backend.exception.unAbleToSendEmail;
 import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
@@ -37,11 +37,10 @@ public class FrontDeskLoginController {
     @PostMapping("/auth/register")
     public ResponseMessage<User> register(@Validated @RequestBody UserDto userDto) {
         User userNew = new User();
-        MD5 Md5 = new MD5();
-        Hash hash1 = Md5.generateMd5HashPlusSalt(userDto.getPassword());
+        PasswordHash hash1 = PasswordHash.create(userDto.getPassword());
         BeanUtils.copyProperties(userDto, userNew);
-        userNew.setPassSalt(hash1.salt);
-        userNew.setPassword(hash1.hash);
+        userNew.setPassSalt(hash1.salt());
+        userNew.setPassword(hash1.value());
         userNew.setCreatedAt(Date.from(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant()));
         userNew.setName(userDto.getUsername());
         return userService.add(userNew);
@@ -65,9 +64,15 @@ public class FrontDeskLoginController {
             }
         }
         // 生成 JWT
-        MD5 md5 = new MD5();
-        if (!user.getPassword().equals(md5.generateMd5Hash(userDto.getPassword()+user.getPassSalt()).hash)) {
+        if (!Integer.valueOf(0).equals(user.getDeleted()) ||
+                !PasswordHash.matches(userDto.getPassword(), user.getPassword(), user.getPassSalt())) {
             return new ResponseMessage<>(401, "用户名或密码错误", null);
+        }
+        if (PasswordHash.legacy(user.getPassword())) {
+            PasswordHash upgraded = PasswordHash.create(userDto.getPassword());
+            user.setPassword(upgraded.value());
+            user.setPassSalt(upgraded.salt());
+            userService.changePassword(user);
         }
         String jwtToken = jwtUtil.generateToken(user.getUsername());
         Map<String, Object> data = new HashMap<>();
@@ -98,7 +103,7 @@ public class FrontDeskLoginController {
             return new ResponseMessage<>(401, "无效的Token", null);
         } else if (!JwtUtil.validateToken(token)) {
             return new ResponseMessage<>(401, "Token验证失败", null);
-        } else if (userService.find(username) == null) {
+        } else if (!Integer.valueOf(0).equals(userService.find(username).getDeleted())) {
             throw new UserNotFound("用户不存在");
         }
         User user = userService.find(username);
@@ -120,7 +125,7 @@ public class FrontDeskLoginController {
             return new ResponseMessage<>(401, "无效的Token", null);
         } else if (!JwtUtil.validateToken(token)) {
             return new ResponseMessage<>(401, "Token验证失败", null);
-        } else if (userService.find(username) == null) {
+        } else if (!Integer.valueOf(0).equals(userService.find(username).getDeleted())) {
             throw new UserNotFound("用户不存在");
         }
         String newToken = jwtUtil.generateToken(username);

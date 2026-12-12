@@ -17,4 +17,5 @@ public interface IUserService {
     List<Order> getUserOrders(Integer uid);
 
     User findByPhone(String phone);
+    void changePassword(User user);
 }

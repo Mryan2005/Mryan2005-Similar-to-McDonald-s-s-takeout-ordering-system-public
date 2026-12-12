@@ -157,7 +157,6 @@ export default {
 							    url: '/pages/login/login'
 							});
 						}
-						console.log('Token有效',token);
                         // 新增：验证成功后获取用户信息
                         this.fetchUserInfo();
                     } else {

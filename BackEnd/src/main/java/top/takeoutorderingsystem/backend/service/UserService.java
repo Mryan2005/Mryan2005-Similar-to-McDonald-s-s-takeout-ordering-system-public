@@ -3,8 +3,6 @@ package top.takeoutorderingsystem.backend.service;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import top.mryan2005.simplifiedjava.Hash;
-import top.mryan2005.simplifiedjava.MD5;
 import top.takeoutorderingsystem.backend.exception.UserNotFound;
 import top.takeoutorderingsystem.backend.exception.UsernameAlreadyExistsException;
 import top.takeoutorderingsystem.backend.pojo.Order;

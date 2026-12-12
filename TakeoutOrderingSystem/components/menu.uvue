@@ -349,6 +349,7 @@
 					// 调用后端的 /public/orders/create 接口
 					const res = await request({
 						url: '/public/orders/create',
+						header: { Authorization: `Bearer ${uni.getStorageSync('token')}` },
 						method: 'POST',
 						data: orderRequestDto
 					});

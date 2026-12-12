@@ -1,58 +1,48 @@
 package top.takeoutorderingsystem.backend.filter;
 
-import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerInterceptor;
+import top.takeoutorderingsystem.backend.Controller.*;
+import top.takeoutorderingsystem.backend.repository.EmployeeRepository;
 import top.takeoutorderingsystem.backend.util.JwtUtil;
-import java.io.IOException;
 
-public class JwtFilter implements Filter {
+@Component
+public class JwtFilter implements HandlerInterceptor {
+    private final JwtUtil jwt;
+    private final EmployeeRepository accounts;
 
-    @Autowired
-    private JwtUtil jwtUtil;
+    public JwtFilter(JwtUtil jwt, EmployeeRepository accounts) {
+        this.jwt = jwt;
+        this.accounts = accounts;
+    }
 
     @Override
-    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
-            throws IOException, ServletException {
-        HttpServletRequest req = (HttpServletRequest) request;
-        String requestURI = req.getRequestURI();
-        String method = req.getMethod();
-
-        // 放行不需要验证的路径或OPTIONS请求
-        if (shouldSkipFilter(requestURI, method)) {
-            chain.doFilter(request, response);
-            return;
+    public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
+        if (!(handler instanceof HandlerMethod method)) return true;
+        Class<?> type = method.getBeanType();
+        if (!type.getPackageName().equals(HomeController.class.getPackageName())) return true;
+        if (type == Ping.class || type == HomeController.class) return true;
+        if (type == FrontDeskLoginController.class && method.getMethod().getName().equals("login")) return true;
+        String auth = req.getHeader("Authorization");
+        if (auth == null || !auth.startsWith("Bearer ")) {
+            res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return false;
         }
-
-        String authHeader = req.getHeader("Authorization");
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7);
-            if (jwtUtil.validateToken(token)) {
-                chain.doFilter(request, response);
-                return;
-            } else {
-                ((HttpServletResponse) response).setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.getWriter().write("Token 已过期或无效");
-                return;
-            }
+        int id = jwt.getEmployeeId(auth.substring(7));
+        var employee = id > 0 ? accounts.findById(id).orElse(null) : null;
+        if (employee == null || employee.getDeleted()) {
+            res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return false;
         }
-        ((HttpServletResponse) response).setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.getWriter().write("未提供 Token");
+        boolean manageStaff = type == EmployeeController.class ||
+                (type == FrontDeskLoginController.class && method.getMethod().getName().equals("register"));
+        if (manageStaff && !employee.isAdmin()) {
+            res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            return false;
+        }
+        return true;
     }
-
-    private boolean shouldSkipFilter(String requestURI, String method) {
-        // 放行OPTIONS请求（CORS预检请求）
-        if ("OPTIONS".equals(method)) {
-            return true;
-        }
-
-        // 定义不需要JWT验证的路径
-        return requestURI.startsWith("/api/auth/") ||
-                requestURI.startsWith("/api/public/") ||
-                requestURI.equals("/api/login") ||
-                requestURI.equals("/api/register");
-    }
-
 }

@@ -8,6 +8,7 @@ import java.util.Optional;
 
 @Repository
 public interface MenuItemRepository extends JpaRepository<MenuItem, Integer> {
+    boolean existsByName(String name);
     List<MenuItem> findTop3ByIsAvailableOrderByCreatedAtDesc(Boolean isAvailable);
     List<MenuItem> findAllByIsAvailable(Boolean isAvailable);
     Optional<MenuItem> findById(Integer id);

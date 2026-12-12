@@ -12,6 +12,7 @@ import java.util.Optional;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Integer> {
+    boolean existsByIdAndUserId(Integer id, Integer userId);
     List<Order> findByUserId(Integer uid);
 
     // 正确的主键查询（返回单个实体）

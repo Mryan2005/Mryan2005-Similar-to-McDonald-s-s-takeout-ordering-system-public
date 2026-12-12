@@ -31,6 +31,7 @@ public class JwtUtil {
 
     public String generateToken(String username) {
         return Jwts.builder()
+                .setAudience("customer")
                 .setSubject(String.valueOf(username)) // 将用户名存储在 subject 字段
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION))
                 .signWith(currentKey)
@@ -40,12 +41,12 @@ public class JwtUtil {
     public String getUsername(String token) {
         try {
             JwtParser parser = Jwts.parserBuilder()
+                    .requireAudience("customer")
                     .setSigningKey(currentKey)
                     .build();
             Claims claims = parser.parseClaimsJws(token).getBody();
             return claims.getSubject();
-        } catch (JwtException e) {
-            System.out.println("解析用户名失败: " + e.getMessage());
+        } catch (JwtException | IllegalArgumentException e) {
             return null;
         }
     }
@@ -53,12 +54,12 @@ public class JwtUtil {
     public static boolean validateToken(String token) {
         try {
             JwtParser parser = Jwts.parserBuilder()
+                    .requireAudience("customer")
                     .setSigningKey(currentKey)
                     .build();
             parser.parseClaimsJws(token);
             return true;
-        } catch (JwtException e) {
-            System.out.println("Token 无效: " + e.getMessage());
+        } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
     }

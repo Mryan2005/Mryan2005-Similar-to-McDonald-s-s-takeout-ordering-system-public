@@ -28,7 +28,7 @@ const request = (options) => {
             header: options.header || {},
             success: (res) => {
                 // 简单的状态码判断
-                if (res.statusCode === 200 && res.data.code === 200) {
+                if (res.statusCode >= 200 && res.statusCode < 300 && res.data.code === 200) {
                     // 后端自定义的成功码也是200
                     resolve(res.data); // 返回后端响应的 data 部分
                 } else {

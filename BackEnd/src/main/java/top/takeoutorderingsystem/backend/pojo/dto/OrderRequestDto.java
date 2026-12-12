@@ -6,7 +6,7 @@ import java.util.List;
 
 @Data
 public class OrderRequestDto {
-    private Integer userId; // 需要从前端获取当前登录用户ID
+    private Integer userId; // 兼容旧客户端，服务端使用已认证的用户 ID
     private BigDecimal totalPrice;
     private List<OrderItemDto> items;
 }

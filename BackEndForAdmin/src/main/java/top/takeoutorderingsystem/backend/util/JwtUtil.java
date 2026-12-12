@@ -34,6 +34,7 @@ public class JwtUtil {
     // 通用令牌生成
     public String generateToken(String username) {
         return Jwts.builder()
+                .setAudience("employee")
                 .setSubject(username)
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(key)
@@ -52,6 +53,7 @@ public class JwtUtil {
 
         return Jwts.builder()
                 .setClaims(claims)
+                .setAudience("employee")
                 .setSubject(String.valueOf(employee.getId()))
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(key)
@@ -62,12 +64,12 @@ public class JwtUtil {
     public static boolean validateToken(String token) {
         try {
             Jwts.parserBuilder()
+                    .requireAudience("employee")
                     .setSigningKey(key)
                     .build()
                     .parseClaimsJws(token);
             return true;
-        } catch (JwtException e) {
-            System.out.println("Token 无效: " + e.getMessage());
+        } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
     }
@@ -76,13 +78,13 @@ public class JwtUtil {
     public String getId(String token) {
         try {
             Claims claims = Jwts.parserBuilder()
+                    .requireAudience("employee")
                     .setSigningKey(key)
                     .build()
                     .parseClaimsJws(token)
                     .getBody();
             return claims.getSubject();
-        } catch (JwtException e) {
-            System.out.println("解析用户名失败: " + e.getMessage());
+        } catch (JwtException | IllegalArgumentException e) {
             return null;
         }
     }
@@ -93,7 +95,7 @@ public class JwtUtil {
         if (claims != null && claims.containsKey("id")) {
             return claims.get("id") == null ? -1 : (int) claims.get("id");
         } else {
-            throw new IllegalArgumentException("Token 中不包含员工 ID");
+            return -1;
         }
     }
 
@@ -113,6 +115,7 @@ public class JwtUtil {
 
         return Jwts.builder()
                 .setClaims(claims)
+                .setAudience("employee")
                 .setSubject(String.valueOf(updatedEmployee.getId()))
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(key)
@@ -123,12 +126,12 @@ public class JwtUtil {
     public Map<String, Object> getTokenClaims(String token) {
         try {
             return Jwts.parserBuilder()
+                    .requireAudience("employee")
                     .setSigningKey(key)
                     .build()
                     .parseClaimsJws(token)
                     .getBody();
-        } catch (JwtException e) {
-            System.out.println("解析 Token 失败: " + e.getMessage());
+        } catch (JwtException | IllegalArgumentException e) {
             return null;
         }
     }

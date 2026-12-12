@@ -19,27 +19,29 @@ public class OrderController {
     private OrderService orderService;
 
     @PostMapping("/create")
-    public ResponseEntity<ResponseMessage<Order>> createOrder(@RequestBody OrderRequestDto orderRequestDto) {
-        if (orderRequestDto.getUserId() == null) {
-            return ResponseEntity.badRequest().body(ResponseMessage.error("User ID is required"));
-        }
+    public ResponseEntity<ResponseMessage<Order>> createOrder(@RequestBody OrderRequestDto orderRequestDto,
+            @RequestAttribute("customerId") int customerId) {
         if (orderRequestDto.getItems() == null || orderRequestDto.getItems().isEmpty()) {
             return ResponseEntity.badRequest().body(ResponseMessage.error("Order items cannot be empty"));
         }
 
         try {
-            Order createdOrder = orderService.createOrder(orderRequestDto);
+            Order createdOrder = orderService.createOrder(orderRequestDto, customerId);
             return ResponseEntity.status(HttpStatus.CREATED).body(ResponseMessage.success(createdOrder));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(ResponseMessage.error("Invalid or unavailable item"));
         } catch (Exception e) {
             // Log the exception e
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(ResponseMessage.error("Failed to create order: " + e.getMessage()));
+                    .body(ResponseMessage.error("Failed to create order"));
         }
     }
 
     // 根据订单号获取订单商品列表
     @GetMapping("/{orderId}/items")
-    public ResponseEntity<List<OrderItem>> getOrderItems(@PathVariable Integer orderId) {
+    public ResponseEntity<List<OrderItem>> getOrderItems(@PathVariable Integer orderId,
+            @RequestAttribute("customerId") int customerId) {
+        orderService.requireOwner(orderId, customerId);
         List<OrderItem> items = orderService.getOrderItemsByOrderId(orderId);
         return ResponseEntity.ok(items);
     }
@@ -54,7 +56,9 @@ public class OrderController {
 
     // 根据订单号获取订单商品及商品详情
     @GetMapping("/{orderId}/details")
-    public ResponseEntity<List<OrderItemDetail>> getOrderDetails(@PathVariable Integer orderId) {
+    public ResponseEntity<List<OrderItemDetail>> getOrderDetails(@PathVariable Integer orderId,
+            @RequestAttribute("customerId") int customerId) {
+        orderService.requireOwner(orderId, customerId);
         List<OrderItemDetail> details = orderService.getOrderDetails(orderId);
         return ResponseEntity.ok(details);
     }

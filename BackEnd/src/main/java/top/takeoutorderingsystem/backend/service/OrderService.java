@@ -10,6 +10,10 @@ import top.takeoutorderingsystem.backend.repository.MenuItemRepository;
 import top.takeoutorderingsystem.backend.repository.OrderItemRepository;
 import top.takeoutorderingsystem.backend.repository.OrderRepository;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
+import top.takeoutorderingsystem.backend.repository.ComboRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -35,22 +39,36 @@ public class OrderService {
         this.menuItemRepository = menuItemRepository;
     }
 
-    @Transactional(readOnly = true)
-    public Object getInfo(Integer orderId) {
-        Long orderIdLong = orderId.longValue();
+    @Autowired
+    ComboRepository combos;
 
-        // 3. 查询订单项（直接返回List）
-        Optional<OrderItem> items = orderRepo.findByOrderId(orderIdLong);
+    public void requireOwner(Integer orderId, int customerId) {
+        if (!orderRepo.existsByIdAndUserId(orderId, customerId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
 
-        // 5. 返回结果（确保不为null）
-        return items != null ? items : Collections.emptyList();
+    private BigDecimal unitPrice(OrderItemDto item) {
+        if (item == null || item.getProductId() == null || item.getProductType() == null
+                || item.getQuantity() == null || item.getQuantity() < 1 || item.getQuantity() > 999) {
+            throw new IllegalArgumentException();
+        }
+        BigDecimal price = switch (item.getProductType()) {
+            case "single" -> menuItemRepository.findById(item.getProductId())
+                    .filter(m -> Boolean.TRUE.equals(m.getIsAvailable())).map(MenuItem::getPrice).orElse(null);
+            case "combo" -> combos.findById(item.getProductId())
+                    .filter(c -> Boolean.TRUE.equals(c.getIsAvailable())).map(c -> c.getPrice()).orElse(null);
+            default -> null;
+        };
+        if (price == null || price.signum() < 0) throw new IllegalArgumentException();
+        return price;
     }
 
     @Transactional // 确保订单和订单项的保存是原子操作
-    public Order createOrder(OrderRequestDto orderRequestDto) {
+    public Order createOrder(OrderRequestDto orderRequestDto, int customerId) {
         Order order = new Order();
-        order.setUserId(orderRequestDto.getUserId()); // 实际应用中应从认证信息获取
-        order.setTotalPrice(orderRequestDto.getTotalPrice());
+        order.setUserId(customerId);
+        BigDecimal total = BigDecimal.ZERO;
         order.setCreatedAt(LocalDateTime.now());
         order.setIsPaid(false); // 未支付
         order.setPaymentMethod(null); // 支付方式为空
@@ -64,11 +82,15 @@ public class OrderService {
             orderItem.setProductId(itemDto.getProductId());
             orderItem.setProductType(itemDto.getProductType());
             orderItem.setQuantity(itemDto.getQuantity());
-            orderItem.setPurchasePrice(itemDto.getPurchasePrice());
-            orderItem.setSubtotal(itemDto.getSubtotal());
+            BigDecimal price = unitPrice(itemDto);
+            BigDecimal subtotal = price.multiply(BigDecimal.valueOf(itemDto.getQuantity()));
+            total = total.add(subtotal);
+            orderItem.setPurchasePrice(price);
+            orderItem.setSubtotal(subtotal);
             orderItems.add(orderItem);
         }
         order.setOrderItems(orderItems);
+        order.setTotalPrice(total);
 
         return orderRepo.save(order);
     }

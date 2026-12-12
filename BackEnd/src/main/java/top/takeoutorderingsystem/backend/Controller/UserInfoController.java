@@ -1,12 +1,12 @@
 package top.takeoutorderingsystem.backend.Controller;
 
+import top.takeoutorderingsystem.backend.util.PasswordHash;
+
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import top.mryan2005.simplifiedjava.Hash;
-import top.mryan2005.simplifiedjava.MD5;
 import top.takeoutorderingsystem.backend.pojo.*;
 import top.takeoutorderingsystem.backend.pojo.dto.PasswordChangeRequest;
 import top.takeoutorderingsystem.backend.service.DiscountService;
@@ -76,7 +76,7 @@ public class UserInfoController {
             userService.softDeleteByUsername(username);
             return ResponseEntity.ok("账号已标记删除");
         } catch (Exception e) {
-            return ResponseEntity.status(500).body(e.getMessage());
+            return ResponseEntity.status(500).body("操作失败");
         }
     }
 
@@ -126,17 +126,14 @@ public class UserInfoController {
             }
 
             // 密码验证
-            MD5 md5 = new MD5();
-            System.out.println(md5.generateMd5Hash(oldPassword+user.getPassSalt()).hash);
-            System.out.println(user.getPassword());
-            if (!user.getPassword().equals(md5.generateMd5Hash(oldPassword+user.getPassSalt()).hash)) {
+            if (!PasswordHash.matches(oldPassword, user.getPassword(), user.getPassSalt())) {
                 return new ResponseMessage<>(403, "原密码错误", null); // 403表示禁止访问
             }
 
             // 更新密码
-            Hash newHash = md5.generateMd5HashPlusSalt(newPassword);
-            user.setPassword(newHash.hash);
-            user.setPassSalt(newHash.salt);
+            PasswordHash newHash = PasswordHash.create(newPassword);
+            user.setPassword(newHash.value());
+            user.setPassSalt(newHash.salt());
             userService.changePassword(user);
 
             return new ResponseMessage<>(200, "密码修改成功", null);
@@ -148,7 +145,7 @@ public class UserInfoController {
     }
 
     @GetMapping("/order/select")
-    public ResponseMessage<List<Order>> getUserOrders(@RequestParam Integer uid) {
+    public ResponseMessage<List<Order>> getUserOrders(@RequestAttribute("customerId") Integer uid) {
         try {
             // 1. 参数验证
             if (uid == null || uid <= 0) {
@@ -156,9 +153,7 @@ public class UserInfoController {
             }
 
             // 2. 业务逻辑处理
-            System.out.println("1");
             List<Order> orders = userService.getUserOrders(uid);
-            System.out.println("2");
 
             // 3. 空结果处理
             if (orders == null || orders.isEmpty()) {

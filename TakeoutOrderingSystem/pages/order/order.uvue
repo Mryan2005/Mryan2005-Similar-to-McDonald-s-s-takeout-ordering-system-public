@@ -136,7 +136,6 @@ export default {
 	          success: (res) => {
 	              if (res.statusCode === 200) {
 	                  console.log('Token有效');
-	  				console.log('Token有效',token);
 	                  // 新增：验证成功后获取用户信息
 	                  this.fetchUserInfo();
 	              } else {
@@ -165,6 +164,7 @@ export default {
       try {
         const res = await uni.request({
           url: 'http://127.0.0.1:8081/user/order/select',
+          header: { Authorization: `Bearer ${uni.getStorageSync('token')}` },
           method: 'GET',
           data: { uid: uid1 }
         });

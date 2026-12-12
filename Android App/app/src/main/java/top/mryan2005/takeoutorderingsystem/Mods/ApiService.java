@@ -25,14 +25,14 @@ public interface ApiService {
     Call<ResponseMessage<List<Combo>>> getAllAvailableCombos();
 
     @POST("public/orders/create")
-    Call<ResponseMessage<Order>> createOrder(@Body OrderRequestDto orderRequestDto);
+    Call<ResponseMessage<Order>> createOrder(@retrofit2.http.Header("Authorization") String authorization, @Body OrderRequestDto orderRequestDto);
 
     @GET("user/info")
-    Call<ResponseMessage<UserInfo>> getUserInfo(@Query("uid") String uid);
+    Call<ResponseMessage<UserInfo>> getUserInfo(@retrofit2.http.Header("Authorization") String authorization, @Query("uid") String uid);
 
     @GET("user/order/select")
-    Call<ResponseMessage<List<Order>>> getUserOrders(@Query("uid") String uid);
+    Call<ResponseMessage<List<Order>>> getUserOrders(@retrofit2.http.Header("Authorization") String authorization, @Query("uid") String uid);
 
     @GET("order/watch")
-    Call<ResponseMessage<List<OrderItem>>> getOrderItems(@Query("id") String id);
+    Call<ResponseMessage<List<OrderItem>>> getOrderItems(@retrofit2.http.Header("Authorization") String authorization, @Query("id") String id);
 }

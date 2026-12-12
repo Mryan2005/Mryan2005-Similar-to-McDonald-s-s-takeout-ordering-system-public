@@ -1,9 +1,9 @@
 package top.takeoutorderingsystem.backend.Initializer;
 
+import top.takeoutorderingsystem.backend.util.PasswordHash;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import top.mryan2005.simplifiedjava.Hash;
-import top.mryan2005.simplifiedjava.MD5;
 import top.takeoutorderingsystem.backend.pojo.Employee;
 import top.takeoutorderingsystem.backend.repository.EmployeeRepository;
 
@@ -11,23 +11,29 @@ import javax.annotation.PostConstruct;
 
 @Component
 public class AdminInitializer {
+    @org.springframework.beans.factory.annotation.Value("${INITIAL_ADMIN_PHONE:}")
+    private String initialPhone;
+
+    @org.springframework.beans.factory.annotation.Value("${INITIAL_ADMIN_PASSWORD:}")
+    private String initialPassword;
+
 
     @Autowired
     private EmployeeRepository employeeRepository;
 
     @PostConstruct
     public void insertDefaultAdmin() {
-        int adminId = 1; 
-        if (!employeeRepository.existsById(adminId)) {
+        if (employeeRepository.count() == 0) {
             Employee admin = new Employee();
             admin.setName("管理员");
-            admin.setPhone(System.getenv("INITIAL_ADMIN_PHONE"));
-            MD5 md5 = new MD5();
-            Hash hash = new Hash();
-            hash = md5.generateMd5Hash(java.util.Objects.requireNonNull(System.getenv("INITIAL_ADMIN_PASSWORD"), "Set INITIAL_ADMIN_PASSWORD"));
-            hash = md5.generateMd5HashPlusSalt(hash.hash); // 默认密码
-            admin.setPassword(hash.hash); // 默认密码
-            admin.setPassSalt(hash.salt); // 默认密码盐
+            if (initialPhone.isBlank()) throw new IllegalStateException("Set INITIAL_ADMIN_PHONE");
+            admin.setPhone(initialPhone);
+            String password = initialPassword;
+            if (password.isBlank()) throw new IllegalStateException("Set INITIAL_ADMIN_PASSWORD");
+            // The employee client sends a pre-hashed password.
+            PasswordHash hash = PasswordHash.create(new top.mryan2005.simplifiedjava.MD5().generateMd5Hash(password).hash);
+            admin.setPassword(hash.value());
+            admin.setPassSalt(hash.salt());
             admin.setAdmin(true);
             admin.setDeleted(false);
             admin.setCreatedAt(String.valueOf(System.currentTimeMillis()));
