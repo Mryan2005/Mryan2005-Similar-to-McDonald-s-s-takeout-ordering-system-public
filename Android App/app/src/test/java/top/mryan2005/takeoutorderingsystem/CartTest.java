@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import java.util.List;
 import org.junit.Test;
+import top.mryan2005.takeoutorderingsystem.util.Cart;
 import top.mryan2005.takeoutorderingsystem.Mods.Order;
 import top.mryan2005.takeoutorderingsystem.Mods.CartItem;
 import top.mryan2005.takeoutorderingsystem.Mods.Combo;
@@ -45,5 +46,44 @@ public class CartTest {
     public void cannotReorderAnItemWithMissingType() {
         Order old = gson.fromJson("{\"orderItems\":[{\"productId\":7,\"quantity\":1}]}", Order.class);
         OrderRequestDto.fromOrder(old);
+    }
+
+    @Test
+    public void oneCheckoutAtATimeAndOnlyPurchasedQuantitiesAreRemoved() {
+        Cart cart = new Cart();
+        assertFalse(cart.beginCheckout());
+        cart.update(tea, 2);
+        cart.update(meal, 1);
+        assertTrue(cart.state().canCheckout());
+        assertTrue(cart.beginCheckout());
+        Cart.State pending = cart.state();
+        assertFalse(pending.canCheckout());
+        assertFalse(cart.beginCheckout());
+        cart.update(tea, 3);
+        cart.finishCheckout(true);
+        assertEquals(24.0, pending.total(), 0.001);
+        assertEquals(4.5, cart.state().total(), 0.001);
+        assertEquals(1, cart.quantity(tea));
+        assertEquals(0, cart.quantity(meal));
+        assertTrue(cart.state().canCheckout());
+    }
+
+    @Test
+    public void failedCheckoutAndLateSuccessDoNotDiscardNewSelections() {
+        Cart cart = new Cart();
+        cart.update(tea, 2);
+        cart.beginCheckout();
+        cart.finishCheckout(false);
+        assertEquals(2, cart.quantity(tea));
+        cart.beginCheckout();
+        cart.clear();
+        cart.update(tea, 1);
+        cart.finishCheckout(true);
+        assertEquals(1, cart.quantity(tea));
+        cart.beginCheckout();
+        cart.update(tea, 0);
+        cart.update(tea, 3);
+        cart.finishCheckout(true);
+        assertEquals(3, cart.quantity(tea));
     }
 }

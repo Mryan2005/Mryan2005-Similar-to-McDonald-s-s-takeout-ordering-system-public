@@ -65,21 +65,20 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
 
         View bar = view.findViewById(R.id.layoutCartBar);
         TextView total = view.findViewById(R.id.textViewTotalAmount);
-        cart.getTotalAmountLiveData().observe(getViewLifecycleOwner(), amount ->
-                total.setText(String.format(Locale.getDefault(), "总计: ¥%.2f", amount)));
-        cart.getCartItemsLiveData().observe(getViewLifecycleOwner(), items -> {
-            bar.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+        cart.state().observe(getViewLifecycleOwner(), state -> {
+            total.setText(String.format(Locale.getDefault(), "总计: ¥%.2f", state.total()));
+            bar.setVisibility(state.items().isEmpty() ? View.GONE : View.VISIBLE);
+            checkout.setEnabled(state.canCheckout());
+            updateProgress();
             adapter.notifyDataSetChanged();
         });
-        cart.checkingOut().observe(getViewLifecycleOwner(), busy -> updateProgress());
         fetch(api.getAllAvailableCombos(), combos, "套餐");
         fetch(api.getAllAvailableMenuItems(), dishes, "单品");
         updateProgress();
     }
 
     private void updateProgress() {
-        boolean busy = Boolean.TRUE.equals(cart.checkingOut().getValue());
-        checkout.setEnabled(!busy);
+        boolean busy = cart.state().getValue().checkingOut();
         progress.setVisibility(busy || !loading.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
@@ -131,7 +130,7 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
     }
 
     private void showCart() {
-        CartDetailBottomSheetFragment sheet = CartDetailBottomSheetFragment.newInstance();
+        CartDetailBottomSheetFragment sheet = new CartDetailBottomSheetFragment();
         sheet.show(getChildFragmentManager(), "CartDetailBottomSheet");
     }
 
@@ -155,7 +154,7 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
                 ResponseMessage<Order> body = response.body();
                 boolean success = response.isSuccessful() && body != null && body.getCode() == 200 && body.getData() != null;
                 boolean sameSession = token.equals(JWT.getToken());
-                cart.finishCheckout(submitted, success && sameSession);
+                cart.finishCheckout(success && sameSession);
                 if (getView() == null || !sameSession) return;
                 if (success) {
                     message("订单创建成功");
@@ -171,7 +170,7 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
 
             @Override
             public void onFailure(Call<ResponseMessage<Order>> call, Throwable error) {
-                cart.finishCheckout(submitted, false);
+                cart.finishCheckout(false);
                 if (getView() != null && token.equals(JWT.getToken())) message("网络异常，请先核对订单列表");
             }
         });
