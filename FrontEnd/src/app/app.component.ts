@@ -23,6 +23,17 @@ import {TTSService} from './Service/TTSService';
 import {AddMenuItemComponent} from './component/add-menu-item/add-menu-item.component';
 
 
+import {md5} from 'js-md5';
+import {finalize} from 'rxjs';
+
+interface EmployeeProfile {
+    id: number;
+    name: string;
+    admin: boolean;
+    region: string;
+    language: string;
+}
+
 @Component({
     selector: 'app-root',
     imports: [DockbarComponent, TopbarComponent, WindowComponent, CommonModule, AvatarComponent, FormsModule, TranslateModule, AddMenuItemComponent],
@@ -161,7 +172,7 @@ export class AppComponent {
 
     selectedTagOnUserManage: 'userManage' | 'userGroup' = 'userManage';
 
-    passwordConfirm: any;
+    loggingIn = false;
 
 
     ngOnInit() {
@@ -186,25 +197,9 @@ export class AppComponent {
             }
         }
         if (!isPlatformBrowser(this.platformId)) return;
-        // 在组件初始化时设置token和headers
-        this.token = this.authService.getToken() || '';
-        this.headers = new HttpHeaders({
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${this.token}`
-        });
-        // 检查令牌是否存在并有效
-        if (this.authService.isTokenValid()) {
-            // 如果有有效令牌，获取用户信息
-            console.debug("令牌有效，加载用户信息");
-            this.loadUserInfo();
-        } else if (this.authService.getToken()) {
-            // 如果有刷新令牌，尝试刷新
-            this.authService.checkAndRefreshToken()?.subscribe({
-                next: () => this.loadUserInfo(),
-                error: (err) => {
-                    console.error('刷新令牌失败:', err);
-                }
-            });
+        if (this.authService.getToken()) {
+            if (!this.authService.isTokenValid()) this.authService.logout();
+            else this.loadUserInfo();
         }
         this.dataService.message$.subscribe(message => {
             if (message === 'setting') {
@@ -284,43 +279,40 @@ export class AppComponent {
         }
     }
 
-    loadUserInfo() {
-        const token = this.authService.getToken();
-        const userid = this.authService.getUserId();
-        let tmpWallpaperPath = this.currentUser.wallpaperPath;
-        if (this.authService.isTokenValid()) {
-            this.token = this.authService.getToken() || '';
-            const headers = new HttpHeaders({
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${this.token}`
-            });
-            this.http.get(`http://localhost:8083/api/employees/${userid}`, { headers: headers })
-                .subscribe({
-                    next: (response: any) => {
-                        if (response.id) {
-                            this.currentUser = response;
-                        } else if (response.code === 200) {
-                            this.currentUser = response.data;
-                            this.switchLanguage(this.currentUser.language);
-                            if (!this.currentUser.avatar.startsWith("https://") && !this.currentUser.avatar.startsWith("http://")) {
-                                this.originAvatar = "http://localhost:8083/file/avatar/load/" + this.currentUser.avatar;
-                            } else {
-                                this.originAvatar = this.currentUser.avatar;
-                            }
-                        }
-                        this.currentUser.wallpaperPath = tmpWallpaperPath;
-                        this.getWallpaper();
-                    },
-                    error: (error) => {
-                        console.error('获取用户信息失败', error);
-                        this.originAvatar = "https://example.invalid/avatar.png";
-                        this.fetchWallpaperImage();
-                        this.logout();
-                    }
-                });
-        } else {
-        }
+    private applyEmployee(employee: EmployeeProfile) {
+        this.token = this.authService.getToken() || '';
+        this.headers = new HttpHeaders({Authorization: 'Bearer ' + this.token});
+        this.currentUser = {
+            ...this.currentUser, ...employee, username: employee.name,
+            role: employee.admin ? '系统管理员' : '普通员工'
+        };
+        if (employee.language) this.switchLanguage(employee.language);
     }
+
+    loadUserInfo() {
+        const previous = this.authService.getToken();
+        this.authService.checkAndRefreshToken().subscribe(valid => {
+            if (!valid) {
+                if (!this.authService.isTokenValid()) this.logout();
+                else if (previous === this.authService.getToken()) this.errorMessage = '暂时无法刷新登录，请稍后重试';
+                return;
+            }
+            const token = this.authService.getToken();
+            this.http.post<{data: {UserClass: EmployeeProfile}}>(
+                'http://localhost:8083/auth/employee/validate-token', {}, { headers: {Authorization: 'Bearer ' + token} }
+            ).subscribe({
+                next: result => {
+                    if (token === this.authService.getToken()) this.applyEmployee(result.data.UserClass);
+                },
+                error: err => {
+                    if (token !== this.authService.getToken()) return;
+                    if (err.status === 401) this.logout();
+                    else this.errorMessage = '加载员工信息失败';
+                }
+            });
+        });
+    }
+
     openRegionLanguagePart() {
         this.SettingsWindowStack.push('地区与语言');
     }
@@ -382,7 +374,30 @@ export class AppComponent {
     }
 
     login() {
-
+        if (this.loggingIn) return;
+        const id = Number(this.username);
+        if (!Number.isSafeInteger(id) || id <= 0 || !this.password) {
+            this.errorMessage = '请输入工号和密码';
+            return;
+        }
+        this.loggingIn = true;
+        this.errorMessage = '';
+        this.http.post<{data: {token: string, expiration: number, employee: EmployeeProfile}}>(
+            'http://localhost:8083/auth/employee/login', {id, password: md5(this.password)}
+        ).pipe(finalize(() => this.loggingIn = false)).subscribe({
+            next: ({data}) => {
+                if (!data?.token || !data.employee || !(data.expiration > 0)) {
+                    this.errorMessage = '登录响应不完整';
+                    return;
+                }
+                this.password = '';
+                this.authService.storeToken(data.token, data.expiration, data.employee.id);
+                this.applyEmployee(data.employee);
+                this.SettingsWindowStack.pop();
+                this.SettingsWindowStack.push('userCenter');
+            },
+            error: err => this.errorMessage = err.error?.message || '登录失败，请检查工号和密码'
+        });
     }
 
     onWindowClose(windowName: string) {
@@ -450,118 +465,6 @@ export class AppComponent {
         }
     }
 
-    forgetPassword() {
-        this.currentUserSettingPage = 'forgetPassword';
-        this.errorMessage = "";
-    }
-
-    register() {
-        this.currentUserSettingPage = 'register';
-        this.errorMessage = "";
-    }
-
-    turnToLogin() {
-        this.currentUserSettingPage = 'Login';
-        this.errorMessage = "";
-    }
-
-    // 在登录页面或应用初始化时添加
-    clearInvalidTokens() {
-        const token = localStorage.getItem('token');
-        if (token) {
-            try {
-                // 检查令牌是否有效
-                this.authService.checkToken()?.subscribe(
-                    (valid: boolean) => {
-                        if (!valid) {
-                            console.warn('检测到无效令牌，正在清除...');
-                            this.authService.logout();
-                        }
-                    },
-                    (error: any) => {
-                        console.error('令牌验证出错，正在清除所有凭证', error);
-                        this.authService.logout();
-                    }
-                );
-            } catch (e) {
-                this.authService.logout();
-            }
-        }
-    }
-
-    login1() {
-        console.info("尝试登录用户:", this.username);
-        this.clearInvalidTokens();
-        this.http.post('http://localhost:8083/auth/employee/login',
-            {id: this.username, password: this.password}, { observe: 'response' })
-            .subscribe({
-            next: (response: any) => {
-                console.info('登录成功', response);
-                const responseBody = response.body as any;
-                if (responseBody.code === 200) {
-                    // 从响应数据中获取用户信息和令牌
-                    this.currentUser = responseBody.data.employee;
-
-                    // 保存JWT令牌和刷新令牌
-                    this.authService.storeToken(responseBody.data.token, responseBody.data.expiration, this.currentUser.id);
-
-                    this.token = this.authService.getToken() || '';
-                    this.headers = new HttpHeaders({
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${this.token}`
-                    });
-
-                    this.errorMessage = "登录成功";
-                    // 获取壁纸
-                    this.getWallpaper();
-                    this.SettingsWindowStack.pop();
-                    this.SettingsWindowStack.push('userCenter');
-                } else {
-                    this.errorMessage = response.message || "未知错误";
-                }
-            },
-            error: (error: any) => {
-                console.error('登录失败', error);
-                this.errorMessage = error.message || "服务器错误";
-            }
-        });
-    }
-
-    register1() {
-        this.http.post('http://localhost:8083/user/register',
-            {username: this.username, password: this.password}, { observe: 'response' })
-            .subscribe({
-                next: (response) => {
-                    console.info('注册成功', response);
-                    if (response.status === 200 && response.body) {
-                        const responseBody = response.body as any;
-                        if (responseBody.code === 200) {
-                            this.errorMessage = "注册成功";
-                            this.currentUserSettingPage = 'Login';
-                            return ;
-                        } else {
-                            this.errorMessage = responseBody.message || "注册失败";
-                        }
-                    } else {
-                        this.errorMessage = "注册失败，服务器返回错误";
-                    }
-                },
-                error: (error) => {
-                    console.error("注册失败:", error);
-                    if (error.error instanceof Error) {
-                        alert(`客户端错误: ${error.error.message}`);
-                    } else {
-                        try {
-                            const errorObj = error.error;
-                            alert(errorObj.message || "服务器错误");
-                        } catch (e) {
-                            alert("无法解析错误信息");
-                        }
-                    }
-                }
-            });
-    }
-
     onLanguageChange($event: Event) {
         this.currentUser.language = ($event.target as HTMLSelectElement).value;
         if(this.currentUser.username === '未登录') {
@@ -579,105 +482,6 @@ export class AppComponent {
         this.editUserInfo();
     }
 
-    getWallpaper(retryCount: number = 0) {
-        console.info('获取用户壁纸，用户ID:', this.currentUser.id);
-
-        // 设置最大重试次数，避免无限递归
-        const MAX_RETRIES = 1;
-        if (retryCount > MAX_RETRIES) {
-            console.error('获取壁纸重试次数过多，可能存在令牌问题');
-            this.errorMessage = "认证失败，请重新登录";
-            this.logout();
-            return;
-        }
-
-        // 确保令牌有效
-        if (!this.authService.isTokenValid()) {
-            // 尝试刷新令牌
-            this.authService.checkAndRefreshToken()?.subscribe({
-                next: () => this.getWallpaper(retryCount + 1), // 增加重试计数
-                error: (err) => {
-                    console.error('刷新令牌失败:', err);
-                    this.errorMessage = "会话已过期，请重新登录";
-                    this.logout();
-                }
-            });
-            return;
-        }
-
-        this.token = this.authService.getToken() || '';
-        const headers = new HttpHeaders({
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${this.token}`
-        });
-
-        // 使用路径参数而非查询参数
-        this.http.get(`http://localhost:8083/api/employees/${this.currentUser.id}`, { headers: headers })
-            .subscribe({
-                next: (response: any) => {
-                    if (response && response.data) {
-                        this.currentUser = response.data;
-                        if (this.currentUser && this.currentUser.wallpaper) {
-                            this.fetchWallpaperImage();
-                        }
-                    } else {
-                        console.warn('获取用户数据格式异常:', response);
-                    }
-                },
-                error: (error) => {
-                    console.error('获取用户壁纸失败:', error);
-                    if (error.status === 401) {
-                        this.errorMessage = "认证失败，请重新登录";
-                        this.logout();
-                    }
-                }
-            });
-    }
-
-    fetchWallpaperImage() {
-        console.info('正在获取壁纸:', this.currentUser.wallpaper);
-        this.token = this.authService.getToken() || '';
-        const headers = new HttpHeaders({
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${this.token}`
-        });
-         this.http.get(`http://localhost:8083/images/${this.currentUser.wallpaper}`, { headers: headers })
-            .subscribe({
-                next: (response: any) => {
-                    if (response && response.imageUrl) {
-                        console.info(this.currentUser.wallpaperPath, response.imageUrl);
-                        setTimeout(() => {
-                            if(this.currentUser.wallpaperPath !== response.imageUrl) {
-                                this.currentUser.wallpaperPath = response.imageUrl;
-                                this.saveWallpaperToLocal();
-                            }
-                        }, 0);
-                    } else {
-                        console.warn('服务器响应缺少imageUrl字段');
-                        // 使用本地资源作为默认壁纸
-                        this.currentUser.wallpaperPath = '/assets/imgs/bg.jpg';
-                        console.info('已切换至默认壁纸');
-                    }
-                },
-                error: (error) => {
-                    console.error("获取壁纸失败:", error);
-
-                    // 处理403错误，尝试获取默认壁纸
-                    if (error.status === 403 && this.currentUser.wallpaper !== '陆家嘴') {
-                        console.warn('尝试使用默认壁纸');
-                        this.currentUser.wallpaper = '陆家嘴';
-                        // 使用本地资源作为默认壁纸
-                        this.currentUser.wallpaperPath = '/assets/imgs/bg.jpg';
-                        console.debug('已切换至默认壁纸');
-                    } else {
-                        console.error(`获取壁纸失败：${error.status}`);
-                        // 使用本地资源作为默认壁纸
-                        this.currentUser.wallpaperPath = '/assets/imgs/bg.jpg';
-                        console.debug('已切换至默认壁纸');
-                    }
-                }
-            });
-    }
     logout() {
         this.authService.logout();
         this.currentUser = {
@@ -702,38 +506,34 @@ export class AppComponent {
         this.SettingsWindowStack.clear();
         this.currentUserSettingPage = 'Login';
         this.SettingsWindowStack.push('userSetting');
-        this.fetchWallpaperImage();
+        this.token = '';
+        this.headers = new HttpHeaders();
+        this.password = '';
+        this.errorMessage = '';
+        this.currentUser.wallpaperPath = localStorage.getItem('DesktopWallpaper') || '/assets/imgs/bg.jpg';
     }
 
     editUserInfo() {
-        this.http.put("http://localhost:8083/api/employees/update",
-            this.currentUser,
-            {headers: this.headers}
+        const { language, region } = this.currentUser;
+        const token = this.token;
+        this.http.put<{data: EmployeeProfile}>('http://localhost:8083/auth/employee/preferences',
+            { language, region }, {headers: this.headers}
         ).subscribe({
-            next: (data: any) => {
-                if (data.code === 200) {
-                    this.currentUser = data.data;
-                    this.loadUserInfo();
-                } else {
-                    alert("更新用户信息失败: " + data.message);
-                }
+            next: result => {
+                if (this.authService.getToken() === token) this.applyEmployee(result.data);
             },
-            error: (error) => {
-                console.error("Error:", error);
-                alert("更新用户信息失败: " + error.message);
+            error: err => {
+                if (this.authService.getToken() !== token) return;
+                if (err.status === 401) this.logout();
+                else alert('更新偏好失败，请稍后重试');
             }
         });
     }
 
     setWallpaper(wallpaper: any) {
-        console.debug("设置壁纸:", wallpaper);
         this.currentUser.wallpaper = wallpaper.name;
-        if(this.currentUser.id === -1) {
-            this.currentUser.wallpaperPath = wallpaper.imageUrl;
-            this.saveWallpaperToLocal();
-        } else {
-            this.editUserInfo();
-        }
+        this.currentUser.wallpaperPath = wallpaper.imageUrl;
+        this.saveWallpaperToLocal();
     }
 
     selectWallpaper(wallpaper: any) {

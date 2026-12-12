@@ -208,47 +208,20 @@
                             <h2>登录</h2>
                             <form (ngSubmit)="login()">
                                 <div class="form-group">
-                                    <label for="username">用户名:</label>
-                                    <input type="text" id="username" name="username" [(ngModel)]="username" required>
+                                    <label for="username">员工工号</label>
+                                    <input type="number" min="1" id="username" name="username" [(ngModel)]="username" required>
                                 </div>
                                 <div class="form-group">
                                     <label for="password">密码:</label>
                                     <input type="password" id="password" name="password" [(ngModel)]="password" required>
                                 </div>
-                                <div class="form-group links">
-                                    <p class="forgot-password" (click)="forgetPassword()">忘记密码？</p>
-                                    <p class="register" (click)="register()">注册</p>
-                                </div>
+                                <p>请联系管理员开通员工账号或重置密码。</p>
                                 <!-- 显示错误信息 -->
                                 <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
-                                <button type="submit" (click)="login1()">登录</button>
+                                <button type="submit" [disabled]="loggingIn">{{ loggingIn ? '登录中' : '登录' }}</button>
                             </form>
                         </div>
 
-                        <!-- 注册页面 -->
-                        <div class="login-box" *ngIf="currentUserSettingPage === 'register'">
-                            <h2>注册</h2>
-                            <form (ngSubmit)="login()">
-                                <div class="form-group">
-                                    <label for="username">用户名:</label>
-                                    <input type="text" id="usernameNew" name="username" [(ngModel)]="username" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="password">密码:</label>
-                                    <input type="password" id="passwordNew" name="password" [(ngModel)]="password" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="password">确认密码:</label>
-                                    <input type="password" id="passwordConfirm" name="password" [(ngModel)]="passwordConfirm" required>
-                                </div>
-                                <div class="form-group links">
-                                    <p class="forgot-password" (click)="turnToLogin()">已有账号？</p>
-                                </div>
-                                <!-- 显示错误信息 -->
-                                <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
-                                <button type="submit" (click)="register1()">注册</button>
-                            </form>
-                        </div>
                     </div>
                 </main>
 
