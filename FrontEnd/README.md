@@ -1,5 +1,9 @@
 # FrontEnd
 
+Copyright (C) 2025 Yan Zhizhong
+
+Licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).
+
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.1.
 
 ## Development server

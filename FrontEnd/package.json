@@ -1,6 +1,7 @@
 {
   "name": "front-end",
   "version": "0.0.0",
+  "license": "GPL-3.0-only",
   "scripts": {
     "ng": "echo \"<program> Copyright (C) 2025 Yan Zhizhong This program comes with ABSOLUTELY NO WARRANTY; for details type 'show w'. This is free software, and you are welcome to redistribute it under certain conditions; type 'show c' for details.\" && ng",
     "start": "echo \"<program> Copyright (C) 2025 Yan Zhizhong This program comes with ABSOLUTELY NO WARRANTY; for details type 'show w'. This is free software, and you are welcome to redistribute it under certain conditions; type 'show c' for details.\" && ng serve",
