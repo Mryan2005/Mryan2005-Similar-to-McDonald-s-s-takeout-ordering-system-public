@@ -6,7 +6,6 @@
  */
 
 import {ChangeDetectorRef, Component, ElementRef, Inject, PLATFORM_ID, ViewChild} from '@angular/core';
-import {provideEchartsCore} from 'ngx-echarts';
 import {DockbarComponent} from './component/dockbar/dockbar.component';
 import {TopbarComponent} from './component/topbar/topbar.component';
 import {WindowComponent} from "./component/window/window.component";
@@ -18,28 +17,17 @@ import {JwtService} from './Service/JwtService';
 import {HttpClient, HttpHeaders} from '@angular/common/http';
 import {EmulationStack} from './util/EmulationStack';
 import {WindowStatusService} from './Service/WindowStatusService';
-import {QuillModule} from 'ngx-quill';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import * as echarts from 'echarts/core';
-import {BarChart} from 'echarts/charts';
-import {GridComponent} from 'echarts/components';
-import {CanvasRenderer} from 'echarts/renderers';
 import {CharacterService} from './Service/CharacterService';
-import {provideCharts, withDefaultRegisterables} from 'ng2-charts';
 import {TTSService} from './Service/TTSService';
 import {AddMenuItemComponent} from './component/add-menu-item/add-menu-item.component';
 
-echarts.use([BarChart, GridComponent, CanvasRenderer]);
 
 @Component({
     selector: 'app-root',
-    imports: [DockbarComponent, TopbarComponent, WindowComponent, CommonModule, AvatarComponent, FormsModule, QuillModule, TranslateModule, AddMenuItemComponent],
+    imports: [DockbarComponent, TopbarComponent, WindowComponent, CommonModule, AvatarComponent, FormsModule, TranslateModule, AddMenuItemComponent],
     templateUrl: './app.component.html',
     styleUrl: './app.component.scss',
-    providers: [
-        provideEchartsCore({ echarts }),
-        provideCharts(withDefaultRegisterables())
-    ]
 })
 export class AppComponent {
 
@@ -52,7 +40,6 @@ export class AppComponent {
     showMenuItemManagerWindow: boolean = false;
     isDictSiderbarVisible: boolean = true;
     editor: any;
-    quill: any;
     selectedFile: File | null = null;
     currentTime: string = "";
     usersInUserManage: any[] = [];
@@ -178,8 +165,8 @@ export class AppComponent {
 
 
     ngOnInit() {
-        this.updateTime();
         if (isPlatformBrowser(this.platformId)) {
+            this.updateTime();
             // 浏览器环境下执行本地存储相关代码
             if(this.currentUser.id === -1) {
                 if(localStorage.getItem("DesktopWallpaper")) {
@@ -198,6 +185,7 @@ export class AppComponent {
                 this.currentUser.wallpaper = '陆家嘴';
             }
         }
+        if (!isPlatformBrowser(this.platformId)) return;
         // 在组件初始化时设置token和headers
         this.token = this.authService.getToken() || '';
         this.headers = new HttpHeaders({
