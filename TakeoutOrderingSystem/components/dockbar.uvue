@@ -1,13 +1,5 @@
 <template>
-	<!-- #ifndef MP-WEIXIN -->
-    <view class="dock-container" 
-        @mousemove="handleMouseMove" 
-        @mouseleave="handleMouseLeave"
-    >
-	<!-- #endif -->
-	<!-- #ifdef MP-WEIXIN -->
-	<view class="dock-container">
-	<!-- #endif -->
+    <view class="dock-container" @mousemove="handleMouseMove" @mouseleave="handleMouseLeave">
         <view
             class="dock-item"
             v-for="(item, index) in items"
@@ -49,7 +41,7 @@
 					{ icon: '/static/imgs/menu.png', scale: 1 },
                     { icon: '/static/imgs/user.png', scale: 1 },
                 ],
-                itemElements: [] as any[] // 用于存储 DOM 元素
+                itemElements: [] // 用于存储 DOM 元素
             };
         },
         mounted() {
@@ -86,7 +78,9 @@
                 const mouseX = e.clientX;
                 this.itemElements.forEach((el, index) => {
                     if (el) {
-                        const rect = el.getBoundingClientRect();
+                        const node = el.$el || el;
+                        if (!node.getBoundingClientRect) return;
+                        const rect = node.getBoundingClientRect();
                         const iconCenterX = rect.left + rect.width / 2;
                         const distance = Math.abs(mouseX - iconCenterX);
 

@@ -6,25 +6,10 @@
   <view class="order-detail-container">
     <!-- 顶部状态栏 -->
     <view class="status-header">
-      <view class="status-icon">
-        <uni-icons type="checkmarkempty" size="30" color="#fff"></uni-icons>
-      </view>
       <view class="status-texts">
-        <text class="status-text">订单未完成</text>
-        <text class="thank-text">请尽快完成支付</text>
-        <text class="tip-text">温馨提示：请厉行节约，拒绝浪费。</text>
-      </view>
-    </view>
-
-    <!-- 联系商家和骑手 -->
-    <view class="contact-section">
-      <view class="contact-item" @click="contactBusiness">
-        <uni-icons type="phone" size="24" color="#0085FF"></uni-icons>
-        <text>致电商家</text>
-      </view>
-      <view class="contact-item" @click="contactRider">
-        <uni-icons type="phone" size="24" color="#0085FF"></uni-icons>
-        <text>致电骑手</text>
+        <text class="status-text">{{ loading || order ? statusText : '订单加载失败' }}</text>
+        <text class="tip-text">演示订单，模拟支付不会实际扣款。</text>
+        <button v-if="!order && !loading" @click="fetchOrderDetail">重试</button>
       </view>
     </view>
 
@@ -32,7 +17,7 @@
     <view class="product-section">
       <text class="shop-name">自营饭店</text>
       <view class="product-item" v-for="(item, index) in products" :key="index">
-        <image :src="'/static/imgs/' + item.picture" mode="aspectFill" class="product-picture"></image>
+        <image :src="item.picture" mode="aspectFill" class="product-picture"></image>
         <view class="product-description">
           <view class="product-info">
             <text class="product-name">{{ item.name }}</text>
@@ -45,26 +30,6 @@
             <text class="discount-price">¥{{ item.discountPrice }}</text>
           </view>
         </view>
-      </view>
-    </view>
-
-    <!-- 费用明细 -->
-    <view class="fee-section">
-      <view class="fee-item">
-        <text>打包费</text>
-        <text>¥{{ fees.packingFee }}</text>
-      </view>
-      <view class="fee-item">
-        <text>配送费</text>
-        <text>¥{{ fees.deliveryFee }}</text>
-      </view>
-      <view class="fee-item">
-        <text>放心吃(商家赠送)</text>
-        <text>¥{{ fees.insurance }}</text>
-      </view>
-      <view class="fee-item">
-        <text>准时宝(商家赠送)</text>
-        <text>¥{{ fees.punctualityInsurance }}</text>
       </view>
     </view>
 
@@ -88,16 +53,12 @@
       </view>
       <view class="info-item">
         <text>支付方式</text>
-        <picker @change="onPaymentMethodChange" :value="paymentMethodIndex" :range="paymentMethods">
-          <view class="payment-picker">
-            {{ orderInfo.paymentMethod }}
-            <uni-icons type="arrowdown" size="16" color="#999"></uni-icons>
-          </view>
+        <picker v-if="canPay" @change="onPaymentMethodChange" :value="paymentMethodIndex" :range="paymentMethods">
+          <view class="payment-picker">{{ orderInfo.paymentMethod }} ▾</view>
         </picker>
+        <text v-else>{{ orderInfo.paymentMethod }}</text>
       </view>
-      <view class="info-item">
-        <button @click="payOrder(orderId)" style="background-color: #FF5A5F; color: white; padding: 10rpx 20rpx; border-radius: 5rpx;">立即支付</button>
-      </view>
+      <button v-if="canPay" :disabled="submitting" @click="payOrder" type="primary">确认模拟支付</button>
     </view>
   </view>
 
@@ -107,166 +68,8 @@
 </template>
 
 <script>
-export default {
-  data() {
-    return {
-      loading: false,
-      uid: null,
-      orderDetails: [],
-      orderId: null,
-      paymentMethods: ['微信支付', '支付宝', '银行卡', '余额支付'],
-      paymentMethodIndex: 0,
-      // 新增数据结构
-      products: [],
-      fees: {
-        packingFee: 0,
-        deliveryFee: 0,
-        insurance: 0,
-        punctualityInsurance: 0
-      },
-      orderInfo: {
-        orderNo: '',
-        orderTime: '',
-        paymentMethod: '微信支付'
-      }
-    }
-  },
-  computed: {
-    // 计算订单总金额
-    totalAmount() {
-      const productsTotal = this.products.reduce((sum, item) => {
-        return sum + (item.discountPrice * item.quantity)
-      }, 0)
-      
-      return (productsTotal + 
-              this.fees.packingFee + 
-              this.fees.deliveryFee).toFixed(2)
-    }
-  },
-  onLoad(options) {
-    this.orderId = options.id || options.orderId
-    this.fetchOrderDetail()
-    this.loadUserData()
-  },
-  methods: {
-    onPaymentMethodChange(e) {
-      this.paymentMethodIndex = e.detail.value
-      this.orderInfo.paymentMethod = this.paymentMethods[e.detail.value]
-    },
-
-    async fetchOrderDetail() {
-      this.loading = true
-      try {
-        const res = await uni.request({
-          url: `http://localhost:8081/public/orders/${this.orderId}/details`,
-          header: { Authorization: `Bearer ${uni.getStorageSync('token')}` },
-          method: 'GET'
-        })
-        
-		  console.log(res);
-		
-        if (res.statusCode === 200) {
-          this.orderDetails = res.data
-          this.transformData() // 转换数据格式
-        } else {
-          throw new Error(`请求失败，状态码：${res.statusCode}`)
-        }
-      } catch (error) {
-        console.error('获取订单详情失败:', error)
-        uni.showToast({
-          title: error.message || '获取订单失败',
-          icon: 'none',
-          duration: 3000
-        })
-      } finally {
-        this.loading = false
-      }
-    },
-
-    loadUserData() {
-      const userInfo = uni.getStorageSync('userInfo')
-      const uid = userInfo?.id
-      if (uid) {
-        this.uid = uid
-      } else {
-        uni.showToast({
-          title: '未找到用户信息',
-          icon: 'none',
-          duration: 2000
-        })
-      }
-    },
-    
-    // 数据转换方法
-    transformData() {
-      // 转换商品数据
-      this.products = this.orderDetails.map(item => ({
-        name: item.menuItem?.name || '未知商品',
-        description: item.menuItem?.description || '',
-        picture: item.menuItem?.imageUrl || '/static/default-food.png',
-        quantity: item.orderItem.quantity,
-        discountPrice: item.orderItem.purchasePrice,
-        originalPrice: item.menuItem?.price || item.orderItem.purchasePrice
-      }))
-      
-      // 设置费用信息（示例数据，需根据实际API调整）
-      this.fees = {
-        packingFee: 0.00,
-        deliveryFee: 0.00,
-        insurance: 0.00,
-        punctualityInsurance: 0.00
-      }
-      
-      // 设置订单信息（示例数据，需根据实际API调整）
-      this.orderInfo = {
-        orderNo: this.orderId.toString(),
-        orderTime: new Date().toLocaleString(),
-        paymentMethod: this.paymentMethods[this.paymentMethodIndex]
-      }
-    },
-    
-    contactBusiness() {
-      uni.makePhoneCall({
-        phoneNumber: '12345678901' // 替换为实际商家电话
-      })
-    },
-	
-	async payOrder(orderId) {
-	  uni.showLoading({ title: '支付中...', mask: true });
-	  
-	  try {
-	    const res = await uni.request({
-	      url: 'http://127.0.0.1:8081/order/pay',
-	      header: { Authorization: `Bearer ${uni.getStorageSync('token')}` },
-	      method: 'PUT',
-	      data: { 
-	        uid: this.uid,
-	        orderId: parseInt(orderId),
-	      },
-        success: (response) => {
-          console.log("支付请求成功:", response);
-          if (response.statusCode === 200) {
-            uni.showToast({ title: '支付成功', icon: 'success' });
-            uni.navigateBack();
-          } else {
-            uni.showToast({ title: '支付失败', icon: 'none' });
-          }
-        },
-	    });
-	  } catch (error) {
-	    uni.showToast({ title: '支付失败', icon: 'none' });
-	  } finally {
-	    uni.hideLoading();
-	  }
-	},
-    
-    contactRider() {
-      uni.makePhoneCall({
-        phoneNumber: '12345678901' // 替换为实际骑手电话
-      })
-    }
-  }
-}
+import { receiptPage } from '@/utils/receipt.js'
+export default receiptPage(true)
 </script>
 
 <style>

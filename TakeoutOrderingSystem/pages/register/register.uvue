@@ -41,6 +41,10 @@
                     />
                 </view>
                 
+                <view class="input-group">
+                    <input type="text" placeholder="邮箱（可选，用于找回密码）" v-model="email"
+                        maxlength="100" class="input-field" />
+                </view>
                 <!-- 协议同意 -->
                 <view class="agreement-section">
                     <checkbox-group @change="onAgreementChange">
@@ -93,31 +97,30 @@
 </template>
 
 <script>
-    import md5 from 'js-md5'
+    import { BASE_URL } from '@/utils/request.js'
+    import { md5 } from 'js-md5'
     
     export default {
         data() {
             return {
                 phoneNumber: '',
+                email: '',
                 password: '',
                 confirmPassword: '',
                 username: '',
                 isAgreed: false,
                 isLoading: false,
-                countdown: 0,
-                timer: null,
+                termsOnly: false,
                 showAgreementModal: false,
                 agreementTitle: '',
                 agreementContent: ''
             }
         },
+        onLoad(options) {
+            this.termsOnly = options?.terms === '1'
+            if (this.termsOnly) this.showUserAgreement()
+        },
         computed: {
-            canSendCode() {
-                return /^1[3-9]\d{9}$/.test(this.phoneNumber) && this.countdown === 0
-            },
-            codeButtonText() {
-                return this.countdown > 0 ? `${this.countdown}s后重发` : '发送验证码'
-            },
             canRegister() {
                 return this.phoneNumber.length === 11 && 
                        this.password.length >= 6 && 
@@ -135,25 +138,26 @@
             
             // 注册
             handleRegister() {
-                if (!this.validateForm()) {
+                if (this.isLoading || !this.validateForm()) {
                     return
                 }
                 
                 this.isLoading = true
                 
-                // MD5加密密码
+                // 与登录时使用相同的客户端摘要
                 const encryptedPassword = md5(this.password)
                 
                 uni.request({
-                    url: 'http://127.0.0.1:8081/auth/register',
+                    url: BASE_URL + '/auth/register',
                     method: 'POST',
                     data: {
                         phone: this.phoneNumber,
+                        email: this.email.trim() || null,
                         password: encryptedPassword,
                         username: this.username.trim()
                     },
                     success: (res) => {
-                        if (res.data.success) {
+                        if (res.statusCode === 200 && res.data?.code === 200) {
                             uni.showToast({
                                 title: '注册成功',
                                 icon: 'success'
@@ -165,7 +169,7 @@
                             }, 1500)
                         } else {
                             uni.showToast({
-                                title: res.data.message || '注册失败',
+                                title: res.data?.message || '注册失败',
                                 icon: 'none'
                             })
                         }
@@ -209,6 +213,10 @@
                     return false
                 }
                 
+                if (this.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim())) {
+                    uni.showToast({ title: '请输入有效邮箱', icon: 'none' })
+                    return false
+                }
                 if (!this.password || this.password.length < 6) {
                     uni.showToast({
                         title: '密码至少6位',
@@ -315,16 +323,13 @@
             // 关闭协议弹窗
             closeAgreementModal() {
                 this.showAgreementModal = false
+                if (this.termsOnly) uni.navigateBack()
             },
             
             // 跳转到登录页
             goToLogin() {
                 uni.navigateBack()
             }
-        },
-        
-        beforeDestroy() {
-            this.clearCountdown()
         }
     }
 </script>

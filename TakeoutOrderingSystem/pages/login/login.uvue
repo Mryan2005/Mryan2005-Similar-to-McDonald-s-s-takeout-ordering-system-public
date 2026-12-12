@@ -41,22 +41,6 @@
                 </view>
             </view>
             
-            <view class="divider">
-                <text class="divider-text">或</text>
-            </view>
-            
-            <!-- 微信授权登录 -->
-            <view class="wechat-section">
-                <!-- #ifdef MP-WEIXIN -->
-                <button 
-                    type="default" 
-                    @click="wechatLogin"
-                    class="wechat-btn"
-                >
-                    <text>微信授权登录</text>
-                </button>
-                <!-- #endif -->
-            </view>
         </view>
         
         <!-- 重置密码弹窗 -->
@@ -69,8 +53,8 @@
                 <view class="modal-body">
                     <view class="input-group">
                         <input 
-                            type="number" 
-                            placeholder="请输入邮箱" 
+                            type="text"
+                            placeholder="请输入注册时填写的邮箱"
                             v-model="resetEmail"
                             maxlength="100"
                             class="input-field"
@@ -127,584 +111,105 @@
 </template>
 
 <script>
-    import md5 from 'js-md5'
-    export default {
-        data() {
-            return {
-                phoneNumber: '',
-                password: '',
-                isLoading: false,
-                // 重置密码相关
-                showResetModal: false,
-                resetEmail: '',
-                verificationCode: '',
-                newPassword: '',
-                confirmPassword: '',
-                countdown: 0,
-                timer: null
+import { md5 } from 'js-md5'
+import request from '@/utils/request.js'
+
+export default {
+    data() {
+        return {
+            phoneNumber: '', password: '', isLoading: false, showResetModal: false,
+            resetEmail: '', verificationCode: '', newPassword: '', confirmPassword: '',
+            countdown: 0, timer: null, sending: false
+        }
+    },
+    computed: {
+        canPhoneLogin() {
+            return /^1[3-9][0-9]{9}$/.test(this.phoneNumber) && this.password.length >= 6 && !this.isLoading
+        },
+        validEmail() {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.resetEmail.trim())
+        },
+        canSendCode() {
+            return this.validEmail && !this.sending && this.countdown === 0
+        },
+        codeButtonText() {
+            return this.countdown ? this.countdown + 's 后重发' : '发送验证码'
+        },
+        canResetPassword() {
+            return !this.isLoading && this.validEmail && /^[0-9]{6}$/.test(this.verificationCode)
+                && this.newPassword.length >= 6 && this.newPassword === this.confirmPassword
+        }
+    },
+    onLoad(options) {
+        if (options?.reset === '1') this.resetPassword()
+    },
+    onUnload() {
+        clearInterval(this.timer)
+    },
+    methods: {
+        async phoneLogin() {
+            if (!this.canPhoneLogin) return
+            this.isLoading = true
+            try {
+                const result = await request({ url: '/auth/login', method: 'POST',
+                    data: { phone: this.phoneNumber, password: md5(this.password) } })
+                if (!result.data?.token || !result.data.UserClass?.id) throw new Error('登录信息不完整')
+                uni.setStorageSync('userInfo', result.data.UserClass)
+                uni.setStorageSync('token', result.data.token)
+                uni.reLaunch({ url: '/pages/index/index' })
+            } catch (e) {
+                uni.showToast({ title: e.message || '登录失败，请检查网络', icon: 'none' })
+            } finally {
+                this.isLoading = false
             }
         },
-        computed: {
-            canPhoneLogin() {
-                return this.phoneNumber.length === 11 && 
-                       this.password.length >= 6 && 
-                       !this.isLoading
-            },
-            canSendCode() {
-                return true
-            },
-            codeButtonText() {
-                return this.countdown > 0 ? `${this.countdown}s后重发` : '发送验证码'
-            },
-            canResetPassword() {
-                return this.resetEmail.length === 11 &&
-                       this.verificationCode.length === 6 &&
-                       this.newPassword.length >= 6 &&
-                       this.confirmPassword === this.newPassword
-            }
+        goToRegister() {
+            uni.navigateTo({ url: '/pages/register/register' })
         },
-        methods: {
-            // 手机号密码登录
-            phoneLogin() {
-                if (!this.validatePhone() || this.isLoading) {
-                    return
-                }
-                
-                this.isLoading = true
-                
-                const encryptedPassword = md5(this.password)
-
-                // 调用后端登录接口
-                uni.request({
-                    url: 'http://127.0.0.1:8081/auth/login',
-                    method: 'POST',
-                    data: {
-                        phone: this.phoneNumber,
-                        password: encryptedPassword
-                    },
-                    success: (res) => {
-						console.log('登录响应:', res)
-                        // 检查后端返回的数据结构是否正确
-                        if (res.statusCode === 200) {
-                            // 登录成功，保存Token和用户信息
-                            this.saveLoginInfo(res.data.data.token, res.data.data.UserClass);
-                            
-                            uni.showToast({
-                                title: '登录成功',
-                                icon: 'success'
-                            });
-                            
-                            // 登录成功后跳转到首页
-                            setTimeout(() => {
-                                uni.navigateTo({
-                                	url: '/pages/index/index',
-                                	success: res => {},
-                                	fail: () => {},
-                                	complete: () => {}
-                                });
-                            }, 1500);
-                        } else {
-                            // 处理登录失败
-                            uni.showToast({
-                                title: res.data.message || '手机号或密码错误',
-                                icon: 'none'
-                            });
-                        }
-                    },
-                    fail: (err) => {
-                        // 处理网络请求失败
-                        uni.showToast({
-                            title: '网络连接失败，请重试',
-                            icon: 'none'
-                        });
-                        console.error('登录请求失败:', err);
-                    },
-                    complete: () => {
-                        this.isLoading = false;
-                    }
-                });
-            },
-            
-            // 微信授权登录
-            wechatLogin() {
-                if (this.isLoading) {
-                    return;
-                }
-                
-                this.isLoading = true;
-                
-                // #ifdef MP-WEIXIN
-                // 1. 推荐使用 wx.getUserProfile 获取用户信息
-                wx.getUserProfile({
-                    desc: '用于完善会员资料',
-                    success: (profileRes) => {
-                        // 2. 获取用户信息成功后，调用 wx.login 获取 code
-                        wx.login({
-                            success: (loginRes) => {
-                                if (loginRes.code) {
-                                    // 3. 将 code 和用户信息发送到后端进行登录或注册
-                                    this.sendWechatLogin(loginRes.code, profileRes.userInfo);
-                                } else {
-                                    this.handleWechatError('获取登录凭证失败');
-                                }
-                            },
-                            fail: () => {
-                                this.handleWechatError('微信登录调用失败');
-                            }
-                        });
-                    },
-                    fail: () => {
-                        this.handleWechatError('您已取消授权');
-                    }
-                });
-                // #endif
-            },
-            
-            // 发送微信登录信息到后端
-            sendWechatLogin(code, userInfo) {
-                uni.request({
-                    url: 'http://127.0.0.1:8081/auth/wechat-login', // 假设这是微信登录的后端接口
-                    method: 'POST',
-                    data: {
-                        code: code,
-                        userInfo: userInfo
-                    },
-                    success: (res) => {
-                        if (res.statusCode === 200 && res.data && res.data.success) {
-                            // 微信登录成功，保存Token和用户信息
-                            this.saveLoginInfo(res.data.token, res.data.userInfo);
-                            
-                            uni.showToast({
-                                title: '登录成功',
-                                icon: 'success'
-                            });
-                            
-                            setTimeout(() => {
-                                uni.switchTab({
-                                    url: '/pages/index/index'
-                                });
-                            }, 1500);
-                        } else {
-                            this.handleWechatError(res.data.message || '微信登录失败');
-                        }
-                    },
-                    fail: (err) => {
-                        this.handleWechatError('网络连接失败，请重试');
-                        console.error('微信登录请求失败:', err);
-                    }
-                });
-            },
-
-            // 微信登录错误统一处理
-            handleWechatError(message) {
-                uni.showToast({
-                    title: message,
-                    icon: 'none'
-                });
-                this.isLoading = false;
-            },
-            
-            // 保存登录信息的方法
-            saveLoginInfo(token, userInfo) {
-                try {
-                    // 先尝试同步保存
-                    uni.setStorageSync('token', token)
-                    uni.setStorageSync('userInfo', userInfo)
-                    console.debug('同步保存成功:', { token, userInfo })
-                } catch (e) {
-                    console.error('同步保存失败，尝试异步保存:', e)
-                    // 如果同步保存失败，使用异步保存
-                    this.saveLoginInfoAsync(token, userInfo)
-                }
-                
-                // #ifdef MP-WEIXIN
-                // 微信小程序额外使用 wx.setStorageSync
-                try {
-                    wx.setStorageSync('token', token)
-                    wx.setStorageSync('userInfo', userInfo)
-                    console.debug('微信存储成功')
-                } catch (e) {
-                    console.error('微信存储失败:', e)
-                    // 使用异步方式
-                    wx.setStorage({
-                        key: 'token',
-                        data: token,
-                        success: () => {
-                            console.log('微信token异步保存成功')
-                        },
-                        fail: (err) => {
-                            console.error('微信token异步保存失败:', err)
-                        }
-                    })
-                    
-                    wx.setStorage({
-                        key: 'userInfo',
-                        data: userInfo,
-                        success: () => {
-                            console.log('微信userInfo异步保存成功')
-                        },
-                        fail: (err) => {
-                            console.error('微信userInfo异步保存失败:', err)
-                        }
-                    })
-                }
-                // #endif
-            },
-            
-            // 异步保存登录信息
-            saveLoginInfoAsync(token, userInfo) {
-                uni.setStorage({
-                    key: 'token',
-                    data: token,
-                    success: () => {
-                        console.log('token异步保存成功')
-                    },
-                    fail: (e) => {
-                        console.error('token异步保存失败:', e)
-                    }
-                })
-                
-                uni.setStorage({
-                    key: 'userInfo',
-                    data: userInfo,
-                    success: () => {
-                        console.log('userInfo异步保存成功')
-                    },
-                    fail: (e) => {
-                        console.error('userInfo异步保存失败:', e)
-                    }
-                })
-            },
-            
-            // 获取存储的token
-            getStoredToken() {
-                try {
-                    // 先尝试uni-app方式
-                    let token = uni.getStorageSync('token')
-                    if (token) {
-                        return token
-                    }
-                    
-                    // #ifdef MP-WEIXIN
-                    // 再尝试微信原生方式
-                    token = wx.getStorageSync('token')
-                    if (token) {
-                        return token
-                    }
-                    // #endif
-                    
-                    return null
-                } catch (e) {
-                    console.error('获取token失败:', e)
-                    return null
-                }
-            },
-            
-            // 获取存储的用户信息
-            getStoredUserInfo() {
-                try {
-                    // 先尝试uni-app方式
-                    let userInfo = uni.getStorageSync('userInfo')
-                    if (userInfo) {
-                        return userInfo
-                    }
-                    
-                    // #ifdef MP-WEIXIN
-                    // 再尝试微信原生方式
-                    userInfo = wx.getStorageSync('userInfo')
-                    if (userInfo) {
-                        return userInfo
-                    }
-                    // #endif
-                    
-                    return null
-                } catch (e) {
-                    console.error('获取用户信息失败:', e)
-                    return null
-                }
-            },
-            
-            // 验证手机号
-            validatePhone() {
-                if (!this.phoneNumber) {
-                    uni.showToast({
-                        title: '请输入手机号',
-                        icon: 'none'
-                    })
-                    return false
-                }
-                
-                if (!/^1[3-9]\d{9}$/.test(this.phoneNumber)) {
-                    uni.showToast({
-                        title: '请输入正确的手机号',
-                        icon: 'none'
-                    })
-                    return false
-                }
-                
-                if (!this.password) {
-                    uni.showToast({
-                        title: '请输入密码',
-                        icon: 'none'
-                    })
-                    return false
-                }
-                
-                if (this.password.length < 6) {
-                    uni.showToast({
-                        title: '密码至少6位',
-                        icon: 'none'
-                    })
-                    return false
-                }
-                
-                return true
-            },
-            
-            // 重置密码
-            resetPassword() {
-                this.showResetModal = true
-                this.resetResetForm()
-            },
-
-			goToRegister() {
-				uni.navigateTo({
-					url: '/pages/register/register',
-					success: res => {},
-					fail: () => {},
-					complete: () => {}
-				});
-			},
-            
-            // 关闭重置密码弹窗
-            closeResetModal() {
-                this.showResetModal = false
-                this.resetResetForm()
-            },
-            
-            // 重置表单
-            resetResetForm() {
-                this.resetEmail = ''
-                this.verificationCode = ''
-                this.newPassword = ''
-                this.confirmPassword = ''
-                this.clearCountdown()
-            },
-            
-            // 发送验证码
-            sendVerificationCode() {
-                if (!this.validateResetEmail()) {
-                    return
-                }
-                
-                uni.request({
-                    url: 'http://127.0.0.1:8081/auth/sendVerificationCode',
-                    method: 'POST',
-                    data: {
-                        email: this.resetEmail,
-                        type: 'reset_password'
-                    },
-                    success: (res) => {
-                        if (res.statusCode === 200) {
-                            uni.showToast({
-                                title: '验证码已发送',
-                                icon: 'success'
-                            })
-                            this.startCountdown()
-                        } else {
-                            uni.showToast({
-                                title: res.data.message || '发送失败',
-                                icon: 'none'
-                            })
-                        }
-                    },
-                    fail: () => {
-                        uni.showToast({
-                            title: '网络错误，请重试',
-                            icon: 'none'
-                        })
-                    }
-                })
-            },
-            
-            // 开始倒计时
-            startCountdown() {
+        resetPassword() {
+            this.showResetModal = true
+        },
+        closeResetModal() {
+            this.showResetModal = false
+            this.verificationCode = ''
+            this.newPassword = ''
+            this.confirmPassword = ''
+        },
+        async sendVerificationCode() {
+            if (!this.canSendCode) return
+            this.sending = true
+            try {
+                const result = await request({ url: '/auth/sendVerificationCode', method: 'POST',
+                    data: { email: this.resetEmail.trim() } })
+                uni.showToast({ title: result.message, icon: 'none' })
                 this.countdown = 60
                 this.timer = setInterval(() => {
-                    this.countdown--
-                    if (this.countdown <= 0) {
-                        this.clearCountdown()
-                    }
+                    if (--this.countdown <= 0) clearInterval(this.timer)
                 }, 1000)
-            },
-            
-            // 清除倒计时
-            clearCountdown() {
-                if (this.timer) {
-                    clearInterval(this.timer)
-                    this.timer = null
-                }
-                this.countdown = 0
-            },
-            
-            // 确认重置密码
-            confirmResetPassword() {
-                if (!this.validateResetForm()) {
-                    return
-                }
-                
-                uni.request({
-                    url: 'https://your-api.com/reset-password',
-                    method: 'POST',
-                    data: {
-                        phone: this.resetEmail,
-                        code: this.verificationCode,
-                        newPassword: this.newPassword
-                    },
-                    success: (res) => {
-                        if (res.data.success) {
-                            uni.showToast({
-                                title: '密码重置成功',
-                                icon: 'success'
-                            })
-                            this.closeResetModal()
-                        } else {
-                            uni.showToast({
-                                title: res.data.message || '重置失败',
-                                icon: 'none'
-                            })
-                        }
-                    },
-                    fail: () => {
-                        uni.showToast({
-                            title: '网络错误，请重试',
-                            icon: 'none'
-                        })
-                    }
-                })
-            },
-            
-            // 验证重置手机号
-            validateResetEmail() {
-                if (!this.resetEmail) {
-                    uni.showToast({
-                        title: '请输入手机号',
-                        icon: 'none'
-                    })
-                    return false
-                }
-                
-                return true
-            },
-            
-            // 验证重置表单
-            validateResetForm() {
-                if (!this.validateResetEmail()) {
-                    return false
-                }
-                
-                if (!this.verificationCode || this.verificationCode.length !== 6) {
-                    uni.showToast({
-                        title: '请输入6位验证码',
-                        icon: 'none'
-                    })
-                    return false
-                }
-                
-                if (!this.newPassword || this.newPassword.length < 6) {
-                    uni.showToast({
-                        title: '新密码至少6位',
-                        icon: 'none'
-                    })
-                    return false
-                }
-                
-                if (this.newPassword !== this.confirmPassword) {
-                    uni.showToast({
-                        title: '两次密码输入不一致',
-                        icon: 'none'
-                    })
-                    return false
-                }
-                
-                return true
-            },
-            
-            // 检查登录状态
-            checkLoginStatus() {
-                const token = this.getStoredToken()
-                const userInfo = this.getStoredUserInfo()
-                
-                
-                if (token && userInfo) {
-                    // 已登录，可以直接跳转到首页
-                    console.log('用户已登录')
-                    // 可以在这里验证token是否有效
-                    this.validateToken(token)
-					uni.navigateBack({
-						delta: 1
-					});
-                } else {
-                    console.log('用户未登录')
-                }
-            },
-            
-            // 验证token有效性
-            validateToken(token) {
-                uni.request({
-                    url: 'http://127.0.0.1:8081/auth/validate-token',
-                    method: 'POST',
-                    header: {
-                        'Authorization': `Bearer ${token}`
-                    },
-                    success: (res) => {
-                        if (res.statusCode === 200) {
-                            console.log('Token有效')
-							wx.setStorageSync("userInfo", res.data.data.UserClass)
-                            // 可以选择直接跳转到首页
-                            // uni.switchTab({
-                            //     url: '/pages/index/index'
-                            // })
-                        } else {
-                            console.log('Token无效，清除存储')
-                            this.clearLoginInfo()
-                        }
-                    },
-                    fail: (e) => {
-                        console.error('验证token失败:', e)
-                    }
-                })
-            },
-            
-            // 清除登录信息
-            clearLoginInfo() {
-                try {
-                    uni.removeStorageSync('token')
-                    uni.removeStorageSync('userInfo')
-                } catch (e) {
-                    console.error('清除uni存储失败:', e)
-                }
-                
-                // #ifdef MP-WEIXIN
-                try {
-                    wx.removeStorageSync('token')
-                    wx.removeStorageSync('userInfo')
-                } catch (e) {
-                    console.error('清除微信存储失败:', e)
-                }
-                // #endif
+            } catch (e) {
+                uni.showToast({ title: e.message || '发送失败', icon: 'none' })
+            } finally {
+                this.sending = false
             }
         },
-        
-        beforeDestroy() {
-            this.clearCountdown()
-        },
-        
-        // 页面加载时检查登录状态
-        onLoad() {
-            this.checkLoginStatus()
+        async confirmResetPassword() {
+            if (!this.canResetPassword) return
+            this.isLoading = true
+            try {
+                await request({ url: '/auth/reset-password', method: 'POST', data: {
+                    email: this.resetEmail.trim(), code: this.verificationCode, newPassword: md5(this.newPassword)
+                } })
+                this.closeResetModal()
+                this.password = ''
+                uni.showToast({ title: '密码已重置，请登录', icon: 'none' })
+            } catch (e) {
+                uni.showToast({ title: e.message || '重置失败', icon: 'none' })
+            } finally {
+                this.isLoading = false
+            }
         }
     }
+}
 </script>
 
 <style>

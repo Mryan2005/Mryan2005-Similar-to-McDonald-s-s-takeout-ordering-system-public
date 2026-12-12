@@ -1,22 +1,14 @@
 <template>
-    <view>
-        <web-view src="https://example.invalid/chat"></web-view>
-    </view>
+  <view class="help">
+    <text class="title">如何找回密码？</text>
+    <text>在登录页选择“忘记密码”，填写注册时登记的邮箱。验证码在 5 分钟内有效，重置后请重新登录。未登记邮箱的账号需联系管理员。</text>
+    <text class="title">如何查看订单？</text>
+    <text>在个人中心打开“我的订单”。待付款订单可继续模拟支付，付款后可查看接单、制作和配送进度。</text>
+    <text class="title">模拟支付会扣款吗？</text>
+    <text>不会。本项目只更新订单状态，不会发起实际扣款或配送。</text>
+  </view>
 </template>
-
-<script>
-    export default {
-        data() {
-            return {
-                
-            }
-        },
-        methods: {
-            
-        }
-    }
-</script>
-
 <style>
-
+.help { display: flex; flex-direction: column; padding: 20px; }
+.title { font-size: 18px; font-weight: bold; margin: 18px 0 8px; }
 </style>

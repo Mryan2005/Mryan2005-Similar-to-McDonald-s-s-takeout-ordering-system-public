@@ -1,26 +1,5 @@
-<template>
-	<!-- #ifdef APP -->
-	<scroll-view style="flex:1">
-	<!-- #endif -->
-		
-	<!-- #ifdef APP -->
-	</scroll-view>
-	<!-- #endif -->
-</template>
-
+<template><Menu /></template>
 <script>
-	export default {
-		data() {
-			return {
-				
-			}
-		},
-		methods: {
-			
-		}
-	}
+import Menu from '@/components/menu.uvue'
+export default { components: { Menu } }
 </script>
-
-<style>
-
-</style>

@@ -1,55 +1,26 @@
-// utils/request.js
+export const BASE_URL = 'http://127.0.0.1:8081';
 
-// 配置后端服务器的基础地址
-// 注意：在HBuilderX中运行到小程序模拟器时，不能使用 127.0.0.1 或 localhost
-// 你需要使用你电脑的局域网IP地址。
-// 如何查找局域网IP: Windows打开cmd输入ipconfig，macOS打开终端输入ifconfig
-const BASE_URL = 'http://127.0.0.1:8081'; // <-- 请将 192.168.x.x 替换为你的电脑IP
+export function clearSession() {
+    uni.removeStorageSync('token');
+    uni.removeStorageSync('userInfo');
+}
 
-/**
- * 封装 uni.request 请求
- * @param {Object} options - uni.request 的参数对象
- */
-const request = (options) => {
-    return new Promise((resolve, reject) => {
-        // 在请求头中可以添加 Token 等认证信息
-        // const token = uni.getStorageSync('token');
-        // if (token) {
-        //     if (!options.header) {
-        //         options.header = {};
-        //     }
-        //     options.header.Authorization = `Bearer ${token}`;
-        // }
-
-        uni.request({
-            url: BASE_URL + options.url,
-            method: options.method || 'GET',
-            data: options.data || {},
-            header: options.header || {},
-            success: (res) => {
-                // 简单的状态码判断
-                if (res.statusCode >= 200 && res.statusCode < 300 && res.data.code === 200) {
-                    // 后端自定义的成功码也是200
-                    resolve(res.data); // 返回后端响应的 data 部分
-                } else {
-                    // 其他情况，视为错误
-                    uni.showToast({
-                        title: res.data.message || '请求失败',
-                        icon: 'none'
-                    });
-                    reject(res.data);
-                }
-            },
-            fail: (err) => {
-                uni.showToast({
-                    title: '网络连接错误',
-                    icon: 'none'
-                });
-                reject(err);
-            }
-        });
+// 先检查 HTTP，再检查业务码。兼容订单明细等直接返回 JSON 的接口。
+export default async function request({ url, method = 'GET', data, auth = false }) {
+    const token = auth ? uni.getStorageSync('token') : '';
+    if (auth && !token) throw new Error('请先登录');
+    const response = await uni.request({
+        url: BASE_URL + url, method, data, timeout: 15000,
+        header: token ? { Authorization: `Bearer ${token}` } : {}
     });
-};
-
-// 将封装好的 request 函数导出
-export default request;
+    const body = response.data;
+    if (auth && (response.statusCode === 401 || body?.code === 401)) {
+        if (uni.getStorageSync('token') === token) clearSession();
+        throw new Error('登录已失效，请重新登录');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300 || !body ||
+        (body.code != null && body.code !== 200)) {
+        throw new Error(body?.message || '请求失败，请稍后重试');
+    }
+    return body;
+}

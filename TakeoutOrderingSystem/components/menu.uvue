@@ -115,6 +115,7 @@
 				categories: [],
 				activeCategoryId: 'combo', 
 				isLoading: false,
+                submitting: false,
 				cartState: cartStore,
 				selectedProduct: null,
 				scrollTargetId: '',
@@ -293,97 +294,35 @@
 				this.$refs.cartPopup.open();
 			},
 						
-			async handleCheckout() {
-				// 1. 检查 Token，确保用户已登录
-				const token = uni.getStorageSync('token');
-				if (!token) {
-					uni.showToast({ title: '请先登录', icon: 'none' });
-					setTimeout(() => {
-						uni.navigateTo({ url: '/pages/login/login' });
-					}, 1500);
-					return;
-				}
-			
-				// 2. 检查购物车是否为空
-				if (this.cartState.items.size === 0) {
-					uni.showToast({ title: '购物车是空的哦~', icon: 'none' });
-					return;
-				}
-			
-				// 3. 获取用户信息 (特别是 userId)
-				// 假设用户信息存储在 'userInfo' 中，且包含 id 字段
-				const userInfo = uni.getStorageSync('userInfo');
-				if (!userInfo || !userInfo.id) {
-					uni.showToast({ title: '无法获取用户信息，请重新登录', icon: 'none' });
-					// 清除可能已损坏的登录信息
-					uni.removeStorageSync('token');
-					uni.removeStorageSync('userInfo');
-					setTimeout(() => {
-						uni.navigateTo({ url: '/pages/login/login' });
-					}, 1500);
-					return;
-				}
-							
-				// 显示加载提示
-				uni.showLoading({ title: '正在提交订单...' });
-			
-				// 4. 构建发送给后端的数据 (OrderRequestDto)
-				const orderItems = Array.from(this.cartState.items.values()).map(item => {
-					return {
-						productId: item.id, // 商品ID
-						productType: item.type, // 'single' 或 'combo'
-						quantity: item.quantity, // 数量
-						purchasePrice: item.price, // 购买时的单价
-						subtotal: item.price * item.quantity // 小计
-					};
-				});
-			
-				const orderRequestDto = {
-					userId: userInfo.id,
-					totalPrice: this.cartState.totalPrice,
-					items: orderItems
-				};
-			
-				// 5. 发送创建订单的 API 请求
-				try {
-					// 调用后端的 /public/orders/create 接口
-					const res = await request({
-						url: '/public/orders/create',
-						header: { Authorization: `Bearer ${uni.getStorageSync('token')}` },
-						method: 'POST',
-						data: orderRequestDto
-					});
-			
-					// 6. 处理成功响应
-					uni.hideLoading();
-					uni.showToast({
-						title: '下单成功！',
-						icon: 'success',
-							duration: 2000
-					});
-			
-					// 订单创建成功后，清空购物车
-					this.cartState.clearCart();
-			
-					// 延迟一段时间后，可以跳转到订单列表或订单详情页
-					// const createdOrder = res.data;
-					// setTimeout(() => {
-					// 	uni.navigateTo({
-					// 		url: `/pages/order/orderDetail?orderId=${createdOrder.id}`
-					// 	});
-					// }, 2000);
-								
-				} catch (error) {
-					// 7. 处理失败响应
-					uni.hideLoading();
-					console.error('创建订单失败:', error);
-					uni.showToast({
-						title: error.message || '订单提交失败，请重试',
-						icon: 'none'
-					});
-				}
-			},
-			
+            async handleCheckout() {
+                if (this.submitting) return;
+                if (!uni.getStorageSync('token')) {
+                    uni.navigateTo({ url: '/pages/login/login' });
+                    return;
+                }
+                const items = Array.from(this.cartState.items.values()).map(item => ({
+                    productId: item.id, productType: item.type, quantity: item.quantity
+                }));
+                if (!items.length) {
+                    uni.showToast({ title: '购物车为空', icon: 'none' });
+                    return;
+                }
+                this.submitting = true;
+                uni.showLoading({ title: '正在提交订单', mask: true });
+                try {
+                    const res = await request({ url: '/public/orders/create', auth: true, method: 'POST', data: { items } });
+                    if (!res.data?.id) throw new Error('未获得订单号，请检查订单列表');
+                    this.cartState.clearCart();
+                    uni.navigateTo({ url: '/pages/PayIt/PayIt?orderId=' + res.data.id });
+                } catch (e) {
+                    if (!uni.getStorageSync('token')) uni.navigateTo({ url: '/pages/login/login' });
+                    else uni.showToast({ title: e.message || '下单失败', icon: 'none' });
+                } finally {
+                    this.submitting = false;
+                    uni.hideLoading();
+                }
+            },
+
 			openProductDetail(product) {
 				// 将被点击的商品对象赋值给 selectedProduct
 				this.selectedProduct = product;
