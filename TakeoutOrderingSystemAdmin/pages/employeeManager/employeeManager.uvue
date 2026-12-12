@@ -1,1035 +1,435 @@
 <template>
-  <loginStatusChecker></loginStatusChecker>
-    <headerbar class="header" :activeIndex="indexDockbar"></headerbar>
-  <div class="employee-container">
-    <!-- 工具栏 -->
-    <div class="toolbar">
-      <div class="search-section">
-        <div class="search-wrapper">
-          <i class="search-icon">🔍</i>
-          <input 
-            type="text" 
-            v-model="searchText" 
-            placeholder="搜索工号、姓名、手机号或地区..."
-            class="search-input" 
-          />
-          <span v-if="searchText" @click="clearSearch" class="clear-search">×</span>
+  <AdminPage :activeIndex="5" admin-only @ready="ready">
+    <div class="records-container">
+      <!-- 工具栏 -->
+      <div class="toolbar">
+        <div class="search-section">
+          <div class="search-wrapper">
+            <i class="search-icon">🔍</i>
+            <input
+              type="text"
+              v-model="searchText"
+              placeholder="搜索工号、姓名、手机号或地区..."
+              class="search-input"
+            />
+            <span v-if="searchText" @click="searchText = ''" class="clear-search">×</span>
+          </div>
+        </div>
+
+        <div class="toolbar-actions">
+          <div class="stats-info">
+            <span class="stats-item">总员工: {{ rows.length }}</span>
+            <span class="stats-item">管理员: {{ adminCount }}</span>
+            <span class="stats-item">正常: {{ activeCount }}</span>
+          </div>
+          <button @click="edit()" class="btn btn-primary">
+            <i class="btn-icon">+</i>
+            添加员工
+          </button>
         </div>
       </div>
-      
-      <div class="toolbar-actions">
-        <div class="stats-info">
-          <span class="stats-item">总员工: {{ totalCount }}</span>
-          <span class="stats-item">管理员: {{ adminCount }}</span>
-          <span class="stats-item">正常: {{ activeCount }}</span>
+
+      <!-- 员工列表 -->
+      <div class="records-list-container">
+        <!-- 加载状态 -->
+        <div v-if="loading" class="loading-state">
+          <div class="loading-spinner"></div>
+          <p>加载中...</p>
         </div>
-        <button @click="openAddModal" class="btn btn-primary">
-          <i class="btn-icon">+</i>
-          添加员工
-        </button>
-      </div>
-    </div>
 
-    <!-- 员工列表 -->
-    <div class="employee-list-container">
-      <!-- 加载状态 -->
-      <div v-if="loading" class="loading-state">
-        <div class="loading-spinner"></div>
-        <p>加载中...</p>
-      </div>
-
-      <!-- 员工表格 -->
-      <div v-else-if="filteredEmployees.length > 0" class="employee-table-wrapper">
-        <table class="employee-table">
-          <thead>
-            <tr>
-              <th>员工信息</th>
-              <th>联系方式</th>
-              <th>地区/语言</th>
-              <th>创建时间</th>
-              <th>状态</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="employee in visibleEmployees" :key="employee.id" class="employee-row">
-              <td>
-                <div class="employee-info">
-                  <div class="employee-avatar">
-                    <div class="avatar-placeholder">👤</div>
+        <!-- 员工表格 -->
+        <div v-else-if="error" class="empty-state">
+          <p>{{ error }}</p>
+          <button class="btn btn-secondary" @click="load">重试</button>
+        </div>
+        <div v-else-if="page.rows.length > 0" class="records-table-wrapper">
+          <table class="records-table">
+            <thead>
+              <tr>
+                <th>员工信息</th>
+                <th>联系方式</th>
+                <th>地区/语言</th>
+                <th>创建时间</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="employee in page.rows" :key="employee.id" class="records-row">
+                <td>
+                  <div class="employee-info">
+                    <div class="employee-avatar">
+                      <div class="avatar-placeholder">👤</div>
+                    </div>
+                    <div class="employee-details">
+                      <div class="employee-name">{{ employee.name }}</div>
+                      <div class="employee-id">ID: {{ employee.id }}</div>
+                      <div class="employee-role" :class="{ 'is-admin': employee.admin }">
+                        {{ employee.admin ? '管理员' : '普通员工' }}
+                      </div>
+                    </div>
                   </div>
-                  <div class="employee-details">
-                    <div class="employee-name">{{ employee.name }}</div>
-                    <div class="employee-id">ID: {{ employee.id }}</div>
-                    <div class="employee-role" :class="{ 'is-admin': employee.admin }">
-                      {{ employee.admin ? '管理员' : '普通员工' }}
+                </td>
+                <td>
+                  <div class="contact-info">
+                    <div class="phone">📞 {{ employee.phone }}</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="location-info">
+                    <div class="region">📍 {{ employee.region }}</div>
+                    <div class="language">🌍 {{ employee.language }}</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="date-info">
+                    <div class="created-date">{{ formatDate(employee.createdAt) }}</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="status-badges">
+                    <span class="status-badge" :class="{ 'deleted': employee.deleted }">
+                      {{ employee.deleted ? '已删除' : '正常' }}
+                    </span>
+                    <span v-if="employee.admin" class="admin-badge">管理员</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <button @click="edit(employee)" class="btn-action btn-edit" title="编辑">
+                      ✏️
+                    </button>
+                    <button v-if="!employee.deleted" @click="resetPassword(employee)" class="btn-action btn-reset" title="重置密码">
+                      🔑
+                    </button>
+                    <button @click="toggleEmployee(employee, 'admin')" class="btn-action btn-toggle" title="切换管理员"  v-if="employee.id !== userid">
+                      {{ employee.admin ? '👤' : '👑' }}
+                    </button>
+                    <button @click="toggleEmployee(employee, 'deleted')" class="btn-action btn-delete" title="切换删除状态"  v-if="employee.id !== userid">
+                      {{ employee.deleted ? '♻️' : '🗑️' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- 分页器 -->
+          <ListPager v-model:page="currentPage" v-model:size="pageSize" :pages="page.pages" />
+        </div>
+
+        <!-- 空状态 -->
+        <div v-else class="empty-state">
+          <div class="empty-icon">👥</div>
+          <h3>{{ searchText ? '未找到相关员工' : '暂无员工' }}</h3>
+          <p>{{ searchText ? '请尝试其他关键词' : '点击"添加员工"开始添加您的第一位员工' }}</p>
+          <button v-if="!searchText" @click="edit()" class="btn btn-primary">
+            添加第一位员工
+          </button>
+        </div>
+      </div>
+
+      <!-- 模态框 -->
+      <transition name="modal">
+        <div v-if="currentEmployee" class="modal-overlay" @click="closeModal">
+          <div class="modal" @click.stop>
+            <div class="modal-header">
+              <div class="modal-title-section">
+                <h3>{{ isEditMode ? '编辑员工' : '添加员工' }}</h3>
+                <p class="modal-subtitle">{{ isEditMode ? '修改员工信息' : '填写员工详细信息' }}</p>
+              </div>
+              <button class="btn-close" @click="closeModal">×</button>
+            </div>
+
+            <div class="modal-body">
+              <form @submit.prevent="saveEmployee">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="employee-name">
+                      <i class="label-icon">👤</i>
+                      姓名
+                    </label>
+                    <input
+                      type="text"
+                      id="employee-name"
+                      v-model="currentEmployee.name"
+                      placeholder="请输入员工姓名"
+                      required
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="employee-phone">
+                      <i class="label-icon">📞</i>
+                      手机号
+                    </label>
+                    <input
+                      type="tel"
+                      id="employee-phone"
+                      v-model="currentEmployee.phone"
+                      placeholder="请输入手机号"
+                      required
+                    />
+                  </div>
+
+                  <div class="form-group form-group-full" v-if="!isEditMode">
+                    <label for="employee-password">
+                      <i class="label-icon">🔐</i>
+                      密码
+                    </label>
+                    <div class="password-input-wrapper">
+                      <input
+                        :type="showPassword ? 'text' : 'password'"
+                        id="employee-password"
+                        v-model="currentEmployee.password"
+                        placeholder="请输入密码（6-20位）"
+                        minlength="6"
+                        maxlength="20"
+                        required
+                      />
+                      <button type="button" @click="showPassword = !showPassword" class="toggle-password">
+                        {{ showPassword ? '👁️' : '👁️‍🗨️' }}
+                      </button>
+                    </div>
+                    <span class="password-hint">密码长度为6-20位，建议包含字母和数字</span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="employee-region">
+                      <i class="label-icon">📍</i>
+                      地区
+                    </label>
+                    <input
+                      type="text"
+                      id="employee-region"
+                      v-model="currentEmployee.region"
+                      placeholder="请输入所在地区"
+                      required
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="employee-language">
+                      <i class="label-icon">🌍</i>
+                      语言
+                    </label>
+                    <select id="employee-language" v-model="currentEmployee.language" required>
+                      <option value="">请选择语言</option>
+                      <option value="zh-CN">中文</option>
+                      <option value="en-US">English</option>
+                      <option value="ja-JP">日本語</option>
+                      <option value="ko-KR">한국어</option>
+                      <option value="fr-FR">Français</option>
+                      <option value="de-DE">Deutsch</option>
+                      <option value="es-ES">Español</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group form-group-toggle" v-if="currentEmployee.id !== userid">
+                    <label class="toggle-main-label">
+                      <i class="label-icon">👑</i>
+                      管理员权限
+                    </label>
+                    <div class="toggle-container">
+                      <span class="toggle-text">{{ currentEmployee.admin ? '管理员' : '普通员工' }}</span>
+                      <div class="toggle-switch">
+                        <switch :checked="currentEmployee.admin" @change="currentEmployee.admin = $event.detail.value" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div v-if="isEditMode && currentEmployee.id !== userid" class="form-group form-group-toggle">
+                    <label class="toggle-main-label">
+                      <i class="label-icon">🗑️</i>
+                      删除状态
+                    </label>
+                    <div class="toggle-container">
+                      <span class="toggle-text">{{ currentEmployee.deleted ? '已删除' : '正常' }}</span>
+                      <div class="toggle-switch">
+                        <switch :checked="currentEmployee.deleted" @change="currentEmployee.deleted = $event.detail.value" />
+                      </div>
                     </div>
                   </div>
                 </div>
-              </td>
-              <td>
-                <div class="contact-info">
-                  <div class="phone">📞 {{ employee.phone }}</div>
-                </div>
-              </td>
-              <td>
-                <div class="location-info">
-                  <div class="region">📍 {{ employee.region }}</div>
-                  <div class="language">🌍 {{ employee.language }}</div>
-                </div>
-              </td>
-              <td>
-                <div class="date-info">
-                  <div class="created-date">{{ formatDate(employee.createdAt) }}</div>
-                  <div class="date-relative">{{ getRelativeTime(employee.createdAt) }}</div>
-                </div>
-              </td>
-              <td>
-                <div class="status-badges">
-                  <span class="status-badge" :class="{ 'deleted': employee.deleted }">
-                    {{ employee.deleted ? '已删除' : '正常' }}
-                  </span>
-                  <span v-if="employee.admin" class="admin-badge">管理员</span>
-                </div>
-              </td>
-              <td>
-                <div class="action-buttons">
-                  <button @click="openEditModal(employee)" class="btn-action btn-edit" title="编辑">
-                    ✏️
-                  </button>
-                  <button @click="toggleAdminStatus(employee)" class="btn-action btn-toggle" title="切换管理员"  v-if="employee.id !== userid">
-                    {{ employee.admin ? '👤' : '👑' }}
-                  </button>
-                  <button @click="toggleDeleteStatus(employee)" class="btn-action btn-delete" title="切换删除状态"  v-if="employee.id !== userid">
-                    {{ employee.deleted ? '♻️' : '🗑️' }}
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        
-        <!-- 分页器 -->
-        <div class="pagination">
-          <button 
-            @click="changePage(currentPage - 1)" 
-            :disabled="currentPage <= 1 || loading"
-            class="btn-page"
-          >
-            上一页
-          </button>
-          
-          <div class="page-info">
-            <span>第 {{ currentPage }} 页，共 {{ totalPages }} 页</span>
-            <select v-model="pageSize" @change="changePageSize" class="page-size-select">
-              <option value="10">10条/页</option>
-              <option value="20">20条/页</option>
-              <option value="50">50条/页</option>
-            </select>
-          </div>
-          
-          <button 
-            @click="changePage(currentPage + 1)" 
-            :disabled="currentPage >= totalPages || loading"
-            class="btn-page"
-          >
-            下一页
-          </button>
-        </div>
-      </div>
 
-      <!-- 空状态 -->
-      <div v-else class="empty-state">
-        <div class="empty-icon">👥</div>
-        <h3>{{ searchText ? '未找到相关员工' : '暂无员工' }}</h3>
-        <p>{{ searchText ? '请尝试其他关键词' : '点击"添加员工"开始添加您的第一位员工' }}</p>
-        <button v-if="!searchText" @click="openAddModal" class="btn btn-primary">
-          添加第一位员工
-        </button>
-      </div>
-    </div>
-
-    <!-- 模态框 -->
-    <transition name="modal">
-      <div v-if="showModal" class="modal-overlay" @click="closeModal">
-        <div class="modal" @click.stop>
-          <div class="modal-header">
-            <div class="modal-title-section">
-              <h3>{{ isEditMode ? '编辑员工' : '添加员工' }}</h3>
-              <p class="modal-subtitle">{{ isEditMode ? '修改员工信息' : '填写员工详细信息' }}</p>
+                <div class="modal-actions">
+                  <button type="button" @click="closeModal" class="btn btn-secondary">
+                    取消
+                  </button>
+                  <button type="submit" class="btn btn-primary" :disabled="saving">
+                    <i class="btn-icon">💾</i>
+                    {{ isEditMode ? '保存修改' : '添加员工' }}
+                  </button>
+                </div>
+              </form>
             </div>
-            <button class="btn-close" @click="closeModal">×</button>
           </div>
-          
-          <div class="modal-body">
-            <form @submit.prevent="saveEmployee">
-              <div class="form-grid">
-                <div class="form-group">
-                  <label for="employee-name">
-                    <i class="label-icon">👤</i>
-                    姓名
-                  </label>
-                  <input 
-                    type="text" 
-                    id="employee-name" 
-                    v-model="currentEmployee.name" 
-                    placeholder="请输入员工姓名"
-                    required 
-                  />
-                </div>
+        </div>
+      </transition>
 
-                <div class="form-group">
-                  <label for="employee-phone">
-                    <i class="label-icon">📞</i>
-                    手机号
-                  </label>
-                  <input 
-                    type="tel" 
-                    id="employee-phone" 
-                    v-model="currentEmployee.phone" 
-                    placeholder="请输入手机号"
-                    required 
-                  />
-                </div>
+      <!-- 重置密码模态框 -->
+      <transition name="modal">
+        <div v-if="resetPasswordEmployee" class="modal-overlay" @click="closeResetPasswordModal">
+          <div class="modal modal-small" @click.stop>
+            <div class="modal-header">
+              <div class="modal-title-section">
+                <h3>重置密码</h3>
+                <p class="modal-subtitle">为员工 {{ resetPasswordEmployee?.name }} 设置新密码</p>
+              </div>
+              <button class="btn-close" @click="closeResetPasswordModal">×</button>
+            </div>
 
-                <div class="form-group form-group-full" v-if="!isEditMode">
-                  <label for="employee-password">
+            <div class="modal-body">
+              <form @submit.prevent="confirmResetPassword">
+                <div class="form-group">
+                  <label for="new-password">
                     <i class="label-icon">🔐</i>
-                    密码
+                    新密码
                   </label>
                   <div class="password-input-wrapper">
-                    <input 
-                      :type="showPassword ? 'text' : 'password'"
-                      id="employee-password" 
-                      v-model="currentEmployee.password" 
-                      placeholder="请输入密码（6-20位）"
+                    <input
+                      :type="showNewPassword ? 'text' : 'password'"
+                      id="new-password"
+                      v-model="newPassword"
+                      placeholder="请输入新密码（6-20位）"
                       minlength="6"
                       maxlength="20"
-                      required 
+                      required
                     />
-                    <button type="button" @click="togglePasswordVisibility" class="toggle-password">
-                      {{ showPassword ? '👁️' : '👁️‍🗨️' }}
+                    <button type="button" @click="showNewPassword = !showNewPassword" class="toggle-password">
+                      {{ showNewPassword ? '👁️' : '👁️‍🗨️' }}
                     </button>
                   </div>
                   <span class="password-hint">密码长度为6-20位，建议包含字母和数字</span>
                 </div>
 
                 <div class="form-group">
-                  <label for="employee-region">
-                    <i class="label-icon">📍</i>
-                    地区
+                  <label for="confirm-password">
+                    <i class="label-icon">🔐</i>
+                    确认密码
                   </label>
-                  <input 
-                    type="text" 
-                    id="employee-region" 
-                    v-model="currentEmployee.region" 
-                    placeholder="请输入所在地区"
-                    required 
+                  <input
+                    type="password"
+                    id="confirm-password"
+                    v-model="confirmPassword"
+                    placeholder="请再次输入新密码"
+                    required
                   />
+                  <span v-if="newPassword && confirmPassword && newPassword !== confirmPassword" class="error-hint">
+                    两次输入的密码不一致
+                  </span>
                 </div>
 
-                <div class="form-group">
-                  <label for="employee-language">
-                    <i class="label-icon">🌍</i>
-                    语言
-                  </label>
-                  <select id="employee-language" v-model="currentEmployee.language" required>
-                    <option value="">请选择语言</option>
-                    <option value="zh-CN">中文</option>
-                    <option value="en-US">English</option>
-                    <option value="ja-JP">日本語</option>
-                    <option value="ko-KR">한국어</option>
-                    <option value="fr-FR">Français</option>
-                    <option value="de-DE">Deutsch</option>
-                    <option value="es-ES">Español</option>
-                  </select>
-                </div>
-
-                <div class="form-group form-group-toggle" v-if="currentEmployee.id !== userid">
-                  <label class="toggle-main-label">
-                    <i class="label-icon">👑</i>
-                    管理员权限
-                  </label>
-                  <div class="toggle-container">
-                    <span class="toggle-text">{{ currentEmployee.admin ? '管理员' : '普通员工' }}</span>
-                    <div class="toggle-switch">
-                      <switch :checked="currentEmployee.admin" @change="onAdminToggleChange" />
-                    </div>
-                  </div>
-                </div>
-
-                <div v-if="isEditMode && currentEmployee.id !== userid" class="form-group form-group-toggle">
-                  <label class="toggle-main-label">
-                    <i class="label-icon">🗑️</i>
-                    删除状态
-                  </label>
-                  <div class="toggle-container">
-                    <span class="toggle-text">{{ currentEmployee.deleted ? '已删除' : '正常' }}</span>
-                    <div class="toggle-switch">
-                      <switch :checked="currentEmployee.deleted" @change="onDeleteToggleChange" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="modal-actions">
-                <button type="button" @click="closeModal" class="btn btn-secondary">
-                  取消
-                </button>
-                <button type="submit" class="btn btn-primary" @click="saveEmployee" :disabled="loading" v-if="admin">
-                  <i class="btn-icon">💾</i>
-                  {{ isEditMode ? '保存修改' : '添加员工' }}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </transition>
-
-    <!-- 重置密码模态框 -->
-    <transition name="modal">
-      <div v-if="showResetPasswordModal" class="modal-overlay" @click="closeResetPasswordModal">
-        <div class="modal modal-small" @click.stop>
-          <div class="modal-header">
-            <div class="modal-title-section">
-              <h3>重置密码</h3>
-              <p class="modal-subtitle">为员工 {{ resetPasswordEmployee?.name }} 设置新密码</p>
-            </div>
-            <button class="btn-close" @click="closeResetPasswordModal">×</button>
-          </div>
-          
-          <div class="modal-body">
-            <form @submit.prevent="confirmResetPassword">
-              <div class="form-group">
-                <label for="new-password">
-                  <i class="label-icon">🔐</i>
-                  新密码
-                </label>
-                <div class="password-input-wrapper">
-                  <input 
-                    :type="showNewPassword ? 'text' : 'password'"
-                    id="new-password" 
-                    v-model="newPassword" 
-                    placeholder="请输入新密码（6-20位）"
-                    minlength="6"
-                    maxlength="20"
-                    required 
-                  />
-                  <button type="button" @click="toggleNewPasswordVisibility" class="toggle-password">
-                    {{ showNewPassword ? '👁️' : '👁️‍🗨️' }}
+                <div class="modal-actions">
+                  <button type="button" @click="closeResetPasswordModal" class="btn btn-secondary">
+                    取消
+                  </button>
+                  <button type="submit" class="btn btn-primary" :disabled="saving || newPassword !== confirmPassword">
+                    <i class="btn-icon">🔑</i>
+                    确认重置
                   </button>
                 </div>
-                <span class="password-hint">密码长度为6-20位，建议包含字母和数字</span>
-              </div>
-
-              <div class="form-group">
-                <label for="confirm-password">
-                  <i class="label-icon">🔐</i>
-                  确认密码
-                </label>
-                <input 
-                  type="password"
-                  id="confirm-password" 
-                  v-model="confirmPassword" 
-                  placeholder="请再次输入新密码"
-                  required 
-                />
-                <span v-if="newPassword && confirmPassword && newPassword !== confirmPassword" class="error-hint">
-                  两次输入的密码不一致
-                </span>
-              </div>
-
-              <div class="modal-actions">
-                <button type="button" @click="closeResetPasswordModal" class="btn btn-secondary">
-                  取消
-                </button>
-                <button type="submit" class="btn btn-primary" :disabled="loading || newPassword !== confirmPassword">
-                  <i class="btn-icon">🔑</i>
-                  确认重置
-                </button>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
         </div>
-      </div>
-    </transition>
-  </div>
+      </transition>
+    </div>
+  </AdminPage>
 </template>
 
-<script>
-    import headerbar from '@/components/headerbar.uvue';
-    import loginStatusChecker from '@/components/loginStatusChecker.uvue';
-    import { md5 } from 'js-md5';
-export default {
-  name: "employeeManager",
-  components: {
-      headerbar,
-    loginStatusChecker
-  },
-  data() {
-    return {
-        indexDockbar: 5,
-      employees: [],
-      searchText: '',
-      showModal: false,
-      showResetPasswordModal: false,
-      isEditMode: false,
-      loading: false,
-      currentPage: 1,
-      pageSize: 20,
-      admin: false,
-      userid: -1,
-      showPassword: false,
-      showNewPassword: false,
-      newPassword: '',
-      confirmPassword: '',
-      resetPasswordEmployee: null,
-      currentEmployee: {
-        id: null,
-        name: '',
-        password: '',
-        phone: '',
-        region: '',
-        language: '',
-        admin: false,
-        deleted: false,
-        createdAt: ''
-      }
-    };
-  },
-  watch: {
-    searchText() { this.currentPage = 1 },
-    totalPages(total) { this.currentPage = Math.min(this.currentPage, total) }
-  },
-  computed: {
-    totalCount() { return this.employees.length },
-    totalPages() { return Math.max(1, Math.ceil(this.filteredEmployees.length / Number(this.pageSize))) },
-    visibleEmployees() {
-      const size = Number(this.pageSize)
-      const start = (this.currentPage - 1) * size
-      return this.filteredEmployees.slice(start, start + size)
-    },
-    filteredEmployees() {
-      if (!this.searchText) {
-        return this.employees;
-      }
-      return this.employees.filter(employee =>
-        String(employee.id).includes(this.searchText.trim()) ||
-        (employee.name || '').toLowerCase().includes(this.searchText.toLowerCase()) ||
-        (employee.phone || '').toLowerCase().includes(this.searchText.toLowerCase()) ||
-        (employee.region || '').toLowerCase().includes(this.searchText.toLowerCase())
-      );
-    },
-    adminCount() {
-      return this.employees.filter(employee => employee.admin).length;
-    },
-    activeCount() {
-      return this.employees.filter(employee => !employee.deleted).length;
-    }
-  },
-  created() {
-    this.loadEmployees();
-    this.loadUserInfo();
-  },
-  methods: {
-    // 获取Authorization token
-    getAuthToken() {
-      const token = uni.getStorageSync('token');
-      if (!token) {
-        uni.showToast({
-          title: '请先登录',
-          icon: 'none'
-        });
-        uni.navigateTo({
-          url: '/pages/login/login'
-        });
-        return null;
-      }
-      return token;
-    },
+<script setup>
+import AdminPage from '../../components/AdminPage.uvue'
+import ListPager from '../../components/ListPager.uvue'
+import { computed, ref } from 'vue'
+import { md5 } from 'js-md5'
+import { useRecords } from '../../composables/useRecords.js'
+import { employeeApi } from '../../services/admin.js'
+import { logout } from '../../services/client.js'
+import { formatDate } from '../../services/records.js'
 
-    onAdminToggleChange(e) {
-      this.currentEmployee.admin = e.detail.value;
-    },
+const { rows, searchText, currentPage, pageSize, page, loading, saving, error, load, save } =
+  useRecords(employeeApi.list, ['id', 'name', 'phone', 'region'])
+const adminCount = computed(() => rows.value.filter(row => row.admin).length)
+const activeCount = computed(() => rows.value.filter(row => !row.deleted).length)
+const userid = ref(null)
+const currentEmployee = ref(null)
+const isEditMode = computed(() => currentEmployee.value?.id != null)
+const showPassword = ref(false)
+const resetPasswordEmployee = ref(null)
+const newPassword = ref('')
+const confirmPassword = ref('')
+const showNewPassword = ref(false)
 
-    // 处理删除状态切换
-    onDeleteToggleChange(e) {
-      this.currentEmployee.deleted = e.detail.value;
-    },
+function ready(employee) {
+  userid.value = employee.id
+  load()
+}
 
-    loadUserInfo() {
-      const userInfo = uni.getStorageSync('userInfo');
-      if (userInfo && userInfo.id) {
-        this.userid = userInfo.id;
-        this.admin = userInfo.admin || false;
-      } else {
-        this.userid = -1;
-        this.admin = false;
-      }
-    },
-
-    // 加载员工列表
-    async loadEmployees() {
-      const token = this.getAuthToken();
-      if (!token) return;
-
-      this.loading = true;
-      try {
-        const res = await uni.request({
-          url: 'http://127.0.0.1:8083/api/employees',
-          method: 'GET',
-          header: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-        });
-        if (res.statusCode === 200 && res.data.code === 200) {
-          this.employees = res.data.data || [];
-        } else {
-          uni.showToast({
-            title: res.data.message || '获取员工列表失败',
-            icon: 'none'
-          });
-        }
-      } catch (error) {
-        console.error('加载员工失败:', error);
-        uni.showToast({
-          title: '网络错误，请重试',
-          icon: 'none'
-        });
-      } finally {
-        this.loading = false;
-      }
-    },
-
-    // 分页相关方法
-    changePage(page) {
-      if (page < 1 || page > this.totalPages || this.loading) return;
-      this.currentPage = page;
-    },
-
-    changePageSize() {
-      this.currentPage = 1;
-    },
-
-    // 格式化日期
-    formatDate(dateString) {
-      if (!dateString) return '';
-      const date = new Date(dateString);
-      return date.toLocaleDateString('zh-CN');
-    },
-
-    // 获取相对时间
-    getRelativeTime(dateString) {
-      if (!dateString) return '';
-      const date = new Date(dateString);
-      const now = new Date();
-      const diffTime = Math.abs(now - date);
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      
-      if (diffDays === 1) return '1天前';
-      if (diffDays < 30) return `${diffDays}天前`;
-      if (diffDays < 365) return `${Math.floor(diffDays / 30)}个月前`;
-      return `${Math.floor(diffDays / 365)}年前`;
-    },
-
-
-
-    openAddModal() {
-      this.isEditMode = false;
-      this.currentEmployee = {
-        id: null,
-        name: '',
-        password: '',
-        phone: '',
-        region: '',
-        language: '',
-        admin: false,
-        deleted: false,
-        createdAt: ''
-      };
-      this.showPassword = false;
-      this.showModal = true;
-    },
-
-    openEditModal(employee) {
-      this.isEditMode = true;
-      this.currentEmployee = { 
-        ...employee,
-        password: '' // 编辑时不显示密码
-      };
-      this.showModal = true;
-    },
-
-    closeModal() {
-      this.showModal = false;
-      this.showPassword = false;
-      this.currentEmployee = {
-        id: null,
-        name: '',
-        password: '',
-        phone: '',
-        region: '',
-        language: '',
-        admin: false,
-        deleted: false,
-        createdAt: ''
-      };
-    },
-
-    // 切换密码可见性
-    togglePasswordVisibility() {
-      this.showPassword = !this.showPassword;
-    },
-
-    toggleNewPasswordVisibility() {
-      this.showNewPassword = !this.showNewPassword;
-    },
-
-    // 打开重置密码模态框
-    resetPassword(employee) {
-      this.resetPasswordEmployee = employee;
-      this.newPassword = '';
-      this.confirmPassword = '';
-      this.showNewPassword = false;
-      this.showResetPasswordModal = true;
-    },
-
-    // 关闭重置密码模态框
-    closeResetPasswordModal() {
-      this.showResetPasswordModal = false;
-      this.resetPasswordEmployee = null;
-      this.newPassword = '';
-      this.confirmPassword = '';
-      this.showNewPassword = false;
-    },
-
-    // 确认重置密码
-    async confirmResetPassword() {
-      if (!this.newPassword || this.newPassword.length < 6) {
-        uni.showToast({ title: '密码至少 6 位', icon: 'none' });
-        return;
-      }
-      if (this.newPassword !== this.confirmPassword) {
-        uni.showToast({
-          title: '两次输入的密码不一致',
-          icon: 'none'
-        });
-        return;
-      }
-
-      const token = this.getAuthToken();
-      if (!token) return;
-
-      this.loading = true;
-      try {
-        const res = await uni.request({
-          url: 'http://127.0.0.1:8083/api/employees/reset-password',
-          method: 'PUT',
-          header: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          data: {
-            id: this.resetPasswordEmployee.id,
-            password: md5(this.newPassword)
-          }
-        });
-
-        if (res.statusCode === 200 && res.data.code === 200) {
-          uni.showToast({
-            title: '密码重置成功',
-            icon: 'success'
-          });
-          if (this.resetPasswordEmployee.id === uni.getStorageSync('userInfo')?.id) {
-            for (const key of ['token', 'expiration', 'userInfo']) uni.removeStorageSync(key);
-            uni.reLaunch({ url: '/pages/login/login' });
-          }
-          this.closeResetPasswordModal();
-        } else {
-          uni.showToast({
-            title: res.data.message || '密码重置失败',
-            icon: 'none'
-          });
-        }
-      } catch (error) {
-        console.error('重置密码失败:', error);
-        uni.showToast({
-          title: '网络错误，请重试',
-          icon: 'none'
-        });
-      } finally {
-        this.loading = false;
-      }
-    },
-
-    // 保存员工（添加或修改）
-    async saveEmployee() {
-      const token = this.getAuthToken();
-      if (!token) return;
-
-      if (!this.currentEmployee.name || !this.currentEmployee.phone || !this.currentEmployee.region) {
-        uni.showToast({
-          title: '请填写完整信息',
-          icon: 'none'
-        });
-        return;
-      }
-
-      // 添加模式下验证密码
-      if (!this.isEditMode && !this.currentEmployee.password) {
-        uni.showToast({
-          title: '请输入密码',
-          icon: 'none'
-        });
-        return;
-      }
-
-      if (!this.isEditMode && this.currentEmployee.password.length < 6) {
-        uni.showToast({
-          title: '密码至少6位',
-          icon: 'none'
-        });
-        return;
-      }
-
-      this.loading = true;
-      try {
-        const employeeData = {
-          name: this.currentEmployee.name,
-          phone: this.currentEmployee.phone,
-          region: this.currentEmployee.region,
-          language: this.currentEmployee.language,
-          admin: this.currentEmployee.admin,
-          deleted: this.currentEmployee.deleted,
-          createdAt: this.currentEmployee.createdAt ? this.currentEmployee.createdAt : new Date().toISOString()
-        };
-
-        // 添加模式时包含密码
-        if (!this.isEditMode) {
-          employeeData.password = md5(this.currentEmployee.password);
-        }
-
-        let url, method;
-        if (this.isEditMode) {
-          url = 'http://127.0.0.1:8083/api/employees/update';
-          method = 'PUT';
-          employeeData.id = this.currentEmployee.id;
-        } else {
-          url = 'http://127.0.0.1:8083/api/employees/add';
-          method = 'POST';
-        }
-
-        const res = await uni.request({
-          url: url,
-          method: method,
-          header: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          data: employeeData
-        });
-
-        if (res.statusCode === 200 && res.data.code === 200) {
-          uni.showToast({
-            title: this.isEditMode ? '修改成功' : '添加成功',
-            icon: 'success'
-          });
-          this.closeModal();
-          this.loadEmployees(); // 重新加载列表
-        } else {
-          uni.showToast({
-            title: res.data.message || (this.isEditMode ? '修改失败' : '添加失败'),
-            icon: 'none'
-          });
-        }
-      } catch (error) {
-        console.error('保存员工失败:', error);
-        uni.showToast({
-          title: '网络错误，请重试',
-          icon: 'none'
-        });
-      } finally {
-        this.loading = false;
-      }
-    },
-
-    // 切换管理员状态
-    async toggleAdminStatus(employee) {
-      const token = this.getAuthToken();
-      if (!token) return;
-
-      const updatedEmployee = {
-        ...employee,
-        admin: !employee.admin
-      };
-
-      try {
-        const res = await uni.request({
-          url: 'http://127.0.0.1:8083/api/employees/update',
-          method: 'PUT',
-          header: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          data: updatedEmployee
-        });
-
-        if (res.statusCode === 200 && res.data.code === 200) {
-          employee.admin = !employee.admin;
-          uni.showToast({
-            title: employee.admin ? '已设为管理员' : '已取消管理员',
-            icon: 'success'
-          });
-        } else {
-          uni.showToast({
-            title: res.data.message || '状态修改失败',
-            icon: 'none'
-          });
-        }
-      } catch (error) {
-        console.error('切换管理员状态失败:', error);
-        uni.showToast({
-          title: '网络错误，请重试',
-          icon: 'none'
-        });
-      }
-    },
-
-    // 切换删除状态
-    async toggleDeleteStatus(employee) {
-      const action = employee.deleted ? '恢复' : '删除';
-      const result = await new Promise((resolve) => {
-        uni.showModal({
-          title: `确认${action}`,
-          content: `确定要${action}这位员工吗？`,
-          success: (res) => {
-            resolve(res.confirm);
-          }
-        });
-      });
-
-      if (!result) return;
-
-      const token = this.getAuthToken();
-      if (!token) return;
-
-      const updatedEmployee = {
-        ...employee,
-        deleted: !employee.deleted
-      };
-
-      try {
-        const res = await uni.request({
-          url: 'http://127.0.0.1:8083/api/employees/update', // 修复：添加了缺失的 's'
-          method: 'PUT',
-          header: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          data: updatedEmployee
-        });
-
-        if (res.statusCode === 200 && res.data.code === 200) {
-          employee.deleted = !employee.deleted;
-          uni.showToast({
-            title: employee.deleted ? '已删除' : '已恢复',
-            icon: 'success'
-          });
-        } else {
-          uni.showToast({
-            title: res.data.message || '状态修改失败',
-            icon: 'none'
-          });
-        }
-      } catch (error) {
-        console.error('切换删除状态失败:', error);
-        uni.showToast({
-          title: '网络错误，请重试',
-          icon: 'none'
-        });
-      }
-    },
-
-    clearSearch() {
-      this.searchText = '';
-    }
+function edit(employee) {
+  currentEmployee.value = {
+    name: '', phone: '', region: 'CN', language: 'zh-CN', admin: false, deleted: false,
+    ...employee, password: ''
   }
-};
+  showPassword.value = false
+}
+
+function closeModal() {
+  if (!saving.value) currentEmployee.value = null
+}
+
+function saveEmployee() {
+  return save(async () => {
+    const { id, name, phone, language, region, admin, deleted, password } = currentEmployee.value
+    if (!name.trim() || !phone.trim() || !region.trim() || !language) throw new Error('请填写完整信息')
+    const employee = { id, name: name.trim(), phone: phone.trim(), language, region: region.trim(), admin, deleted }
+    if (id == null) {
+      if (password.length < 6) throw new Error('密码至少 6 位')
+      employee.password = md5(password)
+    }
+    await employeeApi.save(employee)
+    currentEmployee.value = null
+    await load()
+  }, '员工信息已保存')
+}
+
+async function toggleEmployee(employee, field) {
+  if (field === 'deleted') {
+    const action = employee.deleted ? '恢复' : '删除'
+    const result = await uni.showModal({ title: '确认' + action, content: '确定' + action + '这位员工吗？' })
+    if (!result.confirm) return
+  }
+  await save(async () => {
+    const updated = await employeeApi.save({ ...employee, [field]: !employee[field] })
+    Object.assign(employee, updated)
+  }, '员工状态已更新')
+}
+
+function resetPassword(employee) {
+  resetPasswordEmployee.value = employee
+  newPassword.value = ''
+  confirmPassword.value = ''
+  showNewPassword.value = false
+}
+
+function closeResetPasswordModal() {
+  if (!saving.value) resetPassword(null)
+}
+
+function confirmResetPassword() {
+  return save(async () => {
+    if (newPassword.value.length < 6) throw new Error('密码至少 6 位')
+    if (newPassword.value !== confirmPassword.value) throw new Error('两次密码不一致')
+    const id = resetPasswordEmployee.value.id
+    await employeeApi.reset(id, md5(newPassword.value))
+    resetPassword(null)
+    if (id === userid.value) logout()
+  }, '密码已重置')
+}
 </script>
 
-<style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-/* 全局样式 */
-* {
-  box-sizing: border-box;
-}
-
-.employee-container {
-  width: 100%;
-  min-height: 100vh;
-  padding: 16px;
-  background: #f5f7fa;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: #2d3748;
-}
-
-/* 工具栏 */
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  background: white;
-  padding: 16px;
-  border-radius: 12px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
-}
-
-.search-section {
-  flex: 1;
-  max-width: 350px;
-}
-
-.search-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.search-icon {
-  position: absolute;
-  left: 10px;
-  color: #a0aec0;
-  z-index: 1;
-  font-size: 14px;
-}
-
-.search-input {
-  width: 100%;
-  padding: 10px 14px 10px 32px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background-color: #f7fafc;
-  font-size: 13px;
-  transition: all 0.2s;
-  outline: none;
-}
-
-.search-input:focus {
-  border-color: #667eea;
-  background-color: white;
-  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
-}
-
-.clear-search {
-  position: absolute;
-  right: 10px;
-  cursor: pointer;
-  color: #a0aec0;
-  font-size: 16px;
-  transition: color 0.2s;
-}
-
-.clear-search:hover {
-  color: #718096;
-}
-
-.toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.stats-info {
-  display: flex;
-  gap: 12px;
-}
-
-.stats-item {
-  font-size: 13px;
-  color: #718096;
-  font-weight: 500;
-}
-
-/* 按钮样式 */
-.btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  text-decoration: none;
-}
-
-.btn:active {
-  transform: translateY(1px);
-}
-
-.btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-}
-
-.btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-}
-
-.btn-secondary {
-  background: #edf2f7;
-  color: #4a5568;
-}
-
-.btn-secondary:hover {
-  background: #e2e8f0;
-}
-
-/* 员工列表容器 */
-.employee-list-container {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-}
-
-/* 表格样式 */
-.employee-table-wrapper {
-  overflow-x: auto;
-}
-
-.employee-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.employee-table th {
-  background: #f7fafc;
-  padding: 12px;
-  text-align: left;
-  font-weight: 600;
-  color: #4a5568;
-  border-bottom: 1px solid #e2e8f0;
-  font-size: 13px;
-}
-
-.employee-table td {
-  padding: 12px;
-  border-bottom: 1px solid #f1f5f9;
-  font-size: 13px;
-}
-
-.employee-row:hover {
-  background: #f7fafc;
-}
+<style scoped lang="scss">
+@use "../../styles/management";
 
 .employee-info {
   display: flex;
@@ -1162,24 +562,6 @@ export default {
   width: fit-content;
 }
 
-.action-buttons {
-  display: flex;
-  gap: 6px;
-}
-
-.btn-action {
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  font-size: 12px;
-}
-
 .btn-edit {
   background: #e6fffa;
   color: #319795;
@@ -1207,69 +589,6 @@ export default {
   background: #feb2b2;
 }
 
-/* 空状态 */
-.empty-state {
-  text-align: center;
-  padding: 40px 20px;
-}
-
-.empty-icon {
-  font-size: 3rem;
-  margin-bottom: 16px;
-}
-
-.empty-state h3 {
-  font-size: 1.3rem;
-  font-weight: 600;
-  color: #2d3748;
-  margin: 0 0 6px 0;
-}
-
-.empty-state p {
-  color: #718096;
-  margin: 0 0 20px 0;
-  font-size: 14px;
-}
-
-/* 加载状态 */
-.loading-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px;
-}
-
-.loading-spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid #e2e8f0;
-  border-top: 3px solid #667eea;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 12px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-/* 模态框 */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  backdrop-filter: blur(6px);
-}
-
 .modal {
   background: white;
   border-radius: 16px;
@@ -1278,50 +597,6 @@ export default {
   max-width: 90vw;
   max-height: 90vh;
   overflow-y: auto;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding: 20px 20px 0 20px;
-}
-
-.modal-title-section h3 {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: #1a202c;
-  margin: 0 0 3px 0;
-}
-
-.modal-subtitle {
-  font-size: 0.85rem;
-  color: #718096;
-  margin: 0;
-}
-
-.btn-close {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: #f7fafc;
-  border-radius: 6px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  font-size: 18px;
-  color: #a0aec0;
-}
-
-.btn-close:hover {
-  background: #edf2f7;
-  color: #718096;
-}
-
-.modal-body {
-  padding: 20px;
 }
 
 .form-grid {
@@ -1455,104 +730,35 @@ export default {
 .toggle-switch input[type="checkbox"]:checked + .toggle-label.delete-toggle {
   background: linear-gradient(135deg, #e53e3e 0%, #c53030 100%);
 }
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid #e2e8f0;
-}
-
-/* 动画 */
-.modal-enter-active, .modal-leave-active {
-  transition: all 0.3s ease;
-}
-
-.modal-enter-from, .modal-leave-to {
-  opacity: 0;
-  transform: scale(0.95);
-}
-
-/* 分页样式 */
-.pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px;
-  border-top: 1px solid #e2e8f0;
-  background: #f7fafc;
-}
-
-.btn-page {
-  padding: 8px 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  background: white;
-  color: #4a5568;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-page:hover:not(:disabled) {
-  background: #edf2f7;
-  border-color: #cbd5e0;
-}
-
-.btn-page:disabled {
-  background: #f7fafc;
-  color: #a0aec0;
-  cursor: not-allowed;
-}
-
-.page-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  color: #718096;
-}
-
-.page-size-select {
-  padding: 4px 8px;
-  border: 1px solid #e2e8f0;
-  border-radius: 4px;
-  background: white;
-  font-size: 12px;
-  outline: none;
-}
-
-/* 响应式设计 */
 @media (max-width: 768px) {
-  .employee-container {
+  .records-container {
     padding: 12px;
   }
-  
+
   .toolbar {
     flex-direction: column;
     gap: 12px;
     align-items: stretch;
   }
-  
+
   .toolbar-actions {
     justify-content: space-between;
   }
-  
-  .employee-table {
+
+  .records-table {
     font-size: 12px;
   }
-  
-  .employee-table th,
-  .employee-table td {
+
+  .records-table th,
+  .records-table td {
     padding: 8px 6px;
   }
-  
+
   .modal {
     width: 95vw;
     margin: 16px;
   }
-  
+
   .form-grid {
     grid-template-columns: 1fr;
   }
@@ -1563,23 +769,21 @@ export default {
     flex-direction: column;
     gap: 6px;
   }
-  
+
   .modal-actions {
     flex-direction: column;
   }
-  
+
   .action-buttons {
     flex-direction: column;
   }
-  
+
   .employee-info {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
   }
 }
-
-/* 密码输入框样式 */
 .password-input-wrapper {
   position: relative;
   display: flex;
@@ -1614,8 +818,6 @@ export default {
   margin-top: 4px;
   display: block;
 }
-
-/* 重置密码按钮样式 */
 .btn-reset {
   background: #fef5e7;
   color: #d69e2e;
@@ -1624,14 +826,10 @@ export default {
 .btn-reset:hover {
   background: #faf089;
 }
-
-/* 小号模态框 */
 .modal-small {
   width: 450px;
   max-width: 90vw;
 }
-
-/* 表单组样式调整 */
 .form-group-full {
   grid-column: 1 / -1;
 }

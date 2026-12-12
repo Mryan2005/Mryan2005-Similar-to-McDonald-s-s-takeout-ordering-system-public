@@ -70,242 +70,46 @@
     <!-- #endif -->
 </template>
 
-<script lang="ts">
-import type { Employee } from "@/interface/employee.uts";
-import { md5 } from "js-md5";
+<script setup>
+import { reactive, ref } from 'vue'
+import { md5 } from 'js-md5'
+import { login } from '../../services/client.js'
 
-// 定义接口类型
-interface LoginResponse {
-    success: boolean;
-    data?: {
-        token: string;
-        expiration: number;
-        userInfo: Employee;
-    };
-    message?: string;
+const rememberedId = uni.getStorageSync('rememberedUsername')
+uni.removeStorageSync('rememberedPassword')
+const loginForm = reactive({ id: String(rememberedId || ''), password: '', rememberMe: !!rememberedId })
+const errors = reactive({ id: '', password: '' })
+const loading = ref(false)
+
+function validateUsername() {
+    errors.id = /^[1-9][0-9]*$/.test(loginForm.id.trim()) ? '' : '请输入有效工号'
 }
 
-interface ApiResult {
-    code: number;
-    message?: string;
-    msg?: string;
-    data?: {
-        token?: string;
-        expiration: number;
-        employee: Employee;
-    };
-    token?: string;
+function validatePassword() {
+    errors.password = loginForm.password.length >= 6 ? '' : '密码至少 6 位'
 }
 
-export default {
-    data() {
-        return {
-            loginForm: {
-                id: '',
-                password: '',
-                rememberMe: false
-            },
-            errors: {
-                id: '',
-                password: ''
-            },
-            loading: false,
-            baseURL: 'http://127.0.0.1:8083/auth'
-        }
-    },
-    mounted() {
-        // 检查是否有记住的登录信息
-        this.loadRememberedCredentials();
-    },
-    methods: {
-        /**
-         * 验证用户名
-         * @return { boolean } 用户名是否为空
-        */
-        validateUsername(): boolean {
-            if (!/^[1-9][0-9]*$/.test(String(this.loginForm.id || '').trim())) {
-                this.errors.id = '请输入编号';
-                return false;
-            }
-            this.errors.id = '';
-            return true;
-        },
-        
-        /**
-        * 验证密码
-        * @return { boolean } 密码是否为空
-        */
-        validatePassword(): boolean {
-            if (!this.loginForm.password) {
-                this.errors.password = '请输入密码';
-                return false;
-            }
-            if (this.loginForm.password.length < 6) {
-                this.errors.password = '密码至少6个字符';
-                return false;
-            }
-            this.errors.password = '';
-            return true;
-        },
-        
-        /** 
-         * 验证表单
-         *  @return { boolean } 用户名和密码是否符合要求
-         */
-        validateForm(): boolean {
-            const usernameValid = this.validateUsername();
-            const passwordValid = this.validatePassword();
-            return usernameValid && passwordValid;
-        },
-        
-        /** 
-         * 处理登录
-         */
-        async handleLogin() {
-            if (this.loading || !this.validateForm()) {
-                return;
-            }
-            
-            this.loading = true;
-            
-            try {
-                // 调用登录API
-                const response = await this.loginApi(this.loginForm) as LoginResponse;
-                
-                if (response.success) {
-                    // 保存登录状态
-                    this.saveLoginState(response.data!);
-                    
-                    // 记住工号功能
-                    if (this.loginForm.rememberMe) {
-                        this.saveCredentials();
-                    } else {
-                        this.clearCredentials();
-                    }
-                    
-                    // 登录成功提示
-                    uni.showToast({
-                        title: '登录成功',
-                        icon: 'success'
-                    });
-                    
-                    // 跳转到主页
-                    setTimeout(() => {
-                        uni.reLaunch({
-                            url: '/pages/index/index'
-                        });
-                    }, 1000);
-                } else {
-                    uni.showToast({
-                        title: response.message || '登录失败',
-                        icon: 'none'
-                    });
-                }
-            } catch (error) {
-                console.error('登录错误:', error);
-                uni.showToast({
-                    title: '网络错误，请重试',
-                    icon: 'none'
-                });
-            } finally {
-                this.loading = false;
-            }
-        },
-        
-        // 登录API
-        async loginApi(loginData: any): Promise<LoginResponse> {
-            return new Promise((resolve, reject) => {
-                uni.request({
-                    url: `${this.baseURL}/employee/login`,
-                    method: 'POST',
-                    header: {
-                        'Content-Type': 'application/json'
-                    },
-                    data: {
-                        id: Number(loginData.id),
-                        password: md5(loginData.password)
-                    },
-                    timeout: 10000,
-                    success: (response) => {
-                        // 处理响应
-                        if (response.statusCode === 200) {
-                            const result = response.data as ApiResult;
-                            
-                            // 根据后端返回的数据结构调整
-                            if (result.code === 200) {
-                                resolve({
-                                    success: true,
-                                    data: {
-                                        expiration: result.data!.expiration,
-                                        token: result.data!.token!,
-                                        userInfo: result.data!.employee,
-                                    }
-                                });
-                            } else {
-                                resolve({
-                                    success: false,
-                                    message: result.message || result.msg || '登录失败'
-                                });
-                            }
-                        } else {
-                            const result = response.data as ApiResult;
-                            resolve({
-                                success: false,
-                                message: result?.message || '登录失败，请检查工号和密码'
-                            });
-                        }
-                    },
-                    fail: (error) => {
-                        console.error('登录请求异常:', error);
-                        reject(new Error('网络连接失败，请检查服务器地址'));
-                    }
-                });
-            });
-        },
-        
-        // 保存登录状态
-        saveLoginState(data: { token: string; expiration: number; userInfo: Employee }) {
-            const currentTime = Date.now();
-            const expirationTime = currentTime + Number(data.expiration);
-
-            uni.setStorageSync('token', data.token);
-            uni.setStorageSync('expiration', expirationTime.toString());
-            uni.setStorageSync('userInfo', data.userInfo);
-
-        },
-
-        // 保存记住的凭据
-        saveCredentials() {
-            uni.setStorageSync('rememberedUsername', this.loginForm.id);
-            uni.removeStorageSync('rememberedPassword');
-        },
-        
-        // 清除记住的凭据
-        clearCredentials() {
-            uni.removeStorageSync('rememberedUsername');
-            uni.removeStorageSync('rememberedPassword');
-        },
-        
-        // 加载记住的凭据
-        loadRememberedCredentials() {
-            const username = uni.getStorageSync('rememberedUsername') as string;
-            uni.removeStorageSync('rememberedPassword');
-            
-            if (username) {
-                this.loginForm.id = username;
-                this.loginForm.rememberMe = true;
-            }
-        },
-        
-        // 处理忘记密码
-        handleForgotPassword() {
-            uni.showModal({
-                title: '重置密码',
-                content: '请联系系统管理员重置密码',
-                showCancel: false
-            });
-        }
+async function handleLogin() {
+    if (loading.value) return
+    validateUsername()
+    validatePassword()
+    if (errors.id || errors.password) return
+    loading.value = true
+    try {
+        await login(Number(loginForm.id), md5(loginForm.password))
+        loginForm.password = ''
+        if (loginForm.rememberMe) uni.setStorageSync('rememberedUsername', loginForm.id.trim())
+        else uni.removeStorageSync('rememberedUsername')
+        uni.reLaunch({ url: '/pages/index/index' })
+    } catch (error) {
+        uni.showToast({ title: error.message, icon: 'none' })
+    } finally {
+        loading.value = false
     }
+}
+
+function handleForgotPassword() {
+    uni.showModal({ title: '重置密码', content: '请联系系统管理员重置密码', showCancel: false })
 }
 </script>
 

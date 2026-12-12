@@ -1,830 +1,268 @@
 <template>
-  <loginStatusChecker></loginStatusChecker>
-  <headerbar class="header" :activeIndex="indexDockbar"></headerbar>
-  <div class="combo-container">
-    <!-- 工具栏 -->
-    <div class="toolbar">
-      <div class="search-section">
-        <div class="search-wrapper">
-          <i class="search-icon">🔍</i>
-          <input 
-            type="text" 
-            v-model="searchText" 
-            placeholder="搜索套餐名称或描述..." 
-            class="search-input" 
-          />
-          <span v-if="searchText" @click="clearSearch" class="clear-search">×</span>
-        </div>
-      </div>
-      
-      <div class="toolbar-actions">
-        <div class="stats-info">
-          <span class="stats-item">总套餐: {{ totalCount }}</span>
-          <span class="stats-item">在售: {{ availableCount }}</span>
-          <span class="stats-item">特色: {{ featuredCount }}</span>
-        </div>
-        <button @click="openAddModal" class="btn btn-primary">
-          <i class="btn-icon">+</i>
-          添加套餐
-        </button>
-      </div>
-    </div>
-
-    <!-- 套餐列表 -->
-    <div class="combo-list-container">
-      <!-- 加载状态 -->
-      <div v-if="loading" class="loading-state">
-        <div class="loading-spinner"></div>
-        <p>加载中...</p>
-      </div>
-
-      <!-- 套餐表格 -->
-      <div v-else-if="filteredCombos.length > 0" class="combo-table-wrapper">
-        <table class="combo-table">
-          <thead>
-            <tr>
-              <th>套餐信息</th>
-              <th>价格</th>
-              <th>状态</th>
-              <th>创建时间</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="combo in visibleCombos" :key="combo.id" class="combo-row">
-              <td>
-                <div class="combo-info">
-                  <div class="combo-image">
-                    <img v-if="combo.imageUrl" :src="combo.imageUrl" :alt="combo.name" />
-                    <div v-else class="combo-placeholder">🍱</div>
-                  </div>
-                  <div class="combo-details">
-                    <div class="combo-name">
-                      {{ combo.name }}
-                      <span v-if="combo.isFeatured" class="featured-badge">⭐</span>
-                    </div>
-                    <div class="combo-description">{{ combo.description || '暂无描述' }}</div>
-                    <div class="combo-id">ID: {{ combo.id }}</div>
-                  </div>
-                </div>
-              </td>
-              <td>
-                <div class="price-info">
-                  <div class="current-price">¥{{ combo.price }}</div>
-                </div>
-              </td>
-              <td>
-                <div class="status-badges">
-                  <span class="status-badge" :class="{ 'available': combo.isAvailable }">
-                    {{ combo.isAvailable ? '在售' : '停售' }}
-                  </span>
-                  <span v-if="combo.isFeatured" class="featured-status">特色</span>
-                </div>
-              </td>
-              <td>
-                <div class="time-info">
-                  <div class="create-time">{{ formatDate(combo.createdAt) }}</div>
-                  <div v-if="combo.updatedAt" class="update-time">
-                    更新: {{ formatDate(combo.updatedAt) }}
-                  </div>
-                </div>
-              </td>
-              <td>
-                <div class="action-buttons">
-                  <button @click="openEditModal(combo)" class="btn-action btn-edit" title="编辑">
-                    ✏️
-                  </button>
-                  <button @click="toggleStatus(combo)" class="btn-action btn-toggle" title="切换状态">
-                    {{ combo.isAvailable ? '⏸️' : '▶️' }}
-                  </button>
-                  <button @click="toggleFeatured(combo)" class="btn-action btn-featured" title="切换特色">
-                    {{ combo.isFeatured ? '⭐' : '☆' }}
-                  </button>
-                  <button @click="deleteCombo(combo.id)" class="btn-action btn-delete" title="删除">
-                    🗑️
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        
-        <!-- 分页器 -->
-        <div class="pagination">
-          <button 
-            @click="changePage(currentPage - 1)" 
-            :disabled="currentPage <= 1 || loading"
-            class="btn-page"
-          >
-            上一页
-          </button>
-          
-          <div class="page-info">
-            <span>第 {{ currentPage }} 页，共 {{ totalPages }} 页</span>
-            <select v-model="pageSize" @change="changePageSize" class="page-size-select">
-              <option value="10">10条/页</option>
-              <option value="20">20条/页</option>
-              <option value="50">50条/页</option>
-            </select>
+  <AdminPage :activeIndex="4" @ready="load">
+    <div class="records-container">
+      <!-- 工具栏 -->
+      <div class="toolbar">
+        <div class="search-section">
+          <div class="search-wrapper">
+            <i class="search-icon">🔍</i>
+            <input
+              type="text"
+              v-model="searchText"
+              placeholder="搜索套餐名称或描述..."
+              class="search-input"
+            />
+            <span v-if="searchText" @click="searchText = ''" class="clear-search">×</span>
           </div>
-          
-          <button 
-            @click="changePage(currentPage + 1)" 
-            :disabled="currentPage >= totalPages || loading"
-            class="btn-page"
-          >
-            下一页
+        </div>
+
+        <div class="toolbar-actions">
+          <div class="stats-info">
+            <span class="stats-item">总套餐: {{ rows.length }}</span>
+            <span class="stats-item">在售: {{ availableCount }}</span>
+            <span class="stats-item">特色: {{ featuredCount }}</span>
+          </div>
+          <button @click="edit()" class="btn btn-primary">
+            <i class="btn-icon">+</i>
+            添加套餐
           </button>
         </div>
       </div>
 
-      <!-- 空状态 -->
-      <div v-else class="empty-state">
-        <div class="empty-icon">🍱</div>
-        <h3>{{ searchText ? '未找到相关套餐' : '暂无套餐' }}</h3>
-        <p>{{ searchText ? '请尝试其他关键词' : '点击"添加套餐"开始创建您的第一个套餐' }}</p>
-        <button v-if="!searchText" @click="openAddModal" class="btn btn-primary">
-          添加第一个套餐
-        </button>
+      <!-- 套餐列表 -->
+      <div class="records-list-container">
+        <!-- 加载状态 -->
+        <div v-if="loading" class="loading-state">
+          <div class="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+
+        <!-- 套餐表格 -->
+        <div v-else-if="error" class="empty-state">
+          <p>{{ error }}</p>
+          <button class="btn btn-secondary" @click="load">重试</button>
+        </div>
+        <div v-else-if="page.rows.length > 0" class="records-table-wrapper">
+          <table class="records-table">
+            <thead>
+              <tr>
+                <th>套餐信息</th>
+                <th>价格</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="combo in page.rows" :key="combo.id" class="records-row">
+                <td>
+                  <div class="combo-info">
+                    <div class="combo-image">
+                      <img v-if="combo.imageUrl" :src="imageUrl(combo.imageUrl)" :alt="combo.name" />
+                      <div v-else class="combo-placeholder">🍱</div>
+                    </div>
+                    <div class="combo-details">
+                      <div class="combo-name">
+                        {{ combo.name }}
+                        <span v-if="combo.isFeatured" class="featured-badge">⭐</span>
+                      </div>
+                      <div class="combo-description">{{ combo.description || '暂无描述' }}</div>
+                      <div class="combo-id">ID: {{ combo.id }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="price-info">
+                    <div class="current-price">¥{{ combo.price }}</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="status-badges">
+                    <span class="status-badge" :class="{ 'available': combo.isAvailable }">
+                      {{ combo.isAvailable ? '在售' : '停售' }}
+                    </span>
+                    <span v-if="combo.isFeatured" class="featured-status">特色</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="time-info">
+                    <div class="create-time">{{ formatDate(combo.createdAt) }}</div>
+                    <div v-if="combo.updatedAt" class="update-time">
+                      更新: {{ formatDate(combo.updatedAt) }}
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <button @click="edit(combo)" class="btn-action btn-edit" title="编辑">
+                      ✏️
+                    </button>
+                    <button @click="toggle(combo, 'isAvailable')" class="btn-action btn-toggle" title="切换状态">
+                      {{ combo.isAvailable ? '⏸️' : '▶️' }}
+                    </button>
+                    <button @click="toggle(combo, 'isFeatured')" class="btn-action btn-featured" title="切换特色">
+                      {{ combo.isFeatured ? '⭐' : '☆' }}
+                    </button>
+                    <button @click="remove(combo)" class="btn-action btn-delete" title="删除">
+                      🗑️
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- 分页器 -->
+          <ListPager v-model:page="currentPage" v-model:size="pageSize" :pages="page.pages" />
+        </div>
+
+        <!-- 空状态 -->
+        <div v-else class="empty-state">
+          <div class="empty-icon">🍱</div>
+          <h3>{{ searchText ? '未找到相关套餐' : '暂无套餐' }}</h3>
+          <p>{{ searchText ? '请尝试其他关键词' : '点击"添加套餐"开始创建您的第一个套餐' }}</p>
+          <button v-if="!searchText" @click="edit()" class="btn btn-primary">
+            添加第一个套餐
+          </button>
+        </div>
       </div>
-    </div>
 
-    <!-- 模态框 -->
-    <transition name="modal">
-      <div v-if="showModal" class="modal-overlay" @click="closeModal">
-        <div class="modal" @click.stop>
-          <div class="modal-header">
-            <div class="modal-title-section">
-              <h3>{{ isEditMode ? '编辑套餐' : '添加套餐' }}</h3>
-              <p class="modal-subtitle">{{ isEditMode ? '修改套餐信息' : '填写套餐详细信息' }}</p>
-            </div>
-            <button class="btn-close" @click="closeModal">×</button>
-          </div>
-          
-          <div class="modal-body">
-            <div class="form-wrapper">
-              <div class="form-grid">
-                <div class="form-group">
-                  <label for="combo-name">
-                    <i class="label-icon">🍱</i>
-                    套餐名称
-                  </label>
-                  <input 
-                    type="text" 
-                    id="combo-name" 
-                    v-model="currentCombo.name" 
-                    placeholder="请输入套餐名称"
-                    required 
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label for="combo-price">
-                    <i class="label-icon">💰</i>
-                    套餐价格 (元)
-                  </label>
-                  <input 
-                    type="number" 
-                    id="combo-price" 
-                    v-model="currentCombo.price" 
-                    placeholder="请输入套餐价格"
-                    step="0.01"
-                    min="0"
-                    required 
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label for="combo-image">
-                    <i class="label-icon">📷</i>
-                    图片URL
-                  </label>
-                  <input 
-                    type="url" 
-                    id="combo-image" 
-                    v-model="currentCombo.imageUrl" 
-                    placeholder="请输入图片链接"
-                  />
-                </div>
-
-                <div class="form-group form-group-full">
-                  <label for="combo-description">
-                    <i class="label-icon">📝</i>
-                    描述
-                  </label>
-                  <textarea 
-                    id="combo-description" 
-                    v-model="currentCombo.description" 
-                    placeholder="请输入套餐描述"
-                    rows="3"
-                  ></textarea>
-                </div>
-
-                <div class="form-group form-group-full">
-                  <label for="combo-items">套餐内容（菜品编号，以逗号分隔）</label>
-                  <input id="combo-items" class="form-input" v-model="currentCombo.items" />
-                </div>
-                <div class="form-group form-group-toggle">
-                  <label class="toggle-main-label">
-                    <i class="label-icon">✅</i>
-                    销售状态
-                  </label>
-                  <div class="toggle-container">
-                    <span class="toggle-text">{{ currentCombo.isAvailable ? '在售' : '停售' }}</span>
-                    <div class="toggle-switch">
-                      <switch :checked="currentCombo.isAvailable" @change="handleStatusChange" />
-                    </div>
-                  </div>
-                </div>
-
-                <div class="form-group form-group-toggle">
-                  <label class="toggle-main-label">
-                    <i class="label-icon">⭐</i>
-                    特色套餐
-                  </label>
-                  <div class="toggle-container">
-                    <span class="toggle-text">{{ currentCombo.isFeatured ? '特色' : '普通' }}</span>
-                    <div class="toggle-switch">
-                      <switch :checked="currentCombo.isFeatured" @change="handleFeaturedChange" />
-                    </div>
-                  </div>
-                </div>
+      <!-- 模态框 -->
+      <transition name="modal">
+        <div v-if="draft" class="modal-overlay" @click="closeModal">
+          <div class="modal" @click.stop>
+            <div class="modal-header">
+              <div class="modal-title-section">
+                <h3>{{ isEditMode ? '编辑套餐' : '添加套餐' }}</h3>
+                <p class="modal-subtitle">{{ isEditMode ? '修改套餐信息' : '填写套餐详细信息' }}</p>
               </div>
+              <button class="btn-close" @click="closeModal">×</button>
+            </div>
 
-              <div class="modal-actions">
-                <button type="button" @click="closeModal" class="btn btn-secondary">
-                  取消
-                </button>
-                <button type="button" @click="saveCombo" class="btn btn-primary">
-                  <i class="btn-icon">💾</i>
-                  {{ isEditMode ? '保存修改' : '添加套餐' }}
-                </button>
+            <div class="modal-body">
+              <div class="form-wrapper">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="combo-name">
+                      <i class="label-icon">🍱</i>
+                      套餐名称
+                    </label>
+                    <input
+                      type="text"
+                      id="combo-name"
+                      v-model="draft.name"
+                      placeholder="请输入套餐名称"
+                      required
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="combo-price">
+                      <i class="label-icon">💰</i>
+                      套餐价格 (元)
+                    </label>
+                    <input
+                      type="number"
+                      id="combo-price"
+                      v-model="draft.price"
+                      placeholder="请输入套餐价格"
+                      step="0.01"
+                      min="0"
+                      required
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="combo-image">
+                      <i class="label-icon">📷</i>
+                      图片URL
+                    </label>
+                    <input
+                      type="url"
+                      id="combo-image"
+                      v-model="draft.imageUrl"
+                      placeholder="请输入图片链接"
+                    />
+                  </div>
+
+                  <div class="form-group form-group-full">
+                    <label for="combo-description">
+                      <i class="label-icon">📝</i>
+                      描述
+                    </label>
+                    <textarea
+                      id="combo-description"
+                      v-model="draft.description"
+                      placeholder="请输入套餐描述"
+                      rows="3"
+                    ></textarea>
+                  </div>
+
+                  <div class="form-group form-group-full">
+                    <label for="combo-items">套餐内容（菜品编号，以逗号分隔）</label>
+                    <input id="combo-items" class="form-input" v-model="draft.items" />
+                  </div>
+                  <div class="form-group form-group-toggle">
+                    <label class="toggle-main-label">
+                      <i class="label-icon">✅</i>
+                      销售状态
+                    </label>
+                    <div class="toggle-container">
+                      <span class="toggle-text">{{ draft.isAvailable ? '在售' : '停售' }}</span>
+                      <div class="toggle-switch">
+                        <switch :checked="draft.isAvailable" @change="draft.isAvailable = $event.detail.value" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="form-group form-group-toggle">
+                    <label class="toggle-main-label">
+                      <i class="label-icon">⭐</i>
+                      特色套餐
+                    </label>
+                    <div class="toggle-container">
+                      <span class="toggle-text">{{ draft.isFeatured ? '特色' : '普通' }}</span>
+                      <div class="toggle-switch">
+                        <switch :checked="draft.isFeatured" @change="draft.isFeatured = $event.detail.value" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="modal-actions">
+                  <button type="button" @click="closeModal" class="btn btn-secondary">
+                    取消
+                  </button>
+                  <button type="button" @click="submit" :disabled="saving" class="btn btn-primary">
+                    <i class="btn-icon">💾</i>
+                    {{ isEditMode ? '保存修改' : '添加套餐' }}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </transition>
-  </div>
+      </transition>
+    </div>
+  </AdminPage>
 </template>
 
-<script>
-import headerbar from '@/components/headerbar.uvue';
-import loginStatusChecker from '@/components/loginStatusChecker.uvue';
+<script setup>
+import AdminPage from '../../components/AdminPage.uvue'
+import ListPager from '../../components/ListPager.uvue'
+import { useCatalog } from '../../composables/useCatalog.js'
+import { formatDate } from '../../services/records.js'
+import { imageUrl } from '../../services/client.js'
 
-export default {
-  name: "comboManager",
-  components: {
-    headerbar,
-    loginStatusChecker
-  },
-  data() {
-    return {
-      indexDockbar: 4,
-      combos: [],
-      searchText: '',
-      showModal: false,
-      isEditMode: false,
-      loading: false,
-      currentPage: 1,
-      pageSize: 20,
-      currentCombo: {
-        id: null,
-        name: '',
-        description: '',
-        price: 0,
-        items: '',
-        imageUrl: '',
-        isAvailable: true,
-        isFeatured: false
-      }
-    };
-  },
-  watch: {
-    searchText() { this.currentPage = 1 },
-    totalPages(total) { this.currentPage = Math.min(this.currentPage, total) }
-  },
-  computed: {
-    totalCount() { return this.combos.length },
-    totalPages() { return Math.max(1, Math.ceil(this.filteredCombos.length / Number(this.pageSize))) },
-    visibleCombos() {
-      const size = Number(this.pageSize)
-      const start = (this.currentPage - 1) * size
-      return this.filteredCombos.slice(start, start + size)
-    },
-    filteredCombos() {
-      if (!this.searchText) {
-        return this.combos;
-      }
-      return this.combos.filter(combo =>
-        combo.name.toLowerCase().includes(this.searchText.toLowerCase()) ||
-        (combo.description && combo.description.toLowerCase().includes(this.searchText.toLowerCase()))
-      );
-    },
-    availableCount() {
-      return this.combos.filter(combo => combo.isAvailable).length;
-    },
-    featuredCount() {
-      return this.combos.filter(combo => combo.isFeatured).length;
-    },
-    selectedItemsCount() {
-      if (!this.currentCombo.items) return 0;
-      return this.currentCombo.items.split(',').filter(item => item.trim()).length;
-    }
-  },
-  created() {
-    this.loadCombos();
-  },
-  methods: {
-    handleStatusChange(e) {
-      this.currentCombo.isAvailable = e.detail.value;
-    },
-
-    handleFeaturedChange(e) {
-      this.currentCombo.isFeatured = e.detail.value;
-    },
-
-    formatDate(dateString) {
-      if (!dateString) return '';
-      const date = new Date(dateString);
-      return date.toLocaleDateString('zh-CN') + ' ' + date.toLocaleTimeString('zh-CN', { hour12: false });
-    },
-
-    getItemsCount(items) {
-      return Array.isArray(items) ? items.length : 0;
-    },
-
-    openAddModal() {
-      this.isEditMode = false;
-      this.currentCombo = {
-        id: null,
-        name: '',
-        description: '',
-        price: 0,
-        items: '',
-        imageUrl: '',
-        isAvailable: true,
-        isFeatured: false
-      };
-      this.showModal = true;
-    },
-
-    openEditModal(combo) {
-      this.isEditMode = true;
-      this.currentCombo = { 
-        ...combo,
-        items: (combo.items || []).join(', ')
-      };
-      this.showModal = true;
-    },
-
-    closeModal() {
-      this.showModal = false;
-      this.currentCombo = {
-        id: null,
-        name: '',
-        description: '',
-        price: 0,
-        items: '',
-        imageUrl: '',
-        isAvailable: true,
-        isFeatured: false
-      };
-    },
-
-    deleteCombo(id) {
-      uni.showModal({
-        title: '确认删除',
-        content: '删除套餐后不可恢复，是否继续？',
-        success: async (res) => {
-          if (res.confirm) {
-            const token = this.getAuthToken();
-            if (!token) return;
-
-            try {
-              const res = await uni.request({
-                url: `http://127.0.0.1:8083/api/combos/${id}`,
-                method: 'DELETE',
-                header: {
-                  'Authorization': `Bearer ${token}`,
-                  'Content-Type': 'application/json'
-                }
-              });
-
-              if (res.statusCode === 200) {
-                uni.showToast({
-                  title: '删除成功',
-                  icon: 'success'
-                });
-                this.loadCombos();
-              } else {
-                uni.showToast({
-                  title: res.data.message || '删除失败',
-                  icon: 'none'
-                });
-              }
-            } catch (error) {
-              console.error('删除套餐失败:', error);
-              uni.showToast({
-                title: '网络错误，请重试',
-                icon: 'none'
-              });
-            }
-          }
-        }
-      });
-    },
-
-    async saveCombo() {
-      const token = this.getAuthToken();
-      if (!token) return;
-
-      if (!this.currentCombo.name) {
-        uni.showToast({
-          title: '请填写套餐名称',
-          icon: 'none'
-        });
-        return;
-      }
-
-      if (this.currentCombo.price <= 0) {
-        uni.showToast({
-          title: '请输入有效的价格',
-          icon: 'none'
-        });
-        return;
-      }
-
-      this.loading = true;
-      try {
-        const comboData = {
-          items: this.currentCombo.items.split(/[,，]/).map(item => item.trim()).filter(Boolean),
-          name: this.currentCombo.name,
-          description: this.currentCombo.description || null,
-          price: parseFloat(this.currentCombo.price),
-          imageUrl: this.currentCombo.imageUrl || null,
-          isAvailable: this.currentCombo.isAvailable,
-          isFeatured: this.currentCombo.isFeatured
-        };
-
-        let url, method;
-        if (this.isEditMode) {
-          url = `http://127.0.0.1:8083/api/combos/${this.currentCombo.id}`;
-          method = 'PUT';
-        } else {
-          url = 'http://127.0.0.1:8083/api/combos/add';
-          method = 'POST';
-        }
-
-        const res = await uni.request({
-          url: url,
-          method: method,
-          header: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          data: comboData
-        });
-
-        if (res.statusCode === 200) {
-          uni.showToast({
-            title: this.isEditMode ? '修改成功' : '添加成功',
-            icon: 'success'
-          });
-          this.closeModal();
-          this.loadCombos();
-        } else {
-          uni.showToast({
-            title: res.data.message || (this.isEditMode ? '修改失败' : '添加失败'),
-            icon: 'none'
-          });
-        }
-      } catch (error) {
-        console.error('保存套餐失败:', error);
-        uni.showToast({
-          title: '网络错误，请重试',
-          icon: 'none'
-        });
-      } finally {
-        this.loading = false;
-      }
-    },
-
-    async toggleFeatured(combo) {
-      const token = this.getAuthToken();
-      if (!token) return;
-
-      const updatedCombo = {
-        ...combo,
-        isFeatured: !combo.isFeatured
-      };
-
-      try {
-        const res = await uni.request({
-          url: `http://127.0.0.1:8083/api/combos/${combo.id}`,
-          method: 'PUT',
-          header: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          data: updatedCombo
-        });
-
-        if (res.statusCode === 200) {
-          combo.isFeatured = !combo.isFeatured;
-          uni.showToast({
-            title: combo.isFeatured ? '已设为特色' : '已取消特色',
-            icon: 'success'
-          });
-        } else {
-          uni.showToast({
-            title: res.data.message || '状态修改失败',
-            icon: 'none'
-          });
-        }
-      } catch (error) {
-        console.error('切换特色状态失败:', error);
-        uni.showToast({
-          title: '网络错误，请重试',
-          icon: 'none'
-        });
-      }
-    },
-
-    async toggleStatus(combo) {
-      const token = this.getAuthToken();
-      if (!token) return;
-
-      const updatedCombo = {
-        ...combo,
-        isAvailable: !combo.isAvailable
-      };
-
-      try {
-        const res = await uni.request({
-          url: `http://127.0.0.1:8083/api/combos/${combo.id}`,
-          method: 'PUT',
-          header: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          data: updatedCombo
-        });
-
-        if (res.statusCode === 200) {
-          combo.isAvailable = !combo.isAvailable;
-          uni.showToast({
-            title: combo.isAvailable ? '已上架' : '已下架',
-            icon: 'success'
-          });
-        } else {
-          uni.showToast({
-            title: res.data.message || '状态修改失败',
-            icon: 'none'
-          });
-        }
-      } catch (error) {
-        console.error('切换状态失败:', error);
-        uni.showToast({
-          title: '网络错误，请重试',
-          icon: 'none'
-        });
-      }
-    },
-
-    getAuthToken() {
-      const token = uni.getStorageSync('token');
-      if (!token) {
-        uni.showToast({
-          title: '请先登录',
-          icon: 'none'
-        });
-        uni.navigateTo({
-          url: '/pages/login/login'
-        });
-        return null;
-      }
-      return token;
-    },
-
-    async loadCombos() {
-      const token = this.getAuthToken();
-      if (!token) return;
-
-      this.loading = true;
-      try {
-        const res = await uni.request({
-          url: 'http://127.0.0.1:8083/api/combos',
-          method: 'GET',
-          header: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-        });
-
-        if (res.statusCode === 200) {
-          const comboData = res.data || [];
-          this.combos = comboData;
-        } else {
-          uni.showToast({
-            title: res.data.message || '获取套餐列表失败',
-            icon: 'none'
-          });
-        }
-      } catch (error) {
-        console.error('加载套餐失败:', error);
-        uni.showToast({
-          title: '网络错误，请重试',
-          icon: 'none'
-        });
-      } finally {
-        this.loading = false;
-      }
-    },
-
-    changePage(page) {
-      if (page < 1 || page > this.totalPages || this.loading) return;
-      this.currentPage = page;
-    },
-
-    changePageSize() {
-      this.currentPage = 1;
-    },
-
-
-    clearSearch() {
-      this.searchText = '';
-    }
-  }
-};
+const {
+  rows, page, currentPage, pageSize, searchText, loading, saving, error, load,
+  availableCount, featuredCount, draft, isEditMode, edit, closeModal, submit, toggle, remove
+} = useCatalog('combo')
 </script>
 
-<style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-* {
-  box-sizing: border-box;
-}
-
-.combo-container {
-  width: 100%;
-  min-height: 100vh;
-  padding: 16px;
-  background: #f5f7fa;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: #2d3748;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  background: white;
-  padding: 16px;
-  border-radius: 12px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
-}
-
-.search-section {
-  flex: 1;
-  max-width: 350px;
-}
-
-.search-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.search-icon {
-  position: absolute;
-  left: 10px;
-  color: #a0aec0;
-  z-index: 1;
-  font-size: 14px;
-}
-
-.search-input {
-  width: 100%;
-  padding: 10px 14px 10px 32px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background-color: #f7fafc;
-  font-size: 13px;
-  transition: all 0.2s;
-  outline: none;
-}
-
-.search-input:focus {
-  border-color: #667eea;
-  background-color: white;
-  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
-}
-
-.clear-search {
-  position: absolute;
-  right: 10px;
-  cursor: pointer;
-  color: #a0aec0;
-  font-size: 16px;
-  transition: color 0.2s;
-}
-
-.clear-search:hover {
-  color: #718096;
-}
-
-.toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.stats-info {
-  display: flex;
-  gap: 12px;
-}
-
-.stats-item {
-  font-size: 13px;
-  color: #718096;
-  font-weight: 500;
-}
-
-.btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  text-decoration: none;
-}
-
-.btn:active {
-  transform: translateY(1px);
-}
-
-.btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-}
-
-.btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-}
-
-.btn-secondary {
-  background: #edf2f7;
-  color: #4a5568;
-}
-
-.btn-secondary:hover {
-  background: #e2e8f0;
-}
-
-.combo-list-container {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-}
-
-.combo-table-wrapper {
-  overflow-x: auto;
-}
-
-.combo-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.combo-table th {
-  background: #f7fafc;
-  padding: 12px;
-  text-align: left;
-  font-weight: 600;
-  color: #4a5568;
-  border-bottom: 1px solid #e2e8f0;
-  font-size: 13px;
-}
-
-.combo-table td {
-  padding: 12px;
-  border-bottom: 1px solid #f1f5f9;
-  font-size: 13px;
-}
-
-.combo-row:hover {
-  background: #f7fafc;
-}
+<style scoped lang="scss">
+@use "../../styles/management";
+@use "../../styles/catalog";
 
 .combo-info {
   display: flex;
@@ -880,18 +318,6 @@ export default {
   color: #a0aec0;
 }
 
-.price-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.current-price {
-  font-weight: 600;
-  color: #e53e3e;
-  font-size: 14px;
-}
-
 .dishes-info {
   display: flex;
   flex-direction: column;
@@ -916,113 +342,6 @@ export default {
 
 .more-dishes {
   color: #a0aec0;
-}
-
-.status-badge {
-  padding: 3px 10px;
-  border-radius: 16px;
-  font-size: 11px;
-  font-weight: 600;
-  color: white;
-  background-color: #e53e3e;
-  display: inline-block;
-}
-
-.status-badge.available {
-  background-color: #38a169;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 6px;
-}
-
-.btn-action {
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  font-size: 12px;
-}
-
-.btn-edit {
-  background: #e6fffa;
-  color: #319795;
-}
-
-.btn-edit:hover {
-  background: #b2f5ea;
-}
-
-.btn-toggle {
-  background: #fef5e7;
-  color: #d69e2e;
-}
-
-.btn-toggle:hover {
-  background: #faf089;
-}
-
-.btn-delete {
-  background: #fed7d7;
-  color: #e53e3e;
-}
-
-.btn-delete:hover {
-  background: #feb2b2;
-}
-
-.featured-badge {
-  color: #f6ad55;
-  font-size: 12px;
-  margin-left: 4px;
-}
-
-.status-badges {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.featured-status {
-  background: #fef5e7;
-  color: #d69e2e;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 10px;
-  font-weight: 500;
-  display: inline-block;
-  text-align: center;
-}
-
-.time-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.create-time {
-  font-size: 12px;
-  color: #4a5568;
-}
-
-.update-time {
-  font-size: 11px;
-  color: #a0aec0;
-}
-
-.btn-featured {
-  background: #fef5e7;
-  color: #d69e2e;
-}
-
-.btn-featured:hover {
-  background: #faf089;
 }
 
 .items-textarea {
@@ -1065,326 +384,41 @@ export default {
   color: #e53e3e;
 }
 
-.empty-state {
-  text-align: center;
-  padding: 40px 20px;
-}
-
-.empty-icon {
-  font-size: 3rem;
-  margin-bottom: 16px;
-}
-
-.empty-state h3 {
-  font-size: 1.3rem;
-  font-weight: 600;
-  color: #2d3748;
-  margin: 0 0 6px 0;
-}
-
-.empty-state p {
-  color: #718096;
-  margin: 0 0 20px 0;
-  font-size: 14px;
-}
-
-.loading-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px;
-}
-
-.loading-spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid #e2e8f0;
-  border-top: 3px solid #667eea;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 12px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  backdrop-filter: blur(6px);
-}
-
-.modal {
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-  width: 800px;
-  max-width: 95vw;
-  max-height: 90vh;
-  overflow-y: auto;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding: 20px 20px 0 20px;
-}
-
-.modal-title-section h3 {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: #1a202c;
-  margin: 0 0 3px 0;
-}
-
-.modal-subtitle {
-  font-size: 0.85rem;
-  color: #718096;
-  margin: 0;
-}
-
-.btn-close {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: #f7fafc;
-  border-radius: 6px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  font-size: 18px;
-  color: #a0aec0;
-}
-
-.btn-close:hover {
-  background: #edf2f7;
-  color: #718096;
-}
-
-.modal-body {
-  padding: 20px;
-}
-
-.form-wrapper {
-  width: 100%;
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-}
-
-.form-group-full {
-  grid-column: 1 / -1;
-}
-
-.form-group label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-  font-weight: 600;
-  color: #4a5568;
-  font-size: 13px;
-}
-
-.form-group input,
-.form-group select,
-.form-group textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #f7fafc;
-  font-size: 13px;
-  transition: all 0.2s;
-  outline: none;
-  font-family: inherit;
-}
-
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
-  border-color: #667eea;
-  background: white;
-  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
-}
-
-.form-group textarea {
-  resize: vertical;
-  min-height: 80px;
-}
-
-.form-group-toggle {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px;
-  background: #f7fafc;
-  border-radius: 10px;
-  margin-bottom: 20px;
-}
-
-.toggle-main-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  color: #4a5568;
-  margin: 0;
-  font-size: 13px;
-}
-
-.toggle-container {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.toggle-text {
-  font-size: 13px;
-  color: #718096;
-  font-weight: 500;
-}
-
-.toggle-switch {
-  position: relative;
-  width: 44px;
-  height: 24px;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid #e2e8f0;
-}
-
-.pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px;
-  border-top: 1px solid #e2e8f0;
-  background: #f7fafc;
-}
-
-.btn-page {
-  padding: 8px 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  background: white;
-  color: #4a5568;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-page:hover:not(:disabled) {
-  background: #edf2f7;
-  border-color: #cbd5e0;
-}
-
-.btn-page:disabled {
-  background: #f7fafc;
-  color: #a0aec0;
-  cursor: not-allowed;
-}
-
-.page-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  color: #718096;
-}
-
-.page-size-select {
-  padding: 4px 8px;
-  border: 1px solid #e2e8f0;
-  border-radius: 4px;
-  background: white;
-  font-size: 12px;
-  outline: none;
-}
-
-.modal-enter-active, .modal-leave-active {
-  transition: all 0.3s ease;
-}
-
-.modal-enter-from, .modal-leave-to {
-  opacity: 0;
-  transform: scale(0.95);
-}
-
 @media (max-width: 768px) {
-  .combo-container {
+  .records-container {
     padding: 12px;
   }
-  
+
   .toolbar {
     flex-direction: column;
     gap: 12px;
     align-items: stretch;
   }
-  
+
   .toolbar-actions {
     justify-content: space-between;
   }
-  
-  .combo-table {
+
+  .records-table {
     font-size: 12px;
   }
-  
-  .combo-table th,
-  .combo-table td {
+
+  .records-table th,
+  .records-table td {
     padding: 8px 6px;
   }
-  
+
   .modal {
     width: 95vw;
     margin: 16px;
   }
-  
+
   .form-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .dishes-selector {
     grid-template-columns: 1fr;
-  }
-  
-  .pagination {
-    flex-direction: column;
-    gap: 12px;
-  }
-  
-  .page-info {
-    flex-direction: column;
-    gap: 8px;
   }
 }
 
@@ -1393,15 +427,15 @@ export default {
     flex-direction: column;
     gap: 6px;
   }
-  
+
   .modal-actions {
     flex-direction: column;
   }
-  
+
   .action-buttons {
     flex-direction: column;
   }
-  
+
   .combo-info {
     flex-direction: column;
     align-items: flex-start;

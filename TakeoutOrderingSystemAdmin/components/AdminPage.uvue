@@ -1,0 +1,38 @@
+<template>
+  <view v-if="employee">
+    <headerbar :activeIndex="activeIndex" :employee="employee" />
+    <slot v-if="!adminOnly || employee.admin" />
+    <view v-else class="notice">仅管理员可以访问此页面</view>
+  </view>
+  <view v-else class="notice">
+    <text>{{ error || '正在验证登录…' }}</text>
+    <button v-if="error" @click="check">重试</button>
+  </view>
+</template>
+
+<script setup>
+import { onMounted, ref } from 'vue'
+import headerbar from './headerbar.uvue'
+import { verifyEmployee } from '../services/client.js'
+
+const props = defineProps({ activeIndex: Number, adminOnly: Boolean })
+const emit = defineEmits(['ready'])
+const employee = ref(null)
+const error = ref('')
+
+async function check() {
+  error.value = ''
+  try {
+    employee.value = await verifyEmployee()
+    if (!props.adminOnly || employee.value.admin) emit('ready', employee.value)
+  } catch (e) {
+    error.value = e.message || '无法验证登录'
+  }
+}
+
+onMounted(check)
+</script>
+
+<style scoped>
+.notice { padding: 32px; text-align: center; }
+</style>

@@ -6,11 +6,11 @@
             </view>
             <view class="nav-area">
                 <view
-                    v-for="(item, index) in navList"
-                    :key="index"
+                    v-for="item in navList"
+                    :key="item.path"
                     class="nav-item"
-                    :class="{ 'active': activeIndex === index, 'hidden': item.name === '广告定制' }"
-                    @click="navClick(index)"
+                    :class="{ 'active': activeIndex === item.index }"
+                    @click="navigate(item.path)"
                 >
                     <text class="nav-text">{{ item.name }}</text>
                 </view>
@@ -18,23 +18,11 @@
         </view>
 
         <view class="user-area" @click="toggleDropdown">
-            <text class="user-name" v-if="isLoggedIn">
-                hi, {{ username }}
-            </text>
-            <text class="user-name" v-else>
-                未登录
-            </text>
+            <text class="user-name">你好，{{ employee.name }}</text>
             <view class="user-dropdown" v-if="showDropdown">
-				<view class="dropdown-item" @click.stop="navClick(9394)" v-if="isLoggedIn">
-				    <text>个人中心</text>
-				</view>
-                <view class="dropdown-item" @click.stop="navClick(9394)" v-if="!isLoggedIn">
-                    <text>登录</text>
-                </view>
-				<view class="dropdown-item" @click.stop="navClick(900001)">
-				    <text>帮助</text>
-				</view>
-                <view class="dropdown-item" @click.stop="logout" v-if="isLoggedIn">
+                <view class="dropdown-item" @click.stop="navigate('personalCenter')"><text>个人中心</text></view>
+                <view class="dropdown-item" @click.stop="navigate('help')"><text>帮助</text></view>
+                <view class="dropdown-item" @click.stop="logout">
                     <text>退出登录</text>
                 </view>
             </view>
@@ -42,90 +30,33 @@
     </view>
 </template>
 
-<script>
-    export default {
-        name:"headerbar",
-		props: {
-            activeIndex: {
-                type: Number,
-                default: 0
-            }
-        },
-        data() {
-            return {
-                username: '未登录', // 示例用户名
-                isLoggedIn: false, // 登录状态
-                isAdmin: false, // 是否为管理员
-                showDropdown: false, // 控制下拉菜单显示
-                // 导航列表
-                navListForEmployees: [
-					{ name: '概览' },
-					{ name: '广告定制' },
-                    { name: '订单管理' },
-                    { name: '菜品管理' },
-                    { name: '套餐管理' }
-                ],
-                navListForAdmins: [
-					{ name: '概览' },
-					{ name: '广告定制' },
-                    { name: '订单管理' },
-                    { name: '菜品管理' },
-                    { name: '套餐管理' },
-                    { name: '员工管理' }
-                ],
-                navList: []
-            };
-        },
-        mounted() {
-            this.loadUserInfo()
-            uni.$on('employee-updated', this.loadUserInfo)
-        },
-        beforeUnmount() {
-            uni.$off('employee-updated', this.loadUserInfo)
-        },
-        methods: {
-            navClick(index) {
-                this.showDropdown = false;
-                if (index === this.activeIndex) return;
-                const routes = {
-                    0: 'index', 1: 'adsRelease', 2: 'orderManage', 3: 'menuManager',
-                    4: 'combo', 5: 'employeeManager', 9394: 'personalCenter', 900001: 'help'
-                };
-                if (index === 5 && !this.isAdmin) return;
-                const page = this.isLoggedIn ? routes[index] : 'login';
-                if (page) uni.redirectTo({ url: '/pages/' + page + '/' + page });
-            },
-            // 切换下拉菜单显示状态
-            toggleDropdown() {
-                this.showDropdown = !this.showDropdown;
-            },
-            // 退出登录
-            logout() {
-                console.log('执行退出登录操作');
-                this.showDropdown = false; // 关闭下拉菜单
-				uni.removeStorageSync("token")
-				uni.removeStorageSync("userInfo")
-                uni.removeStorageSync('expiration')
-                uni.reLaunch({ url: '/pages/login/login' })
-            },
-            loadUserInfo() {
-                const userInfo = uni.getStorageSync('userInfo');
-                if (userInfo) {
-                    this.isAdmin = userInfo?.admin || false;
-                    this.isLoggedIn = true;
-                    this.username = userInfo?.name || '未登录';
-                } else {
-                    this.isAdmin = false;
-                    this.isLoggedIn = false;
-                    this.username = '未登录';
-                }
-                this.navList = this.isAdmin ? this.navListForAdmins : this.navListForEmployees;
-            }
-        }
-    }
+<script setup>
+import { computed, ref } from 'vue'
+import { logout } from '../services/client.js'
+
+const props = defineProps({ activeIndex: Number, employee: { type: Object, required: true } })
+const showDropdown = ref(false)
+const routes = [
+    { index: 0, name: '概览', path: 'index' },
+    { index: 2, name: '订单管理', path: 'orderManage' },
+    { index: 3, name: '菜品管理', path: 'menuManager' },
+    { index: 4, name: '套餐管理', path: 'combo' },
+    { index: 5, name: '员工管理', path: 'employeeManager', adminOnly: true }
+]
+const navList = computed(() => routes.filter(route => !route.adminOnly || props.employee.admin))
+
+function toggleDropdown() {
+    showDropdown.value = !showDropdown.value
+}
+
+function navigate(path) {
+    showDropdown.value = false
+    if (routes.find(route => route.path === path)?.index === props.activeIndex) return
+    uni.redirectTo({ url: '/pages/' + path + '/' + path })
+}
 </script>
 
-<style lang="scss">
+<style scoped lang="scss">
 .header-container {
     display: flex;
     align-items: center;

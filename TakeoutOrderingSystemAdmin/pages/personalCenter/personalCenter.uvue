@@ -1,33 +1,31 @@
 <template>
-    <loginStatusChecker @token-verified="loadEmployee" />
-    <headerbar :activeIndex="9394" />
-    <view class="profile">
-        <text class="title">个人中心</text>
-        <text v-if="!employee">正在获取当前员工资料…</text>
-        <view v-else class="details">
-            <text>姓名　{{ employee.name }}</text>
-            <text>工号　{{ employee.id }}</text>
-            <text>身份　{{ employee.admin ? '管理员' : '普通员工' }}</text>
-            <text>手机　{{ maskedPhone }}</text>
-            <text>语言　{{ employee.language }}</text>
-            <text>地区　{{ employee.region }}</text>
+    <AdminPage :activeIndex="9394" @ready="loadEmployee">
+        <view class="profile">
+            <text class="title">个人中心</text>
+            <text v-if="!employee">正在获取当前员工资料…</text>
+            <view v-else class="details">
+                <text>姓名　{{ employee.name }}</text>
+                <text>工号　{{ employee.id }}</text>
+                <text>身份　{{ employee.admin ? '管理员' : '普通员工' }}</text>
+                <text>手机　{{ maskedPhone }}</text>
+                <text>语言　{{ employee.language }}</text>
+                <text>地区　{{ employee.region }}</text>
+            </view>
+            <button @click="openHelp">查看操作帮助</button>
         </view>
-        <button @click="openHelp">查看操作帮助</button>
-    </view>
+    </AdminPage>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
-import headerbar from '@/components/headerbar.uvue'
-import loginStatusChecker from '@/components/loginStatusChecker.uvue'
-
+import AdminPage from '../../components/AdminPage.uvue'
 const employee = ref(null)
 const maskedPhone = computed(() => {
     const phone = employee.value?.phone || ''
     return phone.length >= 7 ? phone.slice(0, 3) + '****' + phone.slice(-4) : '未填写'
 })
-function loadEmployee(valid) {
-    employee.value = valid ? uni.getStorageSync('userInfo') : null
+function loadEmployee(profile) {
+    employee.value = profile
 }
 function openHelp() {
     uni.redirectTo({ url: '/pages/help/help' })

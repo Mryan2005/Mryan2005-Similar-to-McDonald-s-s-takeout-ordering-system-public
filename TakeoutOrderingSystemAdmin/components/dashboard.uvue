@@ -2,7 +2,7 @@
   <div class="dashboard">
     <!-- 统计卡片区域 -->
     <div v-if="statsFailed">统计数据暂时无法加载</div>
-    <div v-else class="stats-grid">
+    <div v-else-if="statistics" class="stats-grid">
       <div class="stat-card">
         <div class="stat-icon products">📦</div>
         <div class="stat-info">
@@ -56,12 +56,12 @@
         <div v-else-if="!recentOrders.length">暂无订单</div>
         <div v-else class="table-body">
           <div class="table-row" v-for="order in recentOrders" :key="order.id">
-            <span class="col-id">ORD-{{ order.id }}</span>
+            <span class="col-id">{{ order.orderNumber }}</span>
             <span class="col-customer">{{ order.customerName }}</span>
-            <span class="col-amount">¥{{ order.totalAmount }}</span>
+            <span class="col-amount">¥{{ order.totalAmount.toFixed(2) }}</span>
             <span class="col-status">
-              <span class="status-badge" :class="getStatusClass(order.status)">
-                {{ order.statusText }}
+              <span class="status-badge" :class="'status-' + order.status">
+                {{ orderState(order).label }}
               </span>
             </span>
             <span class="col-time">{{ formatTime(order.createdAt) }}</span>
@@ -72,75 +72,28 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref, onMounted } from 'vue'
+<script setup>
+import { onMounted, ref } from 'vue'
+import { statsApi, orderApi } from '../services/admin.js'
+import { formatOrder, orderState } from '../services/orders.js'
 
-// 定义类型接口
-interface Statistics {
-  productsCount: number
-  completedOrders: number
-  employeesCount: number
-  todayRevenue: number
-}
-
-interface Order {
-  id: number
-  customerName: string
-  totalAmount: string
-  status: string
-  statusText: string
-  createdAt: Date
-  isPaid?: boolean // 添加支付状态字段
-}
-
-// 响应式数据
-const statistics = ref<Statistics>({
-  productsCount: 0,
-  completedOrders: 0,
-  employeesCount: 0,
-  todayRevenue: 0
-})
-
-const recentOrders = ref<Order[]>([])
-
-// 发射事件定义
-const emit = defineEmits<{
-  'item-index': [index: number]
-}>()
-
-// 组件挂载时加载数据
-onMounted(() => {
-  loadStatistics()
-  loadRecentOrders()
-})
-
-const isAdmin = ref(Boolean(uni.getStorageSync('userInfo')?.admin))
+const statistics = ref(null)
+const recentOrders = ref([])
 const statsFailed = ref(false)
 const ordersFailed = ref(false)
-
-async function get(path: string) {
-  const token = uni.getStorageSync('token')
-  if (!token) throw new Error('请先登录')
-  const res = await uni.request({
-    url: 'http://127.0.0.1:8083/api/' + path,
-    method: 'GET',
-    header: { Authorization: 'Bearer ' + token }
-  })
-  const body = res.data as any
-  if (res.statusCode !== 200 || (body?.code != null && body.code !== 200)) throw new Error('加载失败')
-  return body?.code === 200 ? body.data : body
-}
+const isAdmin = ref(Boolean(uni.getStorageSync('userInfo')?.admin))
 
 async function loadStatistics() {
   try {
     const [productsCount, completedOrders, todayRevenue] = await Promise.all([
-      get('menu/countAvailable'), get('orders/countFinshed'), get('orders/countTodayFinshed')
+      statsApi.available(), statsApi.completed(), statsApi.sales()
     ])
-    statistics.value = { productsCount, completedOrders, todayRevenue, employeesCount: 0 }
+    let employeesCount = null
     if (isAdmin.value) {
-      try { statistics.value.employeesCount = await get('employees/active') }
+      try { employeesCount = await statsApi.employees() }
       catch { isAdmin.value = false }
     }
+    statistics.value = { productsCount, completedOrders, todayRevenue: Number(todayRevenue).toFixed(2), employeesCount }
   } catch {
     statsFailed.value = true
   }
@@ -148,73 +101,24 @@ async function loadStatistics() {
 
 async function loadRecentOrders() {
   try {
-    const orders = await get('orders/getTop5')
-    recentOrders.value = orders.map((o: any) => ({
-      id: o.id, customerName: '用户' + o.userId, totalAmount: Number(o.totalPrice).toFixed(2),
-      status: o.status, statusText: getStatusText(o.status, o.isPaid), createdAt: new Date(o.createdAt)
-    }))
+    recentOrders.value = (await orderApi.recent()).map(formatOrder)
   } catch {
     ordersFailed.value = true
   }
 }
 
-// 根据状态值和支付状态获取状态文本
-const getStatusText = (status: string, isPaid?: boolean): string => {
-  const statusMap: Record<string, string> = {
-    'unpaid': '未支付',
-    'pending': '待接单',
-    'confirmed': '已接单',
-    'preparing': '制作中',
-    'delivering': '配送中',
-    'completed': '已完成',
-    'cancelled': '已取消'
-  }
-  
-  if (status === 'pending' && !isPaid) {
-    return statusMap['unpaid'] || status
-  } else {
-    return statusMap[status] || status
-  }
+function formatTime(value) {
+  return value ? new Date(value).toLocaleString('zh-CN') : ''
 }
 
-const getStatusClass = (status: string): string => {
-  const statusMap: Record<string, string> = {
-    'pending': 'status-pending',
-    'confirmed': 'status-confirmed',
-    'preparing': 'status-preparing',
-    'delivering': 'status-delivering',
-    'completed': 'status-completed',
-    'cancelled': 'status-cancelled'
-  }
-  return statusMap[status] || 'status-pending'
+function viewAllOrders() {
+  uni.redirectTo({ url: '/pages/orderManage/orderManage' })
 }
 
-// 格式化时间
-const formatTime = (date: Date): string => {
-  const now = new Date()
-  const time = new Date(date)
-  const diff = now.getTime() - time.getTime()
-  
-  if (diff < 60000) { // 1分钟内
-    return '刚刚'
-  } else if (diff < 3600000) { // 1小时内
-    return Math.floor(diff / 60000) + '分钟前'
-  } else if (diff < 86400000) { // 24小时内
-    return Math.floor(diff / 3600000) + '小时前'
-  } else {
-    return time.toLocaleDateString() + ' ' + time.toLocaleTimeString()
-  }
-}
-
-// 查看全部订单
-const viewAllOrders = (): void => {
-  uni.navigateTo({
-  	url: '/pages/orderManage/orderManage',
-  	success: res => {},
-  	fail: () => {},
-  	complete: () => {}
-  });
-}
+onMounted(() => {
+  loadStatistics()
+  loadRecentOrders()
+})
 </script>
 
 <style scoped>

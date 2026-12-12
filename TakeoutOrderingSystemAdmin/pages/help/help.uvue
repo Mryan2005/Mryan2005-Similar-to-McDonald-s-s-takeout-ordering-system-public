@@ -1,20 +1,19 @@
 <template>
-    <loginStatusChecker />
-    <headerbar :activeIndex="900001" />
-    <view class="guide">
-        <text class="title">操作帮助</text>
-        <text class="topic">如何处理订单？</text>
-        <text>进入订单管理，查看待接单的已付款订单。按接单、制作、配送、完成的顺序更新。未付款的订单不能接单。</text>
-        <text class="topic">调整菜品或套餐会影响已下的订单吗？</text>
-        <text>新订单会保存下单时的商品名称、图片地址和价格。旧订单没有保存名称时，会尝试从当前菜单查找。</text>
-        <text class="topic">忘记员工密码怎么办？</text>
-        <text>请管理员在员工管理中按工号查找账号并重置密码。密码重置后需重新登录。</text>
-    </view>
+    <AdminPage :activeIndex="900001">
+        <view class="guide">
+            <text class="title">操作帮助</text>
+            <text class="topic">如何处理订单？</text>
+            <text>进入订单管理，查看待接单的已付款订单。按接单、制作、配送、完成的顺序更新。未付款的订单不能接单。</text>
+            <text class="topic">调整菜品或套餐会影响已下的订单吗？</text>
+            <text>新订单会保存下单时的商品名称、图片地址和价格。旧订单没有保存名称时，会尝试从当前菜单查找。</text>
+            <text class="topic">忘记员工密码怎么办？</text>
+            <text>请管理员在员工管理中按工号查找账号并重置密码。密码重置后需重新登录。</text>
+        </view>
+    </AdminPage>
 </template>
 
 <script setup>
-import headerbar from '@/components/headerbar.uvue'
-import loginStatusChecker from '@/components/loginStatusChecker.uvue'
+import AdminPage from '../../components/AdminPage.uvue'
 </script>
 
 <style scoped>

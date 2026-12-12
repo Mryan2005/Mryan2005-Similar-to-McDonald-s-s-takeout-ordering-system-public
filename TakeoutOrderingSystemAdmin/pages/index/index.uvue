@@ -1,42 +1,10 @@
 <template>
-	<loginStatusChecker></loginStatusChecker>
-  	<div class="layout">
-		<headerbar class="header" :activeIndex="0"></headerbar>
-		<div class="main">
-		<div class="content">
-			<!-- 根据当前选中的导航项显示对应的组件 -->
-			<dashboard></dashboard>
-		</div>
-		</div>
-  	</div>
+    <AdminPage :activeIndex="0">
+        <dashboard />
+    </AdminPage>
 </template>
-<script setup>
-import headerbar from '@/components/headerbar.uvue'
-import dashboard from '@/components/dashboard.uvue'
-import loginStatusChecker from '@/components/loginStatusChecker.uvue'
-</script>
 
-<style>
-    .layout {
-      display: flex;
-      flex-direction: column;
-      height: 100vh; /* 撑满浏览器窗口 */
-    }
-    
-    .header {
-      height: 60px; /* header 高度 */
-      flex-shrink: 0;
-    }
-    
-    .main {
-        display: flex;
-        flex-direction: column;
-        flex: 1; /* 剩余空间全部交给 main */
-    }
-    
-    .content {
-      width: 100%;
-      height: 100%; /* 占满 main 区域 */
-      overflow-y: auto; /* 允许垂直滚动 */
-    }
-</style>
+<script setup>
+import AdminPage from '../../components/AdminPage.uvue'
+import dashboard from '../../components/dashboard.uvue'
+</script>
