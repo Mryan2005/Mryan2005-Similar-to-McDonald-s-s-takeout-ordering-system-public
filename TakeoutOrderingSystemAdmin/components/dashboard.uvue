@@ -1,12 +1,13 @@
 <template>
   <div class="dashboard">
     <!-- 统计卡片区域 -->
-    <div class="stats-grid">
+    <div v-if="statsFailed">统计数据暂时无法加载</div>
+    <div v-else class="stats-grid">
       <div class="stat-card">
         <div class="stat-icon products">📦</div>
         <div class="stat-info">
           <h3>{{ statistics.productsCount }}</h3>
-          <p>上架商品数量</p>
+          <p>上架单品数量</p>
         </div>
       </div>
       
@@ -18,7 +19,7 @@
         </div>
       </div>
       
-      <div class="stat-card">
+      <div v-if="isAdmin" class="stat-card">
         <div class="stat-icon employees">👥</div>
         <div class="stat-info">
           <h3>{{ statistics.employeesCount }}</h3>
@@ -51,7 +52,9 @@
           <span class="col-time">下单时间</span>
         </div>
         
-        <div class="table-body">
+        <div v-if="ordersFailed">订单暂时无法加载</div>
+        <div v-else-if="!recentOrders.length">暂无订单</div>
+        <div v-else class="table-body">
           <div class="table-row" v-for="order in recentOrders" :key="order.id">
             <span class="col-id">ORD-{{ order.id }}</span>
             <span class="col-customer">{{ order.customerName }}</span>
@@ -83,7 +86,6 @@ interface Statistics {
 interface Order {
   id: number
   customerName: string
-  itemsCount: number
   totalAmount: string
   status: string
   statusText: string
@@ -112,278 +114,48 @@ onMounted(() => {
   loadRecentOrders()
 })
 
-// 加载统计数据
-const loadStatistics = async (): Promise<void> => {
+const isAdmin = ref(Boolean(uni.getStorageSync('userInfo')?.admin))
+const statsFailed = ref(false)
+const ordersFailed = ref(false)
+
+async function get(path: string) {
+  const token = uni.getStorageSync('token')
+  if (!token) throw new Error('请先登录')
+  const res = await uni.request({
+    url: 'http://127.0.0.1:8083/api/' + path,
+    method: 'GET',
+    header: { Authorization: 'Bearer ' + token }
+  })
+  const body = res.data as any
+  if (res.statusCode !== 200 || (body?.code != null && body.code !== 200)) throw new Error('加载失败')
+  return body?.code === 200 ? body.data : body
+}
+
+async function loadStatistics() {
   try {
-    // 并行获取员工数量和其他统计数据
-    const [employeesResponse] = await Promise.all([
-      getActiveEmployeesCount()
+    const [productsCount, completedOrders, todayRevenue] = await Promise.all([
+      get('menu/countAvailable'), get('orders/countFinshed'), get('orders/countTodayFinshed')
     ])
-
-	const [menuResponse] = await Promise.all([
-	  getAvailableMenuCount()
-	])
-
-    const [completedOrders] = await Promise.all([
-      loadFinishedOrders()
-    ])
-
-    const [todayRevenue] = await Promise.all([
-      loadTodayFinishedOrders()
-    ])
-    
-    // 设置统计数据，员工数量使用真实API数据，其他使用模拟数据
-    statistics.value = {
-      productsCount: menuResponse, // 模拟数据，后续可替换为真实API
-      completedOrders: completedOrders, // 使用真实API数据
-      employeesCount: employeesResponse, // 使用真实API数据
-      todayRevenue: todayRevenue // 模拟数据，后续可替换为真实API
+    statistics.value = { productsCount, completedOrders, todayRevenue, employeesCount: 0 }
+    if (isAdmin.value) {
+      try { statistics.value.employeesCount = await get('employees/active') }
+      catch { isAdmin.value = false }
     }
-  } catch (error) {
-    console.error('加载统计数据失败:', error)
-    // 使用模拟数据作为备用
-    statistics.value = {
-      productsCount: 0,
-      completedOrders: 0,
-      employeesCount: 0,
-      todayRevenue: 0
-    }
+  } catch {
+    statsFailed.value = true
   }
 }
 
-// 获取当前活跃员工数量
-const getActiveEmployeesCount = (): Promise<number> => {
-  return new Promise((resolve, reject) => {
-    const token = uni.getStorageSync('token')
-    
-    if (!token) {
-      console.error('未找到token')
-      reject(new Error('未找到token'))
-      return
-    }
-    
-    uni.request({
-      url: 'http://127.0.0.1:8083/api/employees/active',
-      method: 'GET',
-      timeout: 10000, // 10秒超时
-      header: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': '*/*'
-      },
-      success: (res) => {
-        console.log('获取员工数量响应:', res)
-        console.log('响应状态码:', res.statusCode)
-        console.log('响应数据:', res.data)
-        
-        if (res.statusCode === 200) {
-          // 检查不同的响应数据结构
-          let employeesCount = 0
-          
-           if (res.data && typeof res.data === 'object') {
-				let employeesCount = res.data.data
-				resolve(employeesCount)
-			}
-        } else {
-          console.error('HTTP请求失败，状态码:', res.statusCode)
-          const errorMsg = res.data?.message || `HTTP ${res.statusCode} 错误`
-          reject(new Error(errorMsg))
-        }
-      },
-      fail: (err) => {
-        console.error('获取员工数量请求失败:', err)
-        reject(new Error('网络请求失败: ' + (err.errMsg || '未知错误')))
-      }
-    })
-  })
-}
-
-const getAvailableMenuCount = (): Promise<number> => {
-  return new Promise((resolve, reject) => {
-    const token = uni.getStorageSync('token');
-
-    if (!token) {
-      console.error('未找到有效的令牌 (token)');
-      reject(new Error('未找到有效的令牌 (token)'));
-      return;
-    }
-
-    uni.request({
-      url: 'http://127.0.0.1:8083/api/menu/countAvailable',
-      method: 'GET',
-      timeout: 10000, // 10秒超时
-      header: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': '*/*'
-      },
-      success: (res) => {
-        console.log('获取可用菜单数量的响应:', res);
-        console.log('响应状态码:', res.statusCode);
-        console.log('响应数据:', res.data);
-
-        if (res.statusCode === 200) {
-			if (res.data && typeof res.data === 'object') {
-				let menuItemsCount = res.data.data
-				resolve(menuItemsCount)
-			}
-        } else {
-          console.error('HTTP 请求失败，状态码:', res.statusCode);
-          const errorMsg = res.data?.message || `HTTP ${res.statusCode} 错误`;
-          reject(new Error(errorMsg));
-        }
-      },
-      fail: (err) => {
-        console.error('获取可用菜单数量的请求失败:', err);
-        reject(new Error('网络请求失败: ' + (err.errMsg || '未知错误')));
-      }
-    });
-  });
-};
-
-const loadFinishedOrders = async (): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    const token = uni.getStorageSync('token')
-    
-    if (!token) {
-      console.error('未找到token')
-      reject(new Error('未找到token'))
-      return
-    }
-
-    uni.request({
-      url: 'http://127.0.0.1:8083/api/orders/countFinshed',
-      method: 'GET',
-      timeout: 10000, // 10秒超时
-      header: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': '*/*'
-      },
-
-      success: (res) => {
-        console.log('获取已完成订单数量响应:', res)
-        console.log('响应状态码:', res.statusCode)
-        console.log('响应数据:', res.data)
-        
-        let finishedOrders = res.data
-        resolve(finishedOrders)
-      },
-      fail: (err) => {
-        console.error('获取已完成订单数量请求失败:', err)
-        reject(new Error('网络请求失败: ' + (err.errMsg || '未知错误')))
-      }
-    })
-  })
-}
-
-const loadTodayFinishedOrders = async (): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    const token = uni.getStorageSync('token')
-    
-    if (!token) {
-      console.error('未找到token')
-      reject(new Error('未找到token'))
-      return
-    }
-
-    uni.request({
-      url: 'http://127.0.0.1:8083/api/orders/countTodayFinshed',
-      method: 'GET',
-      timeout: 10000, // 10秒超时
-      header: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': '*/*'
-      },
-      success: (res) => {
-        console.log('获取今日已完成订单数量响应:', res)
-        console.log('响应状态码:', res.statusCode)
-        console.log('响应数据:', res.data)
-        
-        let todayFinishedOrders = res.data
-        resolve(todayFinishedOrders)
-      },
-      fail: (err) => {
-        console.error('获取今日已完成订单数量请求失败:', err)
-        reject(new Error('网络请求失败: ' + (err.errMsg || '未知错误')))
-      }
-    })
-  })
-}
-
-// 加载最新订单
-const loadRecentOrders = async (): Promise<void> => {
+async function loadRecentOrders() {
   try {
-    const response = await getTop5Orders()
-    recentOrders.value = response
-  } catch (error) {
-    console.error('加载最新订单失败:', error)
-    // 使用模拟数据作为备用
-    recentOrders.value = generateMockOrders()
+    const orders = await get('orders/getTop5')
+    recentOrders.value = orders.map((o: any) => ({
+      id: o.id, customerName: '用户' + o.userId, totalAmount: Number(o.totalPrice).toFixed(2),
+      status: o.status, statusText: getStatusText(o.status, o.isPaid), createdAt: new Date(o.createdAt)
+    }))
+  } catch {
+    ordersFailed.value = true
   }
-}
-
-// 获取前5个订单
-const getTop5Orders = (): Promise<Order[]> => {
-  return new Promise((resolve, reject) => {
-    const token = uni.getStorageSync('token')
-    
-    if (!token) {
-      console.error('未找到token')
-      reject(new Error('未找到token'))
-      return
-    }
-    
-    uni.request({
-      url: 'http://127.0.0.1:8083/api/orders/getTop5',
-      method: 'GET',
-      timeout: 10000, // 10秒超时
-      header: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'Accept': '*/*'
-      },
-      success: (res) => {
-        console.log('获取最新订单响应:', res)
-        console.log('响应状态码:', res.statusCode)
-        console.log('响应数据:', res.data)
-        
-        if (res.statusCode === 200) {
-          if (res.data && Array.isArray(res.data)) {
-            // 转换后端数据格式为前端需要的格式
-            const formattedOrders = res.data.map((orderDTO: any) => {
-              const status = orderDTO.status || 'pending'
-              const isPaid = orderDTO.isPaid || false // 获取支付状态
-              
-              return {
-                id: orderDTO.id,
-                customerName: orderDTO.userId || '未知客户',
-                totalAmount: orderDTO.totalPrice ? orderDTO.totalPrice.toString() : '0.00',
-                status: status,
-                statusText: getStatusText(status, isPaid), // 传入支付状态
-                createdAt: orderDTO.createdAt ? new Date(orderDTO.createdAt) : new Date(),
-                isPaid: isPaid
-              }
-            })
-			
-            resolve(formattedOrders)
-          } else {
-            console.error('响应数据格式错误')
-            reject(new Error('响应数据格式错误'))
-          }
-        } else {
-          console.error('HTTP请求失败，状态码:', res.statusCode)
-          const errorMsg = res.data?.message || `HTTP ${res.statusCode} 错误`
-          reject(new Error(errorMsg))
-        }
-      },
-      fail: (err) => {
-        console.error('获取最新订单请求失败:', err)
-        reject(new Error('网络请求失败: ' + (err.errMsg || '未知错误')))
-      }
-    })
-  })
 }
 
 // 根据状态值和支付状态获取状态文本
@@ -405,50 +177,6 @@ const getStatusText = (status: string, isPaid?: boolean): string => {
   }
 }
 
-// 模拟API调用
-const mockApiCall = (url: string): Promise<{ data: Order[] }> => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      if (url.includes('recent')) {
-        resolve({
-          data: generateMockOrders()
-        })
-      }
-    }, 500)
-  })
-}
-
-// 生成模拟订单数据
-const generateMockOrders = (): Order[] => {
-  const orders: Order[] = []
-  const customers = ['张三', '李四', '王五', '赵六', '钱七', '孙八', '周九', '吴十']
-  const statuses = [
-    { value: 'pending', text: '待接单' },
-    { value: 'preparing', text: '制作中' },
-    { value: 'completed', text: '已完成' },
-    { value: 'delivering', text: '配送中' }
-  ]
-  
-  for (let i = 0; i < 10; i++) {
-    const status = statuses[Math.floor(Math.random() * statuses.length)]
-    const isPaid = Math.random() > 0.3 // 70%概率已支付
-    
-    orders.push({
-      id: 1000 + i,
-      customerName: customers[Math.floor(Math.random() * customers.length)],
-      itemsCount: Math.floor(Math.random() * 5) + 1,
-      totalAmount: (Math.random() * 200 + 50).toFixed(2),
-      status: status.value,
-      statusText: getStatusText(status.value, isPaid), // 使用新的方法生成状态文本
-      createdAt: new Date(Date.now() - Math.random() * 86400000), // 24小时内的随机时间
-      isPaid: isPaid
-    })
-  }
-  
-  return orders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-}
-
-// 获取状态样式类
 const getStatusClass = (status: string): string => {
   const statusMap: Record<string, string> = {
     'pending': 'status-pending',

@@ -34,11 +34,12 @@
                     </view>
                     
                     <view class="form-item checkbox-item">
-                        <checkbox 
-                            v-model="loginForm.rememberMe" 
-                            class="checkbox"
-                        />
-                        <text class="checkbox-label">记住工号</text>
+                        <checkbox-group @change="loginForm.rememberMe = $event.detail.value.includes('remember')">
+                            <label>
+                                <checkbox value="remember" :checked="loginForm.rememberMe" class="checkbox" />
+                                <text class="checkbox-label">记住工号</text>
+                            </label>
+                        </checkbox-group>
                     </view>
                     
                     <button 
@@ -69,16 +70,16 @@
     <!-- #endif -->
 </template>
 
-<script>
-import { Employee } from "@/interface/employee.uts";
-import md5 from "js-md5";
+<script lang="ts">
+import type { Employee } from "@/interface/employee.uts";
+import { md5 } from "js-md5";
 
 // 定义接口类型
 interface LoginResponse {
     success: boolean;
     data?: {
         token: string;
-        expiration: string;
+        expiration: number;
         userInfo: Employee;
     };
     message?: string;
@@ -90,7 +91,7 @@ interface ApiResult {
     msg?: string;
     data?: {
         token?: string;
-        expiration: string;
+        expiration: number;
         employee: Employee;
     };
     token?: string;
@@ -109,28 +110,12 @@ export default {
                 password: ''
             },
             loading: false,
-            baseURL: 'http://localhost:8083/auth'
+            baseURL: 'http://127.0.0.1:8083/auth'
         }
     },
     mounted() {
         // 检查是否有记住的登录信息
         this.loadRememberedCredentials();
-    },
-    onInit() {
-        uni.request({
-            url: `${this.baseURL}/employee/check`,
-            method: 'GET',
-            header: {
-                'Content-Type': 'application/json'
-            },
-            timeout: 10000,
-            success: (response) => {
-                console.log('检查响应:', response);
-            },
-            fail: (error) => {
-                console.error('检查请求失败:', error);
-            }
-        });
     },
     methods: {
         /**
@@ -138,7 +123,7 @@ export default {
          * @return { boolean } 用户名是否为空
         */
         validateUsername(): boolean {
-            if (!this.loginForm.id.trim()) {
+            if (!/^[1-9][0-9]*$/.test(String(this.loginForm.id || '').trim())) {
                 this.errors.id = '请输入编号';
                 return false;
             }
@@ -177,7 +162,7 @@ export default {
          * 处理登录
          */
         async handleLogin() {
-            if (!this.validateForm()) {
+            if (this.loading || !this.validateForm()) {
                 return;
             }
             
@@ -237,13 +222,11 @@ export default {
                         'Content-Type': 'application/json'
                     },
                     data: {
-                        id: loginData.id,
+                        id: Number(loginData.id),
                         password: md5(loginData.password)
                     },
                     timeout: 10000,
                     success: (response) => {
-                        console.log('登录响应:', response);
-                        
                         // 处理响应
                         if (response.statusCode === 200) {
                             const result = response.data as ApiResult;
@@ -268,7 +251,7 @@ export default {
                             const result = response.data as ApiResult;
                             resolve({
                                 success: false,
-                                message: `请求失败，${result.data}`
+                                message: result?.message || '登录失败，请检查工号和密码'
                             });
                         }
                     },
@@ -281,27 +264,16 @@ export default {
         },
         
         // 保存登录状态
-        saveLoginState(data: { token: string; expiration: string; userInfo: Employee }) {
+        saveLoginState(data: { token: string; expiration: number; userInfo: Employee }) {
             const currentTime = Date.now();
-            const expirationTime = currentTime + (parseInt(data.expiration) * 1000); // 转换为毫秒并加上当前时间
+            const expirationTime = currentTime + Number(data.expiration);
 
             uni.setStorageSync('token', data.token);
             uni.setStorageSync('expiration', expirationTime.toString());
             uni.setStorageSync('userInfo', data.userInfo);
 
-            const apiOrigin = this.baseURL.replace(/\/auth$/, '');
-            uni.addInterceptor('request', {
-                invoke(args) {
-                    if (!args.url.startsWith(apiOrigin + '/') && !args.url.startsWith('http://127.0.0.1:8083/')) return;
-                    if (!args.header) {
-                        args.header = {};
-                    }
-                    const token = uni.getStorageSync('token');
-                    if (token) args.header['Authorization'] = `Bearer ${token}`;
-                }
-            });
         },
-        
+
         // 保存记住的凭据
         saveCredentials() {
             uni.setStorageSync('rememberedUsername', this.loginForm.id);

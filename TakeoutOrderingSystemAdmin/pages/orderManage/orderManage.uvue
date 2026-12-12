@@ -1,6 +1,6 @@
 <template>
   <loginStatusChecker></loginStatusChecker>
-	<headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
+	<headerbar class="header" :activeIndex="indexDockbar"></headerbar>
   <div class="order-container">
     <!-- 工具栏 -->
     <div class="toolbar">
@@ -26,6 +26,7 @@
         <div class="filter-section">
           <select v-model="statusFilter" class="status-filter">
             <option value="">全部状态</option>
+            <option value="unpaid">未支付</option>
             <option value="pending">待接单</option>
             <option value="confirmed">已接单</option>
             <option value="preparing">制作中</option>
@@ -289,22 +290,23 @@ export default {
       
       // 按状态过滤
       if (this.statusFilter) {
-        filtered = filtered.filter(order => order.status === this.statusFilter);
+        filtered = filtered.filter(order =>
+          (order.status === 'pending' && !order.isPaid ? 'unpaid' : order.status) === this.statusFilter);
       }
       
       // 按创建时间倒序排列
-      return filtered.sort((a, b) => new Date(b.createdAt || b.createTime) - new Date(a.createdAt || a.createTime));
+      return [...filtered].sort((a, b) => new Date(b.createdAt || b.createTime) - new Date(a.createdAt || a.createTime));
     },
     todayCount() {
-      const today = new Date().toISOString().split('T')[0];
+      const today = new Date().toDateString();
       return this.orders.filter(order => {
         const orderDate = order.createdAt || order.createTime;
-        return orderDate && orderDate.split('T')[0] === today;
+        return orderDate && new Date(orderDate).toDateString() === today;
       }).length;
     },
     pendingCount() {
       return this.orders.filter(order => 
-        ['pending', 'confirmed', 'preparing'].includes(order.status)
+        order.isPaid && ['pending', 'confirmed', 'preparing'].includes(order.status)
       ).length;
     }
   },
@@ -344,7 +346,6 @@ export default {
           }
         });
 
-        console.log('订单API响应:', res); // 添加调试日志
 
         let ordersData = [];
 
@@ -388,7 +389,6 @@ export default {
         return [];
       }
 
-      console.log('格式化订单数据:', orders); // 添加调试日志
 
       return orders.map(orderData => {
         // 从API响应结构中提取order和items
@@ -397,7 +397,7 @@ export default {
 
         return {
           id: order.id,
-          orderNumber: order.orderNumber || `ORD-${order.id}`,
+          orderNumber: order.orderNumber || 'DD' + String(order.id).padStart(8, '0'),
           customerName: order.customerName || `用户${order.userId}` || '未知客户',
           customerPhone: order.customerPhone || '',
           deliveryAddress: order.deliveryAddress || '',
@@ -416,8 +416,9 @@ export default {
             id: item.id,
             name: item.name || '未知商品',
             price: parseFloat(item.price || 0),
-            quantity: parseInt(item.count || item.quantity || 1),
-            image: item.imageUrl || item.image || null,
+            quantity: Number(item.quantity ?? 1),
+            image: item.imageUrl && !/^https?:/i.test(item.imageUrl)
+              ? 'http://127.0.0.1:8081/uploads/' + item.imageUrl : item.imageUrl || item.image || null,
             description: item.description || '',
             category: item.category || '',
             ingredients: item.ingredients || ''
@@ -456,13 +457,15 @@ export default {
           method: 'PUT',
           header: {
             'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'text/plain'
           },
           data: nextStatus
         });
 
         if (res.statusCode === 200) {
-          order.status = nextStatus;
+          order.status = res.data.status;
+          const row = this.orders.find(item => item.id === order.id);
+          if (row) row.status = order.status;
           // 如果在详情模态框中，同步更新
           if (this.showViewModal && this.currentOrder.id === order.id) {
             this.currentOrder.status = nextStatus;
@@ -473,7 +476,7 @@ export default {
           });
         } else {
           uni.showToast({
-            title: '状态更新失败',
+            title: res.data?.message || '状态更新失败',
             icon: 'none'
           });
         }
@@ -502,7 +505,7 @@ export default {
                 method: 'PUT',
                 header: {
                   'Authorization': `Bearer ${token}`,
-                  'Content-Type': 'application/json'
+                  'Content-Type': 'text/plain'
                 },
                 data: 'cancelled'
               });
@@ -511,6 +514,7 @@ export default {
                 const order = this.orders.find(o => o.id === orderId);
                 if (order) {
                   order.status = 'cancelled';
+                  if (this.currentOrder?.id === orderId) this.currentOrder.status = 'cancelled';
                 }
                 uni.showToast({
                   title: '订单已取消',
@@ -518,7 +522,7 @@ export default {
                 });
               } else {
                 uni.showToast({
-                  title: '取消订单失败',
+                  title: updateRes.data?.message || '取消订单失败',
                   icon: 'none'
                 });
               }
@@ -642,65 +646,7 @@ export default {
       return null;
     },
 
-    /**
-     * 更改Part的函数
-     * @param { number } index 顶部栏指向的页面
-     * @return { void } 没有返回值
-     */
-    changePart(index) {
-      console.log('父组件接收到子组件传递的值:', index);
-      this.indexDockbar = index;
-      
-      switch(index) {
-        case 0:
-          console.log('切换到主页');
-          uni.navigateTo({
-            url: '/pages/index/index'
-          });
-          break;
-        case 1:
-          console.log('切换到广告定制');
-          uni.navigateTo({
-            url: '/pages/adsRelease/adsRelease'
-          });
-          break;
-        case 2:
-          console.log('当前在订单管理页面');
-          break;
-        case 3:
-          console.log('切换到菜品管理');
-          uni.navigateTo({
-            url: '/pages/menuManager/menuManager'
-          });
-          break;
-        case 4:
-          console.log('切换到套餐管理');
-          uni.navigateTo({
-            url: '/pages/combo/combo'
-          });
-          break;
-        case 5:
-          console.log('切换到员工管理');
-          uni.navigateTo({
-            url: '/pages/employeeManager/employeeManager'
-          });
-          break;
-        case 9394:
-          console.log('切换到个人中心');
-          uni.navigateTo({
-            url: '/pages/personalCenter/personalCenter'
-          });
-          break;	
-        case 900001:
-          console.log('切换到帮助');
-          uni.navigateTo({
-            url: '/pages/help/help'
-          });
-          break;	
-        default:
-          console.log('未知的导航项');
-      }
-    },
+
 
     openViewModal(order) {
       this.currentOrder = { ...order };

@@ -1,6 +1,6 @@
 <template>
   <loginStatusChecker></loginStatusChecker>
-    <headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
+    <headerbar class="header" :activeIndex="indexDockbar"></headerbar>
   <div class="dish-container">
     <!-- 工具栏 -->
     <div class="toolbar">
@@ -51,7 +51,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="dish in filteredDishes" :key="dish.id" class="dish-row">
+            <tr v-for="dish in visibleDishes" :key="dish.id" class="dish-row">
               <td>
                 <div class="dish-info">
                   <div class="dish-image">
@@ -300,7 +300,6 @@
 <script>
     import headerbar from '@/components/headerbar.uvue';
     import loginStatusChecker from '@/components/loginStatusChecker.uvue';
-    import { Dish } from '@/interface/dish.uts'
 export default {
   name: "dishManager",
   components: {
@@ -311,14 +310,12 @@ export default {
     return {
         indexDockbar: 3,
       dishes: [],
-      totalCount: 0,
       searchText: '',
       showModal: false,
       isEditMode: false,
       loading: false,
       currentPage: 1,
       pageSize: 20,
-      totalPages: 0,
       currentDish: {
         id: null,
         name: '',
@@ -332,15 +329,26 @@ export default {
       }
     };
   },
+  watch: {
+    searchText() { this.currentPage = 1 },
+    totalPages(total) { this.currentPage = Math.min(this.currentPage, total) }
+  },
   computed: {
+    totalCount() { return this.dishes.length },
+    totalPages() { return Math.max(1, Math.ceil(this.filteredDishes.length / Number(this.pageSize))) },
+    visibleDishes() {
+      const size = Number(this.pageSize)
+      const start = (this.currentPage - 1) * size
+      return this.filteredDishes.slice(start, start + size)
+    },
     filteredDishes() {
       if (!this.searchText) {
         return this.dishes;
       }
       return this.dishes.filter(dish =>
-        dish.name.toLowerCase().includes(this.searchText.toLowerCase()) ||
-        dish.category.toLowerCase().includes(this.searchText.toLowerCase()) ||
-        dish.description.toLowerCase().includes(this.searchText.toLowerCase())
+        (dish.name || '').toLowerCase().includes(this.searchText.toLowerCase()) ||
+        (dish.category || '').toLowerCase().includes(this.searchText.toLowerCase()) ||
+        (dish.description || '').toLowerCase().includes(this.searchText.toLowerCase())
       );
     },
     availableCount() {
@@ -384,16 +392,9 @@ export default {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
           },
-          data: {
-            page: this.currentPage,
-            size: this.pageSize
-          }
         });
-        console.log('获取菜品列表响应:', res);
         if (res.statusCode === 200 && res.data.code === 200) {
-          this.dishes = res.data.data || [];
-          this.totalCount = res.data.data.total || 0;
-          this.totalPages = Math.ceil(this.totalCount / this.pageSize);
+          this.dishes = (res.data.data || []).map(item => ({ ...item, stock: item.count ?? 0 }));
         } else {
           uni.showToast({
             title: res.data.message || '获取菜品列表失败',
@@ -415,101 +416,13 @@ export default {
     changePage(page) {
       if (page < 1 || page > this.totalPages || this.loading) return;
       this.currentPage = page;
-      this.loadDishes();
     },
 
     changePageSize() {
       this.currentPage = 1;
-      this.loadDishes();
     },
 
-    /**
-     * 更改Part的函数
-     * @param { number } index 顶部栏指向的页面
-     * @return { void } 没有返回值
-     */
-    changePart(index: number): void {
-        console.log('父组件接收到子组件传递的值:', index);
-        this.indexDockbar = index; // 更新当前选中的导航索引
-        
-        // 根据索引值执行不同的操作
-				switch(index) {
-					case 0:
-						console.log('切换到主页');
-						uni.navigateTo({
-							url: '/pages/index/index',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 1:
-						console.log('切换到广告定制');
-						uni.navigateTo({
-							url: '/pages/adsRelease/adsRelease',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 2:
-						console.log('切换到订单管理');
-						uni.navigateTo({
-							url: '/pages/orderManage/orderManage',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 3:
-						console.log('切换到菜品管理');
-						uni.navigateTo({
-							url: '/pages/menuManager/menuManager',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 4:
-					console.log('切换到套餐管理');
-					uni.navigateTo({
-						url: '/pages/combo/combo',
-						success: res => {},
-						fail: () => {},
-						complete: () => {}
-					});
-					break;
-					case 5:
-						console.log('切换到员工管理');
-						uni.navigateTo({
-							url: '/pages/employeeManager/employeeManager',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 9394:
-						console.log('切换到个人中心');
-						uni.navigateTo({
-							url: '/pages/personalCenter/personalCenter',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						})
-						break;	
-					case 900001:
-						console.log('切换到帮助');
-						uni.navigateTo({
-							url: '/pages/help/help',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						})
-						break;	
-					default:
-						console.log('未知的导航项');
-				}
-    },
+
     openAddModal() {
       this.isEditMode = false;
       this.currentDish = {
@@ -552,17 +465,17 @@ export default {
 
       // 表单验证
       if (!this.currentDish.name || !this.currentDish.category || !this.currentDish.description) {
-        alert('请填写所有必填字段');
+        uni.showToast({ title: '请填写所有必填字段', icon: 'none' });
         return;
       }
 
       if (this.currentDish.price <= 0) {
-        alert('请输入有效的价格');
+        uni.showToast({ title: '请输入有效的价格', icon: 'none' });
         return;
       }
 
       if (this.currentDish.stock < 0) {
-        alert('库存不能为负数');
+        uni.showToast({ title: '库存不能为负数', icon: 'none' });
         return;
       }
 
@@ -574,7 +487,9 @@ export default {
           description: this.currentDish.description,
           price: parseFloat(this.currentDish.price),
           originalPrice: this.currentDish.originalPrice ? parseFloat(this.currentDish.originalPrice) : null,
-          stock: parseInt(this.currentDish.stock),
+          count: Number(this.currentDish.stock),
+          isFeatured: this.currentDish.isFeatured || false,
+          ingredients: this.currentDish.ingredients,
           imageUrl: this.currentDish.imageUrl,
           isAvailable: this.currentDish.isAvailable
         };

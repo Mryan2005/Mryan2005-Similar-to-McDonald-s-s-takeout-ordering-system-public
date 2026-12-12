@@ -9,7 +9,7 @@
                     v-for="(item, index) in navList"
                     :key="index"
                     class="nav-item"
-                    :class="{ 'active': currentActiveIndex === index, 'hidden': item.name === '广告定制' }"
+                    :class="{ 'active': activeIndex === index, 'hidden': item.name === '广告定制' }"
                     @click="navClick(index)"
                 >
                     <text class="nav-text">{{ item.name }}</text>
@@ -57,7 +57,6 @@
                 isLoggedIn: false, // 登录状态
                 isAdmin: false, // 是否为管理员
                 showDropdown: false, // 控制下拉菜单显示
-                currentActiveIndex: this.activeIndex, // 使用本地状态管理激活索引
                 // 导航列表
                 navListForEmployees: [
 					{ name: '概览' },
@@ -79,29 +78,22 @@
         },
         mounted() {
             this.loadUserInfo()
+            uni.$on('employee-updated', this.loadUserInfo)
         },
-        watch: {
-            // 监听 props 变化，同步更新本地状态
-            activeIndex(newVal) {
-                this.currentActiveIndex = newVal;
-            }
+        beforeUnmount() {
+            uni.$off('employee-updated', this.loadUserInfo)
         },
         methods: {
-            // 导航点击事件
-            navClick(index: number) {
-                this.currentActiveIndex = index;
-				if(index === 900001 || index === 9394) {
-                    if (!this.isLoggedIn) {
-                        console.log('跳转到登录页');
-                        uni.navigateTo({
-                            url: '/pages/login/login'
-                        });
-                        this.showDropdown = false;
-                        return;
-                    }
-					this.showDropdown = false; // 关闭下拉菜单
-				}
-                this.$emit('item-index', index);
+            navClick(index) {
+                this.showDropdown = false;
+                if (index === this.activeIndex) return;
+                const routes = {
+                    0: 'index', 1: 'adsRelease', 2: 'orderManage', 3: 'menuManager',
+                    4: 'combo', 5: 'employeeManager', 9394: 'personalCenter', 900001: 'help'
+                };
+                if (index === 5 && !this.isAdmin) return;
+                const page = this.isLoggedIn ? routes[index] : 'login';
+                if (page) uni.redirectTo({ url: '/pages/' + page + '/' + page });
             },
             // 切换下拉菜单显示状态
             toggleDropdown() {
@@ -113,15 +105,11 @@
                 this.showDropdown = false; // 关闭下拉菜单
 				uni.removeStorageSync("token")
 				uni.removeStorageSync("userInfo")
-                this.loadUserInfo()
-                // 在这里添加清除 token、跳转到登录页等逻辑
-                // uni.reLaunch({
-                //     url: '/pages/login/index'
-                // });
+                uni.removeStorageSync('expiration')
+                uni.reLaunch({ url: '/pages/login/login' })
             },
             loadUserInfo() {
                 const userInfo = uni.getStorageSync('userInfo');
-                console.log('加载用户信息:', userInfo);
                 if (userInfo) {
                     this.isAdmin = userInfo?.admin || false;
                     this.isLoggedIn = true;

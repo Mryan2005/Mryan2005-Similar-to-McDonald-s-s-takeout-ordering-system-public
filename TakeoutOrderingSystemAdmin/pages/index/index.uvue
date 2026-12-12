@@ -1,7 +1,7 @@
 <template>
 	<loginStatusChecker></loginStatusChecker>
   	<div class="layout">
-		<headerbar class="header" @item-index="changePart" :activeIndex="indexDockbar"></headerbar>
+		<headerbar class="header" :activeIndex="0"></headerbar>
 		<div class="main">
 		<div class="content">
 			<!-- 根据当前选中的导航项显示对应的组件 -->
@@ -10,122 +10,10 @@
 		</div>
   	</div>
 </template>
-<script>
-    import headerbar from '@/components/headerbar.uvue';
-    import dashboard from '@/components/dashboard.uvue';
-    import menuManager from '@/components/menuManager.uvue';
-    import orderManager from '@/components/orderManager.uvue';
-    import employeeManager from '@/components/employeeManager.uvue';
-    import personalCenter from '@/components/personalCenter.uvue';
-    import loginStatusChecker from '@/components/loginStatusChecker.uvue';
-    export default {
-        data() {
-            return {
-                indexDockbar: 0 // 默认显示主页仪表板
-            }
-        },
-        components: {
-            headerbar,
-            dashboard,
-            menuManager,
-            orderManager,
-            employeeManager,
-            personalCenter,
-			loginStatusChecker
-        },
-        onLoad() {
-            // 默认显示主页，不再直接跳转
-        },
-        methods: {
-			 /**
-			  * 更改Part的函数
-			  * @param { number } index 顶部栏指向的页面
-			  * @return { void } 没有返回值
-			  */
-			 changePart(index: number): void {
-				console.log('父组件接收到子组件传递的值:', index);
-				this.indexDockbar = index; // 更新当前选中的导航索引
-				
-				// 根据索引值执行不同的操作
-				switch(index) {
-					case 0:
-						console.log('切换到主页');
-						uni.navigateTo({
-							url: '/pages/index/index',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 1:
-						console.log('切换到广告定制');
-						uni.navigateTo({
-							url: '/pages/adsRelease/adsRelease',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 2:
-						console.log('切换到订单管理');
-						uni.navigateTo({
-							url: '/pages/orderManage/orderManage',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 3:
-						console.log('切换到菜品管理');
-						uni.navigateTo({
-							url: '/pages/menuManager/menuManager',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 4:
-					console.log('切换到套餐管理');
-					uni.navigateTo({
-						url: '/pages/combo/combo',
-						success: res => {},
-						fail: () => {},
-						complete: () => {}
-					});
-					break;
-					case 5:
-						console.log('切换到员工管理');
-						uni.navigateTo({
-							url: '/pages/employeeManager/employeeManager',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						});
-						break;
-					case 9394:
-						console.log('切换到个人中心');
-						uni.navigateTo({
-							url: '/pages/personalCenter/personalCenter',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						})
-						break;	
-					case 900001:
-						console.log('切换到帮助');
-						uni.navigateTo({
-							url: '/pages/help/help',
-							success: res => {},
-							fail: () => {},
-							complete: () => {}
-						})
-						break;	
-					default:
-						console.log('未知的导航项');
-				}
-			 }
-        }
-    }
+<script setup>
+import headerbar from '@/components/headerbar.uvue'
+import dashboard from '@/components/dashboard.uvue'
+import loginStatusChecker from '@/components/loginStatusChecker.uvue'
 </script>
 
 <style>
