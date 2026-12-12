@@ -11,11 +11,13 @@ export function receiptPage(paymentPage) {
       }
     },
     computed: {
-      statusText() { return this.order ? orderState(this.order).text : '正在加载' },
-      canPay() { return this.order && orderState(this.order).tab === 1 && !this.loading },
-      totalAmount() { return this.order ? Number(this.order.totalPrice).toFixed(2) : '--' },
+      canPay() { return !!this.order && orderState(this.order).tab === 1 && !this.loading },
       orderInfo() {
         return {
+          canPay: this.canPay,
+          failed: !this.order && !this.loading,
+          statusText: this.loading ? '正在加载' : this.order ? orderState(this.order).text : '订单加载失败',
+          totalAmount: this.order ? Number(this.order.totalPrice).toFixed(2) : '--',
           orderNo: this.order ? 'DD' + String(this.order.id).padStart(8, '0') : '--',
           orderTime: this.order?.createdAt ? new Date(this.order.createdAt).toLocaleString() : '--',
           paymentMethod: this.order?.paymentMethod || (paymentPage && this.canPay
@@ -26,12 +28,14 @@ export function receiptPage(paymentPage) {
     onLoad(options) {
       this.orderId = Number(options.id || options.orderId)
     },
-    onShow() { this.fetchOrderDetail() },
+    onShow() { return this.fetchOrderDetail() },
     methods: {
       onPaymentMethodChange(e) { this.paymentMethodIndex = Number(e.detail.value) },
       async fetchOrderDetail() {
+        if (this.loading) return
         this.loading = true
         try {
+          if (!Number.isSafeInteger(this.orderId) || this.orderId <= 0) throw new Error('订单编号无效')
           const receipt = await request({ url: '/public/orders/' + this.orderId, auth: true })
           this.products = receiptProducts(receipt.items, BASE_URL)
           this.order = receipt.order

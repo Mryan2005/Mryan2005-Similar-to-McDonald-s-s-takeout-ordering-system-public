@@ -97,7 +97,7 @@
 </template>
 
 <script>
-    import { BASE_URL } from '@/utils/request.js'
+    import request from '@/utils/request.js'
     import { md5 } from 'js-md5'
     
     export default {
@@ -136,56 +136,28 @@
                 this.isAgreed = e.detail.value.includes('agree')
             },
             
-            // 注册
-            handleRegister() {
-                if (this.isLoading || !this.validateForm()) {
-                    return
-                }
-                
+            async handleRegister() {
+                if (this.isLoading || !this.validateForm()) return
                 this.isLoading = true
-                
-                // 与登录时使用相同的客户端摘要
-                const encryptedPassword = md5(this.password)
-                
-                uni.request({
-                    url: BASE_URL + '/auth/register',
-                    method: 'POST',
-                    data: {
-                        phone: this.phoneNumber,
-                        email: this.email.trim() || null,
-                        password: encryptedPassword,
-                        username: this.username.trim()
-                    },
-                    success: (res) => {
-                        if (res.statusCode === 200 && res.data?.code === 200) {
-                            uni.showToast({
-                                title: '注册成功',
-                                icon: 'success'
-                            })
-                            
-                            // 注册成功后跳转到登录页
-                            setTimeout(() => {
-                                uni.navigateBack()
-                            }, 1500)
-                        } else {
-                            uni.showToast({
-                                title: res.data?.message || '注册失败',
-                                icon: 'none'
-                            })
+                try {
+                    await request({
+                        url: '/auth/register',
+                        method: 'POST',
+                        data: {
+                            phone: this.phoneNumber,
+                            email: this.email.trim() || null,
+                            password: md5(this.password),
+                            username: this.username.trim()
                         }
-                    },
-                    fail: () => {
-                        uni.showToast({
-                            title: '网络错误，请重试',
-                            icon: 'none'
-                        })
-                    },
-                    complete: () => {
-                        this.isLoading = false
-                    }
-                })
+                    })
+                    uni.showToast({ title: '注册成功', icon: 'success' })
+                    setTimeout(() => uni.navigateBack(), 1500)
+                } catch (error) {
+                    this.isLoading = false
+                    uni.showToast({ title: error.message || '注册失败，请重试', icon: 'none' })
+                }
             },
-            
+
             // 验证手机号
             validatePhone() {
                 if (!this.phoneNumber) {

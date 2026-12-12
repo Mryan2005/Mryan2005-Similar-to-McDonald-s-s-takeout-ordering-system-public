@@ -75,3 +75,27 @@ test('连续点击支付只发送一次请求，并跳转到同一订单详情',
     assert.equal(calls[0].data.orderId, 9)
     assert.equal(redirect, '/pages/orderDetail/orderDetail?id=9')
 })
+
+test('详情页加载失败可以重试，之后点击去支付只跳转，不直接扣款', async t => {
+    const responses = [{statusCode: 500}, {statusCode: 200, data: {
+        order: {id: 3, status: 'pending', isPaid: false, totalPrice: '13.5'}, items: []
+    }}]
+    mockUni(t, async () => responses.shift())
+    const page = receiptPage(false)
+    const vm = {...page.data(), ...page.methods}
+    for (const [name, get] of Object.entries(page.computed)) Object.defineProperty(vm, name, {get})
+    let destination
+    uni.navigateTo = ({url}) => { destination = url }
+    uni.showToast = () => {}
+    page.onLoad.call(vm, {id: '3'})
+    await page.onShow.call(vm)
+    assert.equal(vm.orderInfo.failed, true)
+    assert.equal(vm.orderInfo.canPay, false)
+    await Promise.all([vm.fetchOrderDetail(), vm.fetchOrderDetail()])
+    assert.equal(vm.orderInfo.failed, false)
+    assert.equal(vm.orderInfo.totalAmount, '13.50')
+    assert.equal(vm.orderInfo.orderNo, 'DD00000003')
+    assert.equal(vm.orderInfo.canPay, true)
+    await vm.payOrder()
+    assert.equal(destination, '/pages/PayIt/PayIt?orderId=3')
+})

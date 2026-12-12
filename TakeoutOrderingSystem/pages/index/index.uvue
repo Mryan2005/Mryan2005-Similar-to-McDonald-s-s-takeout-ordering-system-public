@@ -1,56 +1,20 @@
 <template>
-    <home v-if="currentPageIndex === 0"></home>
-	<menus v-if="currentPageIndex === 1"></menus>
-	<!-- 假设第四个图标是设置页 -->
-	<personalCenter v-if="currentPageIndex === 2"></personalCenter>
-	<dockbar @item-click="handleDockClick"></dockbar>
+  <home v-if="currentPageIndex === 0" />
+  <menus v-else-if="currentPageIndex === 1" />
+  <personalCenter v-else />
+  <dockbar @item-click="currentPageIndex = $event" />
 </template>
 
 <script>
-    import uniIcons from "@/node_modules/@dcloudio/uni-ui/lib/uni-icons/uni-icons.vue";
-    import dockbar from '@/components/dockbar.uvue';
-	import home from "@/components/home.uvue";
-	import menus from "@/components/menu.uvue";
-	import order from "@/components/order.uvue";
-	import personalCenter from "@/components/personalCenter.uvue";
-	
-    export default {
-        components: {
-            uniIcons,
-			dockbar,
-			home,
-			menus,
-			order,
-			personalCenter
-        },
-        data() {
-            return {
-				currentPageIndex: 0 // 默认显示第一个页面 (home)
-            }
-        },
-        onLoad() {
-        },
-        methods: {
-			handleDockClick(index) {
-				console.log(`Dockbar item with index ${index} was clicked.`);
-				this.currentPageIndex = index;
-			}
-		}
-    }
+import dockbar from '@/components/dockbar.uvue'
+import home from '@/components/home.uvue'
+import menus from '@/components/menu.uvue'
+import personalCenter from '@/components/personalCenter.uvue'
+
+export default {
+  components: { dockbar, home, menus, personalCenter },
+  data() {
+    return { currentPageIndex: 0 }
+  }
+}
 </script>
-
-<style>
-	/*
-    .logo {
-        height: 100px;
-        width: 100px;
-        margin: 100px auto 25px auto;
-    }
-
-    .title {
-        font-size: 18px;
-        color: #8f8f94;
-        text-align: center;
-    }
-	*/
-</style>
