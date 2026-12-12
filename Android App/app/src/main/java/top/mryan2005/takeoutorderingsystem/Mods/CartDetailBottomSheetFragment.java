@@ -34,14 +34,9 @@ public class CartDetailBottomSheetFragment extends BottomSheetDialogFragment {
     public interface CartDetailListener {
         void onCheckoutClickedFromSheet();
     }
-    private CartDetailListener listener;
 
     public static CartDetailBottomSheetFragment newInstance() {
         return new CartDetailBottomSheetFragment();
-    }
-
-    public void setCartDetailListener(CartDetailListener listener) {
-        this.listener = listener;
     }
 
     @Override
@@ -79,14 +74,9 @@ public class CartDetailBottomSheetFragment extends BottomSheetDialogFragment {
     }
 
     private void setupClickListeners() {
-        buttonClearCart.setOnClickListener(v -> {
-            cartManager.clearCart();
-            // 清空后可以自动关闭，或者让用户手动关闭
-            // dismiss(); // 如果希望清空后自动关闭
-        });
-
+        buttonClearCart.setOnClickListener(v -> cartManager.clearCart());
         buttonCheckoutSheet.setOnClickListener(v -> {
-            if (listener != null) {
+            if (getParentFragment() instanceof CartDetailListener listener) {
                 listener.onCheckoutClickedFromSheet();
             }
             dismiss(); // 点击结算后关闭详情页

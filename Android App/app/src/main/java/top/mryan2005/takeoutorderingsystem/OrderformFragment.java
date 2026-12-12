@@ -25,7 +25,7 @@ import top.mryan2005.takeoutorderingsystem.Mods.ApiClient;
 import top.mryan2005.takeoutorderingsystem.Mods.ApiService;
 import top.mryan2005.takeoutorderingsystem.Mods.JWT;
 import top.mryan2005.takeoutorderingsystem.Mods.Order;
-// OrderItem is not directly used here anymore for main list, but adapter uses it
+import top.mryan2005.takeoutorderingsystem.Mods.OrderRequestDto;
 import top.mryan2005.takeoutorderingsystem.Mods.ResponseMessage;
 import top.mryan2005.takeoutorderingsystem.adapter.OrderAdapter; // Import your adapter
 
@@ -173,17 +173,13 @@ public class OrderformFragment extends Fragment implements OrderAdapter.OnOrderI
 
     @Override
     public void onReorderButtonClick(Order order) {
-        var items = new ArrayList<top.mryan2005.takeoutorderingsystem.Mods.OrderItemDto>();
-        for (var line : order.getOrderItems()) {
-            if (line.getItemId() == null || line.getProductType() == null) {
-                showErrorState("该订单缺少商品信息，请从菜单重新选择");
-                return;
-            }
-            items.add(new top.mryan2005.takeoutorderingsystem.Mods.OrderItemDto(
-                    Integer.valueOf(line.getItemId()), line.getProductType(), line.getQuantity(), null, null));
+        OrderRequestDto request;
+        try {
+            request = OrderRequestDto.fromOrder(order);
+        } catch (IllegalArgumentException e) {
+            showErrorState("该订单缺少商品信息，请从菜单重新选择");
+            return;
         }
-        if (items.isEmpty()) return;
-        var request = new top.mryan2005.takeoutorderingsystem.Mods.OrderRequestDto(null, null, items);
         new androidx.appcompat.app.AlertDialog.Builder(requireContext())
                 .setTitle("再来一单").setMessage("按当前菜单价格创建新的待付款订单？")
                 .setNegativeButton("取消", null).setPositiveButton("确认", (d, w) ->
