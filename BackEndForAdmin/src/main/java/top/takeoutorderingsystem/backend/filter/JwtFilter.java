@@ -6,17 +6,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 import top.takeoutorderingsystem.backend.Controller.*;
-import top.takeoutorderingsystem.backend.repository.EmployeeRepository;
 import top.takeoutorderingsystem.backend.util.JwtUtil;
 
 @Component
 public class JwtFilter implements HandlerInterceptor {
     private final JwtUtil jwt;
-    private final EmployeeRepository accounts;
 
-    public JwtFilter(JwtUtil jwt, EmployeeRepository accounts) {
+    public JwtFilter(JwtUtil jwt) {
         this.jwt = jwt;
-        this.accounts = accounts;
     }
 
     @Override
@@ -31,15 +28,13 @@ public class JwtFilter implements HandlerInterceptor {
             res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return false;
         }
-        int id = jwt.getEmployeeId(auth.substring(7));
-        var employee = id > 0 ? accounts.findById(id).orElse(null) : null;
-        if (employee == null || employee.getDeleted()) {
+        var employee = jwt.authenticate(auth.substring(7));
+        if (employee == null) {
             res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return false;
         }
-        boolean manageStaff = type == EmployeeController.class ||
-                (type == FrontDeskLoginController.class && method.getMethod().getName().equals("register"));
-        if (manageStaff && !employee.isAdmin()) {
+        req.setAttribute("employee", employee);
+        if (type == EmployeeController.class && !employee.isAdmin()) {
             res.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return false;
         }

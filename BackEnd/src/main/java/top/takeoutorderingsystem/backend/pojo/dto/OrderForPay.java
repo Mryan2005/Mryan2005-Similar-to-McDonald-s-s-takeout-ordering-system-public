@@ -6,4 +6,5 @@ import lombok.Data;
 public class OrderForPay {
     private int orderId;
     private int uid;
+    private String paymentMethod;
 }

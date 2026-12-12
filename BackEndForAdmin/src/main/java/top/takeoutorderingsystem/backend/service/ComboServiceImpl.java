@@ -6,10 +6,12 @@ import org.springframework.stereotype.Service;
 import top.takeoutorderingsystem.backend.pojo.dto.ComboDto;
 import top.takeoutorderingsystem.backend.pojo.Combo;
 import top.takeoutorderingsystem.backend.repository.ComboRepository;
-import top.takeoutorderingsystem.backend.service.ComboService;
+import java.time.LocalDateTime;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class ComboServiceImpl implements ComboService {
@@ -17,46 +19,61 @@ public class ComboServiceImpl implements ComboService {
     @Autowired
     private ComboRepository comboRepository;
 
-    @Override
-    public ComboDto createCombo(ComboDto comboDto) {
-        Combo combo = new Combo();
-        BeanUtils.copyProperties(comboDto, combo);
-        Combo saved = comboRepository.save(combo);
-        ComboDto result = new ComboDto();
-        BeanUtils.copyProperties(saved, result);
-        return result;
+    private Combo find(Integer id) {
+        return comboRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "套餐不存在"));
+    }
+
+    private ComboDto toDto(Combo combo) {
+        ComboDto dto = new ComboDto();
+        BeanUtils.copyProperties(combo, dto);
+        return dto;
+    }
+
+    private ComboDto save(Combo combo, ComboDto input) {
+        if (input.getName() == null || input.getName().isBlank()
+                || input.getPrice() == null || input.getPrice().signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请检查套餐名称和价格");
+        }
+        BeanUtils.copyProperties(input, combo, "id", "createdAt", "updatedAt", "isAvailable", "isFeatured", "items");
+        if (input.getIsAvailable() != null) combo.setIsAvailable(input.getIsAvailable());
+        if (input.getIsFeatured() != null) combo.setIsFeatured(input.getIsFeatured());
+        if (input.getItems() != null) {
+            combo.setItems(new java.util.ArrayList<>(input.getItems()));
+            combo.setLegacyItems(null);
+        }
+        combo.setUpdatedAt(LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+        return toDto(comboRepository.save(combo));
     }
 
     @Override
-    public ComboDto updateCombo(Integer id, ComboDto comboDto) {
-        Combo combo = comboRepository.findById(id).orElseThrow();
-        BeanUtils.copyProperties(comboDto, combo, "id", "createdAt");
-        Combo updated = comboRepository.save(combo);
-        ComboDto result = new ComboDto();
-        BeanUtils.copyProperties(updated, result);
-        return result;
+    public ComboDto createCombo(ComboDto input) {
+        Combo combo = new Combo();
+        combo.setCreatedAt(LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+        combo.setIsAvailable(true);
+        combo.setIsFeatured(false);
+        return save(combo, input);
+    }
+
+    @Override
+    @Transactional
+    public ComboDto updateCombo(Integer id, ComboDto input) {
+        return save(find(id), input);
     }
 
     @Override
     public void deleteCombo(Integer id) {
-        comboRepository.deleteById(id);
+        comboRepository.delete(find(id));
     }
 
     @Override
     public ComboDto getComboById(Integer id) {
-        Combo combo = comboRepository.findById(id).orElseThrow();
-        ComboDto result = new ComboDto();
-        BeanUtils.copyProperties(combo, result);
-        return result;
+        return toDto(find(id));
     }
 
     @Override
     public List<ComboDto> getAllCombos() {
-        return comboRepository.findAll().stream().map(combo -> {
-            ComboDto dto = new ComboDto();
-            BeanUtils.copyProperties(combo, dto);
-            return dto;
-        }).collect(Collectors.toList());
+        return comboRepository.findAll().stream().map(this::toDto).toList();
     }
 
     @Override

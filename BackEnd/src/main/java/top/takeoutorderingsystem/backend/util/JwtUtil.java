@@ -2,65 +2,55 @@ package top.takeoutorderingsystem.backend.util;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
-import lombok.Data;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import top.takeoutorderingsystem.backend.pojo.User;
+import top.takeoutorderingsystem.backend.repository.UserRepo;
 
 @Component
-@Data
 public class JwtUtil {
+    private static final String AUDIENCE = "customer";
+    private final Key key;
+    private final JwtParser parser;
+    private final long expiration;
+    private final UserRepo accounts;
 
-    @Value("${app.jwt.secret}")
-    private String key;
-
-    @Value("${app.jwt.expiration}")
-    private long EXPIRATION;
-
-    private static Key currentKey;
-
-    public JwtUtil(@Value("${app.jwt.secret}") String secret) {
-        byte[] keyBytes = secret.getBytes();
-        if (keyBytes.length < 32) {
-            throw new IllegalArgumentException("密钥长度不足 256 位，请提供更长的密钥");
-        }
-        this.currentKey = Keys.hmacShaKeyFor(keyBytes);
+    public JwtUtil(@Value("${app.jwt.secret}") String secret, @Value("${app.jwt.expiration}") long expiration,
+                   UserRepo accounts) {
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.parser = Jwts.parserBuilder().requireAudience(AUDIENCE).setSigningKey(key).build();
+        this.expiration = expiration;
+        this.accounts = accounts;
     }
 
-    public String generateToken(String username) {
-        return Jwts.builder()
-                .setAudience("customer")
-                .setSubject(String.valueOf(username)) // 将用户名存储在 subject 字段
-                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION))
-                .signWith(currentKey)
-                .compact();
+    public long getExpiration() {
+        return expiration;
     }
 
-    public String getUsername(String token) {
+    // 每次改密都会重新生成随机盐，旧令牌随之失效。令牌不包含密码或盐。
+    private static String revision(User account) {
+        return java.util.UUID.nameUUIDFromBytes(account.getPassSalt().getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    public String generateToken(User account) {
+        return Jwts.builder().setAudience(AUDIENCE).setSubject(account.getUsername())
+                .claim("id", account.getId()).claim("revision", revision(account))
+                .setExpiration(new Date(System.currentTimeMillis() + expiration)).signWith(key).compact();
+    }
+
+    public User authenticate(String token) {
+        if (token == null || token.isBlank()) return null;
         try {
-            JwtParser parser = Jwts.parserBuilder()
-                    .requireAudience("customer")
-                    .setSigningKey(currentKey)
-                    .build();
             Claims claims = parser.parseClaimsJws(token).getBody();
-            return claims.getSubject();
-        } catch (JwtException | IllegalArgumentException e) {
+            User account = accounts.findByUsername(claims.getSubject());
+            if (account == null || !Integer.valueOf(0).equals(account.getDeleted()) || !revision(account).equals(claims.get("revision"))
+                    || !Integer.valueOf(account.getId()).equals(claims.get("id"))) return null;
+            return account;
+        } catch (JwtException | IllegalArgumentException ex) {
             return null;
-        }
-    }
-
-    public static boolean validateToken(String token) {
-        try {
-            JwtParser parser = Jwts.parserBuilder()
-                    .requireAudience("customer")
-                    .setSigningKey(currentKey)
-                    .build();
-            parser.parseClaimsJws(token);
-            return true;
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
         }
     }
 }

@@ -34,7 +34,7 @@ public class MenuItemInitializer {
                                            Boolean isAvailable, String imageUrl, LocalDateTime createdAt, LocalDateTime updatedAt,
                                            Boolean isFeatured, String ingredients, Integer count) {
         if (!menuItemRepository.existsByName(name)) {
-            MenuItem menuItem = new MenuItem(null, name, description, price, category, isAvailable, imageUrl,
+            MenuItem menuItem = new MenuItem(null, name, description, price, null, category, isAvailable, imageUrl,
                     createdAt, updatedAt, isFeatured, ingredients, count);
             menuItemRepository.save(menuItem);
             System.out.println("菜单项 " + name + " 已插入");

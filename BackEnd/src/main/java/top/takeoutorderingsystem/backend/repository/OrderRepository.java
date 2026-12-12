@@ -12,8 +12,11 @@ import java.util.Optional;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Integer> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<Order> findLockedById(Integer id);
+
     boolean existsByIdAndUserId(Integer id, Integer userId);
-    List<Order> findByUserId(Integer uid);
+    List<Order> findByUserIdOrderByCreatedAtDescIdDesc(Integer uid);
 
     // 正确的主键查询（返回单个实体）
     @Query("SELECT oi FROM OrderItem oi WHERE oi.id = :itemId")

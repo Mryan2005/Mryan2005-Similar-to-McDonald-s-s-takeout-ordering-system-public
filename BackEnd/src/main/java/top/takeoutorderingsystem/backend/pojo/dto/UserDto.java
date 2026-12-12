@@ -1,16 +1,22 @@
 package top.takeoutorderingsystem.backend.pojo.dto;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.*;
 import lombok.Data;
 
 @Data
 public class UserDto {
-    @NotNull
+    @NotBlank
     private String username; // 用户名
 
-    @NotNull
+    @NotBlank
+    @Size(min = 6, max = 256)
     private String password; // 密码
 
-    @NotNull
+    @NotBlank
     private String phone;   // 手机号码，唯一标识
+
+    @Email
+    @Size(max = 254)
+    private String email;
+    private boolean plainPassword;
 }

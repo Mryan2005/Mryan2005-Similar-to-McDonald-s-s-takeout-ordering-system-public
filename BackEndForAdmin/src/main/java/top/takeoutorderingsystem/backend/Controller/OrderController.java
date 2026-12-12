@@ -53,7 +53,7 @@ public class OrderController {
 
     @PutMapping("/{id}/status")
     public ResponseEntity<OrderDTO> updateOrderStatus(@PathVariable Integer id, @RequestBody String status) {
-        return orderService.updateOrderStatus(id, status)
+        return orderService.updateOrderStatus(id, status.trim().replaceAll("^\"|\"$", ""))
                 .map(order -> ResponseEntity.ok(order))
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -76,7 +76,7 @@ public class OrderController {
     @PutMapping("/order/edit")
     public ResponseEntity<Order> updateOrder(@Valid @RequestBody Order request) {
         Order updatedOrder = orderService.updateOrder(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(updatedOrder);
+        return ResponseEntity.ok(updatedOrder);
     }
 
     @GetMapping("/countFinshed")

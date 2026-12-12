@@ -28,9 +28,20 @@ public class Combo {
     @Column(name = "price", nullable = false)
     private BigDecimal price; // 套餐价格
 
+    @Column(name = "items")
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String legacyItems;
+
     @ElementCollection
     @CollectionTable(name = "ComboItems")
-    private List<String> items; // 套餐包含的菜品项ID列表
+    private List<String> items;
+
+    public List<String> getItems() {
+        if ((items == null || items.isEmpty()) && legacyItems != null && !legacyItems.isBlank()) {
+            return java.util.Arrays.stream(legacyItems.split(",")).map(String::trim).toList();
+        }
+        return items == null ? List.of() : items;
+    }
 
     @Column(name = "is_available", nullable = false)
     private Boolean isAvailable; // 套餐是否可用（是否在菜单上显示）

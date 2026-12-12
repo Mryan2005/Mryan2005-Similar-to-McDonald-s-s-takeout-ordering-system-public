@@ -1,177 +1,48 @@
 package top.takeoutorderingsystem.backend.Controller;
 
-import top.takeoutorderingsystem.backend.util.PasswordHash;
-
-import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataAccessException;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import top.takeoutorderingsystem.backend.pojo.*;
 import top.takeoutorderingsystem.backend.pojo.dto.PasswordChangeRequest;
-import top.takeoutorderingsystem.backend.service.DiscountService;
-import top.takeoutorderingsystem.backend.service.MenuService;
-
-import java.util.Collections;
-import java.util.List;
-
 import top.takeoutorderingsystem.backend.service.UserService;
-import top.takeoutorderingsystem.backend.util.JwtUtil;
+import top.takeoutorderingsystem.backend.util.PasswordHash;
 
 @RestController
-@RequestMapping("/user") // 为用户相关API设置一个基础路径
+@RequestMapping("/user")
 public class UserInfoController {
-
-    @Autowired
-    JwtUtil jwtUtil;
-
-    @Autowired
-    private UserService userService;
-
-    // 1. 获取用户信息
-    //@GetMapping("/info")
-    //public ResponseMessage<User> getUserInfo(@RequestParam Integer uid) {
-    //    User userInfo = userService.getUserInfo(uid);
-    //    return ResponseMessage.success(userInfo);
-    //}
+    @Autowired private UserService users;
 
     @GetMapping("/info")
-    public ResponseMessage<User> getUserInfo(HttpServletRequest request) {
-        // 1. 验证并解析Token
-        String authorizationHeader = request.getHeader("Authorization");
-        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
-            return new ResponseMessage<>(401, "Authorization头无效或缺失", null);
-        }
-
-        String token = authorizationHeader.substring(7);
-        if (token.isEmpty()) {
-            return new ResponseMessage<>(401, "Token不能为空", null);
-        }
-
-        // 2. 获取用户信息（复用validateToken的验证逻辑）
-        String username = jwtUtil.getUsername(token);
-        if (username == null) {
-            return new ResponseMessage<>(401, "无效的Token", null);
-        }
-
-        if (!JwtUtil.validateToken(token)) {
-            return new ResponseMessage<>(401, "Token验证失败", null);
-        }
-
-        User user = userService.find(username);
-        if (user == null) {
-            return new ResponseMessage<>(404, "用户不存在", null);
-        }
-
-        // 3. 返回用户信息（可根据需要创建DTO过滤敏感字段）
+    public ResponseMessage<User> getUserInfo(@RequestAttribute("customer") User user) {
         return new ResponseMessage<>(200, "获取用户信息成功", user);
     }
 
     @PutMapping("/delete")
-    public ResponseEntity<?> softDeleteUser(
-            @RequestHeader("Authorization") String token,
-            @RequestParam(required = false) Integer id) { // 可选：接收id参数
-        try {
-            String username = jwtUtil.getUsername(token.replace("Bearer ", ""));
-            userService.softDeleteByUsername(username);
-            return ResponseEntity.ok("账号已标记删除");
-        } catch (Exception e) {
-            return ResponseEntity.status(500).body("操作失败");
-        }
+    public ResponseMessage<Void> softDeleteUser(@RequestAttribute("customer") User user) {
+        users.softDeleteByUsername(user.getUsername());
+        return new ResponseMessage<>(200, "账号已注销", null);
     }
 
     @PutMapping("/change-password")
-    public ResponseMessage<String> changePassword(
-            @RequestHeader("Authorization") String authorizationHeader,
-            @RequestBody PasswordChangeRequest passwordChangeRequest
-    ) {
-
-        String oldPassword = passwordChangeRequest.getOldPassword();
-        String newPassword = passwordChangeRequest.getNewPassword();
-
-        // ==================== 1. Token验证阶段 ====================
-        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
-            return new ResponseMessage<>(401, "Authorization头无效或缺失", null);
+    public ResponseMessage<Void> changePassword(@RequestAttribute("customer") User user,
+                                                 @RequestBody PasswordChangeRequest request) {
+        String password = request.getNewPassword();
+        if (password == null || password.isBlank() || password.length() < 6 || password.length() > 256) {
+            return new ResponseMessage<>(400, "请检查新密码长度", null);
         }
-
-        String token = authorizationHeader.substring(7);
-        if (token.isEmpty()) {
-            return new ResponseMessage<>(401, "Token不能为空", null);
+        if (!PasswordHash.matches(request.getOldPassword(), user.getPassword(), user.getPassSalt())) {
+            return new ResponseMessage<>(403, "原密码错误", null);
         }
-
-        if (!JwtUtil.validateToken(token)) {
-            return new ResponseMessage<>(401, "Token验证失败", null);
-        }
-
-        // ==================== 2. 参数校验阶段 ====================
-        if (oldPassword == null || oldPassword.trim().isEmpty()) {
-            return new ResponseMessage<>(400, "原密码不能为空", null);
-        }
-
-        if (newPassword == null || newPassword.trim().isEmpty()) {
-            return new ResponseMessage<>(400, "新密码不能为空", null);
-        }
-
-        if (newPassword.length() < 6) {
-            return new ResponseMessage<>(400, "新密码长度至少6位", null);
-        }
-
-        // ==================== 3. 业务逻辑阶段 ====================
-        try {
-            String username = jwtUtil.getUsername(token);
-            User user = userService.find(username);
-
-            if (user == null) {
-                return new ResponseMessage<>(404, "用户不存在", null);
-            }
-
-            // 密码验证
-            if (!PasswordHash.matches(oldPassword, user.getPassword(), user.getPassSalt())) {
-                return new ResponseMessage<>(403, "原密码错误", null); // 403表示禁止访问
-            }
-
-            // 更新密码
-            PasswordHash newHash = PasswordHash.create(newPassword);
-            user.setPassword(newHash.value());
-            user.setPassSalt(newHash.salt());
-            userService.changePassword(user);
-
-            return new ResponseMessage<>(200, "密码修改成功", null);
-
-        } catch (Exception e) {
-            // ==================== 4. 系统错误处理 ====================
-            return new ResponseMessage<>(500, "系统内部错误", null);
-        }
+        PasswordHash hash = PasswordHash.create(password);
+        user.setPassword(hash.value());
+        user.setPassSalt(hash.salt());
+        users.changePassword(user);
+        return new ResponseMessage<>(200, "密码修改成功，请重新登录", null);
     }
 
     @GetMapping("/order/select")
     public ResponseMessage<List<Order>> getUserOrders(@RequestAttribute("customerId") Integer uid) {
-        try {
-            // 1. 参数验证
-            if (uid == null || uid <= 0) {
-                return new ResponseMessage<>(400, "用户ID参数无效", null);
-            }
-
-            // 2. 业务逻辑处理
-            List<Order> orders = userService.getUserOrders(uid);
-
-            // 3. 空结果处理
-            if (orders == null || orders.isEmpty()) {
-                return ResponseMessage.success(Collections.emptyList());
-            }
-
-            return ResponseMessage.success(orders);
-
-        } catch (Exception e) {
-
-            // 根据异常类型返回不同的错误信息
-            if (e instanceof DataAccessException) {
-                return new ResponseMessage<>(500, "数据库访问异常",null);
-            } else if (e instanceof IllegalArgumentException) {
-                return new ResponseMessage<>(400, "参数格式错误",null);
-            } else {
-                return new ResponseMessage<>(500, "系统内部错误",null);
-            }
-        }
+        return new ResponseMessage<>(200, "查询成功", users.getUserOrders(uid));
     }
 }

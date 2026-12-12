@@ -11,12 +11,15 @@ public class EmailService {
     @Autowired
     private JavaMailSender mailSender;
 
+    @org.springframework.beans.factory.annotation.Value("${spring.mail.username:}")
+    private String sender;
+
     public void sendSimpleEmail(String to, String subject, String text) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);
-        message.setFrom(System.getenv("MAIL_USERNAME"));
+        if (!sender.isBlank()) message.setFrom(sender);
         mailSender.send(message);
     }
 

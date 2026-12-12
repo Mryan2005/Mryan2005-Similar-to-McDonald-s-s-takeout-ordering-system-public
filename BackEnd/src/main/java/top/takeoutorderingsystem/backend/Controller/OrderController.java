@@ -22,14 +22,14 @@ public class OrderController {
     public ResponseEntity<ResponseMessage<Order>> createOrder(@RequestBody OrderRequestDto orderRequestDto,
             @RequestAttribute("customerId") int customerId) {
         if (orderRequestDto.getItems() == null || orderRequestDto.getItems().isEmpty()) {
-            return ResponseEntity.badRequest().body(ResponseMessage.error("Order items cannot be empty"));
+            return ResponseEntity.badRequest().body(new ResponseMessage<>(400, "订单不能为空", null));
         }
 
         try {
             Order createdOrder = orderService.createOrder(orderRequestDto, customerId);
             return ResponseEntity.status(HttpStatus.CREATED).body(ResponseMessage.success(createdOrder));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(ResponseMessage.error("Invalid or unavailable item"));
+            return ResponseEntity.badRequest().body(new ResponseMessage<>(400, "商品无效、已下架或数量有误", null));
         } catch (Exception e) {
             // Log the exception e
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -61,5 +61,10 @@ public class OrderController {
         orderService.requireOwner(orderId, customerId);
         List<OrderItemDetail> details = orderService.getOrderDetails(orderId);
         return ResponseEntity.ok(details);
+    }
+
+    @GetMapping("/{orderId}")
+    public OrderService.Receipt receipt(@PathVariable int orderId, @RequestAttribute("customerId") int customerId) {
+        return orderService.receipt(orderId, customerId);
     }
 }

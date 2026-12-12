@@ -15,10 +15,10 @@ import top.takeoutorderingsystem.backend.repository.ComboRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Set;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
+
 
 import org.springframework.transaction.annotation.Transactional;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderItemDto;
@@ -48,20 +48,30 @@ public class OrderService {
         }
     }
 
-    private BigDecimal unitPrice(OrderItemDto item) {
-        if (item == null || item.getProductId() == null || item.getProductType() == null
-                || item.getQuantity() == null || item.getQuantity() < 1 || item.getQuantity() > 999) {
-            throw new IllegalArgumentException();
-        }
-        BigDecimal price = switch (item.getProductType()) {
-            case "single" -> menuItemRepository.findById(item.getProductId())
-                    .filter(m -> Boolean.TRUE.equals(m.getIsAvailable())).map(MenuItem::getPrice).orElse(null);
-            case "combo" -> combos.findById(item.getProductId())
-                    .filter(c -> Boolean.TRUE.equals(c.getIsAvailable())).map(c -> c.getPrice()).orElse(null);
+    private record Product(String name, String image, BigDecimal price) {}
+
+    private Product product(Integer id, String type, boolean forSale) {
+        if (id == null || type == null) return null;
+        return switch (type) {
+            case "single" -> menuItemRepository.findById(id)
+                    .filter(m -> !forSale || Boolean.TRUE.equals(m.getIsAvailable()))
+                    .map(m -> new Product(m.getName(), m.getImageUrl(), m.getPrice())).orElse(null);
+            case "combo" -> combos.findById(id)
+                    .filter(c -> !forSale || Boolean.TRUE.equals(c.getIsAvailable()))
+                    .map(c -> new Product(c.getName(), c.getImageUrl(), c.getPrice())).orElse(null);
             default -> null;
         };
-        if (price == null || price.signum() < 0) throw new IllegalArgumentException();
-        return price;
+    }
+
+    private Product forSale(OrderItemDto item) {
+        if (item == null || item.getQuantity() == null || item.getQuantity() < 1 || item.getQuantity() > 999) {
+            throw new IllegalArgumentException();
+        }
+        Product product = product(item.getProductId(), item.getProductType(), true);
+        if (product == null || product.price() == null || product.price().signum() < 0) {
+            throw new IllegalArgumentException();
+        }
+        return product;
     }
 
     @Transactional // 确保订单和订单项的保存是原子操作
@@ -77,12 +87,15 @@ public class OrderService {
 
         List<OrderItem> orderItems = new ArrayList<>();
         for (OrderItemDto itemDto : orderRequestDto.getItems()) {
+            Product product = forSale(itemDto);
             OrderItem orderItem = new OrderItem();
+            orderItem.setProductName(product.name());
+            orderItem.setImageUrl(product.image());
             orderItem.setOrder(order); // 关键：关联到父订单
             orderItem.setProductId(itemDto.getProductId());
             orderItem.setProductType(itemDto.getProductType());
             orderItem.setQuantity(itemDto.getQuantity());
-            BigDecimal price = unitPrice(itemDto);
+            BigDecimal price = product.price();
             BigDecimal subtotal = price.multiply(BigDecimal.valueOf(itemDto.getQuantity()));
             total = total.add(subtotal);
             orderItem.setPurchasePrice(price);
@@ -104,37 +117,45 @@ public class OrderService {
         return menuItemRepository.findById(itemId);
     }
 
-    // 根据订单号获取订单商品及商品详情
-    public List<OrderItemDetail> getOrderDetails(Integer orderId) {
-        List<OrderItem> orderItems = getOrderItemsByOrderId(orderId);
-
-        return orderItems.stream().map(orderItem -> {
-            OrderItemDetail detail = new OrderItemDetail();
-            detail.setOrderItem(orderItem);
-
-            menuItemRepository.findById(orderItem.getMenuItemId())
-                    .ifPresent(detail::setMenuItem);
-
-            return detail;
-        }).collect(Collectors.toList());
+    private OrderItemDetail detail(OrderItem line) {
+        // 旧订单未保存快照，按商品类型和编号回查，避免同编号的套餐和单品串单。
+        Product item = line.getProductName() == null
+                ? product(line.getProductId(), line.getProductType(), false)
+                : new Product(line.getProductName(), line.getImageUrl(), line.getPurchasePrice());
+        MenuItem display = new MenuItem();
+        display.setId(line.getProductId());
+        display.setName(item == null ? "已下架商品" : item.name());
+        display.setPrice(line.getPurchasePrice());
+        display.setImageUrl(item == null ? null : item.image());
+        return new OrderItemDetail(line, display);
     }
 
-    public boolean payOrder(int orderId, int uid) {
-        Optional<Order> orderOpt = orderRepo.findById(orderId);
-        if (orderOpt.isEmpty()) {
-            return false; // 订单不存在
-        }
+    public List<OrderItemDetail> getOrderDetails(Integer orderId) {
+        return getOrderItemsByOrderId(orderId).stream().map(this::detail).toList();
+    }
 
-        Order order = orderOpt.get();
-        if (order.getIsPaid() || !order.getUserId().equals(uid)) {
-            return false; // 订单已支付或用户ID不匹配
-        }
+    public record Receipt(Order order, List<OrderItemDetail> items) {}
 
-        // 模拟支付逻辑（实际应用中应集成支付网关）
+    @Transactional(readOnly = true)
+    public Receipt receipt(int id, int customerId) {
+        Order order = orderRepo.findById(id).filter(o -> o.getUserId().equals(customerId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "订单不存在"));
+        return new Receipt(order, order.getOrderItems().stream().map(this::detail).toList());
+    }
+
+    // 仅用于示例支付，不发起实际扣款。
+    @Transactional
+    public void payOrder(int id, int customerId, String method) {
+        Order order = orderRepo.findLockedById(id).filter(o -> o.getUserId().equals(customerId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "订单不存在"));
+        if (!"pending".equals(order.getStatus()) || Boolean.TRUE.equals(order.getIsPaid())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "订单已支付或已关闭");
+        }
+        if (method != null && !Set.of("微信支付", "支付宝", "银行卡", "余额支付").contains(method)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "不支持该支付方式");
+        }
         order.setIsPaid(true);
+        order.setPaymentMethod(method == null ? "模拟支付" : method);
         order.setUpdatedAt(LocalDateTime.now());
-
-        orderRepo.save(order);
-        return true;
     }
 }

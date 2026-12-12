@@ -6,17 +6,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 import top.takeoutorderingsystem.backend.Controller.*;
-import top.takeoutorderingsystem.backend.repository.UserRepo;
 import top.takeoutorderingsystem.backend.util.JwtUtil;
 
 @Component
 public class JwtFilter implements HandlerInterceptor {
     private final JwtUtil jwt;
-    private final UserRepo accounts;
 
-    public JwtFilter(JwtUtil jwt, UserRepo accounts) {
+    public JwtFilter(JwtUtil jwt) {
         this.jwt = jwt;
-        this.accounts = accounts;
     }
 
     @Override
@@ -37,12 +34,12 @@ public class JwtFilter implements HandlerInterceptor {
             res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return false;
         }
-        String username = jwt.getUsername(auth.substring(7));
-        var user = username == null ? null : accounts.findByUsername(username);
-        if (user == null || !Integer.valueOf(0).equals(user.getDeleted())) {
+        var user = jwt.authenticate(auth.substring(7));
+        if (user == null) {
             res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return false;
         }
+        req.setAttribute("customer", user);
         req.setAttribute("customerId", user.getId());
         return true;
     }

@@ -27,6 +27,9 @@ public class OrderItem {
     @Column(name = "item_id")
     private Integer productId;
 
+    // 保留成交时的商品信息，避免商品修改或下架后历史订单发生变化。
+    private String productName;
+    private String imageUrl;
     private BigDecimal purchasePrice;
     private Integer quantity;
     private BigDecimal subtotal;

@@ -1,162 +1,122 @@
 package top.takeoutorderingsystem.backend.Controller;
 
-import top.takeoutorderingsystem.backend.util.PasswordHash;
-
-import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
-import top.takeoutorderingsystem.backend.exception.UserNotFound;
-import top.takeoutorderingsystem.backend.exception.unAbleToSendEmail;
-import top.takeoutorderingsystem.backend.pojo.ResponseMessage;
-import top.takeoutorderingsystem.backend.pojo.User;
-import top.takeoutorderingsystem.backend.pojo.dto.UserDto;
-import top.takeoutorderingsystem.backend.pojo.dto.UserDtoForLogin;
-import top.takeoutorderingsystem.backend.pojo.dto.UserForReturn;
-import top.takeoutorderingsystem.backend.service.EmailService;
-import top.takeoutorderingsystem.backend.service.IUserService;
-import top.takeoutorderingsystem.backend.util.JwtUtil;
-
-import java.time.LocalDate;
-import java.time.ZoneId;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import top.takeoutorderingsystem.backend.pojo.*;
+import top.takeoutorderingsystem.backend.pojo.dto.*;
+import top.takeoutorderingsystem.backend.repository.UserRepo;
+import top.takeoutorderingsystem.backend.service.PasswordRecovery;
+import top.takeoutorderingsystem.backend.util.*;
 
 @RestController
 public class FrontDeskLoginController {
-    @Autowired
-    IUserService userService;
-
-    @Autowired
-    JwtUtil jwtUtil;
-
-    @Autowired
-    private EmailService emailService;
+    @Autowired private UserRepo users;
+    @Autowired private JwtUtil jwt;
+    @Autowired private PasswordRecovery recovery;
 
     @PostMapping("/auth/register")
-    public ResponseMessage<User> register(@Validated @RequestBody UserDto userDto) {
-        User userNew = new User();
-        PasswordHash hash1 = PasswordHash.create(userDto.getPassword());
-        BeanUtils.copyProperties(userDto, userNew);
-        userNew.setPassSalt(hash1.salt());
-        userNew.setPassword(hash1.value());
-        userNew.setCreatedAt(Date.from(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant()));
-        userNew.setName(userDto.getUsername());
-        return userService.add(userNew);
+    public ResponseMessage<User> register(@Valid @RequestBody UserDto form) {
+        String username = form.getUsername().trim();
+        String phone = form.getPhone().trim();
+        String email = form.getEmail() == null ? "" : form.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (users.findByUsername(username) != null || users.findByPhone(phone) != null
+                || (!email.isEmpty() && users.findByEmail(email) != null)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "用户名、手机号或邮箱已登记");
+        }
+        User user = new User();
+        user.setUsername(username);
+        user.setName(username);
+        user.setPhone(phone);
+        user.setEmail(email.isEmpty() ? null : email);
+        user.setCreatedAt(new Date());
+        setPassword(user, credential(form.getPassword(), form.isPlainPassword()));
+        return new ResponseMessage<>(200, "注册成功", users.save(user));
+    }
+
+    // 旧 Android 客户端使用原始输入，uni-app 使用预摘要。两端统一后再执行 PBKDF2。
+    private String credential(String input, boolean plain) {
+        if (!plain) return input;
+        if (input == null || input.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "密码不能为空");
+        return org.springframework.util.DigestUtils.md5DigestAsHex(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private void setPassword(User user, String password) {
+        PasswordHash hash = PasswordHash.create(password);
+        user.setPassSalt(hash.salt());
+        user.setPassword(hash.value());
     }
 
     @PostMapping("/auth/login")
-    public ResponseMessage<?> login(@Validated @RequestBody UserDtoForLogin userDto) {
-        User user = null;
-        if (userDto.getUsername() == null && userDto.getPhone() == null) {
-            return new ResponseMessage<>(400, "用户名或手机号不能为空", null);
-        } else if (userDto.getUsername() != null) {
-            user = userService.find(userDto.getUsername());
-            if (user == null) {
-                return new ResponseMessage<>(401, "用户名或密码错误", null);
-            }
-        } else if (userDto.getPhone() != null) {
-            // 通过手机号查找用户
-            user = userService.findByPhone(userDto.getPhone());
-            if (user == null) {
-                return new ResponseMessage<>(401, "手机号或密码错误", null);
-            }
+    public ResponseMessage<?> login(@Valid @RequestBody UserDtoForLogin form) {
+        User user = form.getUsername() != null && !form.getUsername().isBlank()
+                ? users.findByUsername(form.getUsername().trim())
+                : form.getPhone() == null ? null : users.findByPhone(form.getPhone().trim());
+        if (user == null || !Integer.valueOf(0).equals(user.getDeleted())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "账号或密码错误");
         }
-        // 生成 JWT
-        if (!Integer.valueOf(0).equals(user.getDeleted()) ||
-                !PasswordHash.matches(userDto.getPassword(), user.getPassword(), user.getPassSalt())) {
-            return new ResponseMessage<>(401, "用户名或密码错误", null);
+        String password = credential(form.getPassword(), form.isPlainPassword());
+        boolean matches = PasswordHash.matches(password, user.getPassword(), user.getPassSalt());
+        if (!matches && !(form.isPlainPassword()
+                && PasswordHash.matches(form.getPassword(), user.getPassword(), user.getPassSalt()))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "账号或密码错误");
         }
-        if (PasswordHash.legacy(user.getPassword())) {
-            PasswordHash upgraded = PasswordHash.create(userDto.getPassword());
-            user.setPassword(upgraded.value());
-            user.setPassSalt(upgraded.salt());
-            userService.changePassword(user);
+        if (!matches || PasswordHash.legacy(user.getPassword())) {
+            setPassword(user, password);
+            users.save(user);
         }
-        String jwtToken = jwtUtil.generateToken(user.getUsername());
-        Map<String, Object> data = new HashMap<>();
-        UserForReturn userForReturn = new UserForReturn();
-        BeanUtils.copyProperties(user, userForReturn);
-        data.put("UserClass", userForReturn);
-        data.put("token", jwtToken);
-        data.put("expiration", jwtUtil.getEXPIRATION());
-        return new ResponseMessage<>(200, "登录成功", data);
+        return issue(user);
     }
 
-    /**
-     * 验证Token的有效性
-     * token在header的Authorization中
-     * @return
-     */
+    private ResponseMessage<?> issue(User user) {
+        return new ResponseMessage<>(200, "成功", Map.of("UserClass", user, "username", user.getUsername(),
+                "token", jwt.generateToken(user), "expiration", jwt.getExpiration()));
+    }
+
+    private User current(String auth, Map<String, String> body) {
+        String token = auth != null && auth.startsWith("Bearer ") ? auth.substring(7)
+                : body == null ? null : body.get("token");
+        User user = jwt.authenticate(token);
+        if (user == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "请重新登录");
+        return user;
+    }
+
     @PostMapping("/auth/validate-token")
-    public ResponseMessage<?> validateToken(@RequestHeader("Authorization") String authorizationHeader) {
-        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
-            return new ResponseMessage<>(401, "Authorization头无效或缺失", null);
-        }
-        String token = authorizationHeader.substring(7); // 去掉 "Bearer " 前缀
-        if (token.isEmpty()) {
-            return new ResponseMessage<>(401, "Token不能为空", null);
-        }
-        String username = jwtUtil.getUsername(token);
-        if (username == null) {
-            return new ResponseMessage<>(401, "无效的Token", null);
-        } else if (!JwtUtil.validateToken(token)) {
-            return new ResponseMessage<>(401, "Token验证失败", null);
-        } else if (!Integer.valueOf(0).equals(userService.find(username).getDeleted())) {
-            throw new UserNotFound("用户不存在");
-        }
-        User user = userService.find(username);
-        UserForReturn userForReturn = new UserForReturn();
-        BeanUtils.copyProperties(user, userForReturn);
-        Map<String, Object> data = new HashMap<>();
-        data.put("UserClass", userForReturn);
-        return new ResponseMessage<>(200, "Token有效", data);
+    public ResponseMessage<?> validate(@RequestHeader(value = "Authorization", required = false) String auth) {
+        return new ResponseMessage<>(200, "登录有效", Map.of("UserClass", current(auth, null)));
     }
 
-    @GetMapping("/auth/refreshToken")
-    public ResponseMessage<?> refreshToken(@RequestBody Map<String, String> requestBody) {
-        String token = requestBody.get("token");
-        if (token == null || token.isEmpty()) {
-            return new ResponseMessage<>(401, "Token不能为空", null);
-        }
-        String username = jwtUtil.getUsername(token);
-        if (username == null) {
-            return new ResponseMessage<>(401, "无效的Token", null);
-        } else if (!JwtUtil.validateToken(token)) {
-            return new ResponseMessage<>(401, "Token验证失败", null);
-        } else if (!Integer.valueOf(0).equals(userService.find(username).getDeleted())) {
-            throw new UserNotFound("用户不存在");
-        }
-        String newToken = jwtUtil.generateToken(username);
-        Map<String, Object> data = new HashMap<>();
-        data.put("token", newToken);
-        data.put("expiration", jwtUtil.getEXPIRATION());
-        data.put("username", username);
-        return new ResponseMessage<>(200, "Token刷新成功", data);
+    @RequestMapping(path = "/auth/refreshToken", method = {RequestMethod.GET, RequestMethod.POST})
+    public ResponseMessage<?> refresh(@RequestHeader(value = "Authorization", required = false) String auth,
+                                      @RequestBody(required = false) Map<String, String> body) {
+        return issue(current(auth, body));
     }
+
+    public record EmailRequest(@NotBlank @Email @Size(max = 254) String email) {}
+    public record ResetRequest(@NotBlank @Email @Size(max = 254) String email,
+                               @NotBlank @Pattern(regexp = "[0-9]{6}") String code,
+                               @NotBlank @Size(min = 6, max = 256) String newPassword, boolean plainPassword) {}
 
     @PostMapping("/auth/sendVerificationCode")
-    public ResponseMessage<?> sendVerificationCode(@RequestBody Map<String, String> requestBody) {
-        String email = requestBody.get("email");
-        if (email == null || email.isEmpty()) {
-            return new ResponseMessage<>(400, "邮箱不能为空", null);
-        }
-        String to = email;
-        String subject = "网站密码找回";
-        String code = emailService.sendVerificationCode();
-        String text = "您的验证码是: " + code + "，请勿泄露给他人。如非本人操作，请忽略此邮件。";
-        emailService.sendSimpleEmail(to, subject, text);
-        if (code == null) {
-            throw new unAbleToSendEmail("验证码发送失败，请稍后重试");
-        }
-        Map<String, Object> data = new HashMap<>();
-        return new ResponseMessage<>(200, "验证码发送成功，请检查您的邮箱", data);
+    public ResponseMessage<Void> sendCode(@Valid @RequestBody EmailRequest request) {
+        recovery.send(request.email().toLowerCase(Locale.ROOT));
+        return new ResponseMessage<>(200, "若该邮箱已登记，验证码将在 5 分钟内有效", null);
+    }
+
+    @PostMapping("/auth/reset-password")
+    public ResponseMessage<Void> reset(@Valid @RequestBody ResetRequest request) {
+        recovery.reset(request.email().toLowerCase(Locale.ROOT), request.code(), credential(request.newPassword(), request.plainPassword()));
+        return new ResponseMessage<>(200, "密码已重置，请重新登录", null);
     }
 
     @PostMapping("/auth/logout")
-    public ResponseMessage<?> logout() {
-        // 前端删除本地存储的Token即可
+    public ResponseMessage<Void> logout() {
         return new ResponseMessage<>(200, "登出成功", null);
     }
 }

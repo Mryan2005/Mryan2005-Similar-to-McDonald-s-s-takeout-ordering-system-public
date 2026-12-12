@@ -45,7 +45,7 @@ public class UserService implements IUserService {
 
     @Override
     public User getUserInfo(Integer uid) {
-        User user = userRepo.findById(uid); // 使用现有的 find 方法获取用户
+        User user = userRepo.findById(uid).orElseThrow(() -> new UserNotFound("用户不存在")); // 使用现有的 find 方法获取用户
         User userInfo = new User();
         userInfo.setId(user.getId()); // 假设用户 ID 是 Long 类型
         userInfo.setName(user.getName());
@@ -71,7 +71,7 @@ public class UserService implements IUserService {
 
     @Override
     public List<Order> getUserOrders(Integer uid) {
-        return orderRepo.findByUserId(uid);
+        return orderRepo.findByUserIdOrderByCreatedAtDescIdDesc(uid);
     }
 
     @Override

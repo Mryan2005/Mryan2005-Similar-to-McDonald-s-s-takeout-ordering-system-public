@@ -35,7 +35,7 @@ public class MenuController {
     }
 
     @DeleteMapping("/api/menu/delete/{id}")
-    public ResponseMessage<String> deleteMenuItem(@PathVariable Long id) {
+    public ResponseMessage<String> deleteMenuItem(@PathVariable Integer id) {
         menuService.deleteMenuItem(id);
         return new ResponseMessage<>(200, "菜单项删除成功", "删除成功");
     }
