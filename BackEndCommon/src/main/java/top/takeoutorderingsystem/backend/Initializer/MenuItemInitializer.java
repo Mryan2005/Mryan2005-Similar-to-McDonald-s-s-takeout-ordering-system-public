@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import top.takeoutorderingsystem.backend.pojo.MenuItem;
 import top.takeoutorderingsystem.backend.repository.MenuItemRepository;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 

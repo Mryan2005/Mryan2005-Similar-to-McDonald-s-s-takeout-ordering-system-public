@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import top.takeoutorderingsystem.backend.pojo.Discount;
 import top.takeoutorderingsystem.backend.repository.DiscountRepository;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 
 @Component
 public class DiscountInitializer {

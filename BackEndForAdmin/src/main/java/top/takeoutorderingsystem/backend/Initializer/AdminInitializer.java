@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import top.takeoutorderingsystem.backend.pojo.Employee;
 import top.takeoutorderingsystem.backend.repository.EmployeeRepository;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 
 @Component
 public class AdminInitializer {
