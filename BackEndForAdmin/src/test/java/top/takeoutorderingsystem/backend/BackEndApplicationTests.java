@@ -87,8 +87,11 @@ class BackEndApplicationTests {
         String url = "/api/orders/" + order.getId() + "/status";
         mvc.perform(put(url).header("Authorization", admin).contentType(MediaType.TEXT_PLAIN).content("confirmed"))
                 .andExpect(status().isConflict());
-        order.setIsPaid(true);
-        orders.save(order);
+        String payment = "/api/orders/" + order.getId() + "/payment";
+        mvc.perform(put(payment).header("Authorization", admin).contentType(MediaType.APPLICATION_JSON).content("true"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.isPaid").value(true));
+        mvc.perform(put(payment).header("Authorization", admin).contentType(MediaType.APPLICATION_JSON).content("true"))
+                .andExpect(status().isConflict());
         for (String state : java.util.List.of("confirmed", "preparing", "delivering", "completed")) {
             mvc.perform(put(url).header("Authorization", admin).contentType(MediaType.TEXT_PLAIN).content(state))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.status").value(state));
@@ -127,5 +130,27 @@ class BackEndApplicationTests {
                 .content(dish)).andExpect(status().isOk()).andExpect(jsonPath("$.items[1]").value("Tea"));
         mvc.perform(get(url).header("Authorization", admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0]").value("Rice")).andExpect(jsonPath("$.isAvailable").value(true));
+    }
+
+    @Test
+    @Transactional
+    void salesIncludeOnlyPaidCompletionsInHalfOpenDay() {
+        var day = java.time.LocalDate.of(2026, 1, 15).atStartOfDay();
+        for (int i = 0; i < 6; i++) {
+            var order = new top.takeoutorderingsystem.backend.pojo.Order();
+            order.setStatus(i == 5 ? "cancelled" : "completed");
+            order.setIsPaid(i != 4);
+            order.setTotalPrice(new java.math.BigDecimal("1.23"));
+            order.setUpdatedAt(switch (i) {
+                case 0 -> day.minusSeconds(1);
+                case 1 -> day;
+                case 2 -> day.plusDays(1).minusSeconds(1);
+                case 3 -> day.plusDays(1);
+                default -> day.plusHours(1);
+            });
+            orders.save(order);
+        }
+        var total = orders.salesBetween(day, day.plusDays(1)).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(new java.math.BigDecimal("2.46"), total);
     }
 }

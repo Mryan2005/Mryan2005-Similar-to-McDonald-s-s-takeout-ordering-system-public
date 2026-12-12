@@ -1,4 +1,3 @@
-// top.takeoutorderingsystem.backend.pojo.OrderItem.java
 package top.takeoutorderingsystem.backend.pojo;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
@@ -37,12 +36,11 @@ public class OrderItem {
     @Column(name = "items")
     private String productType; // "single" or "combo"
 
-    // 获取商品ID的方法
+    // 保留旧版客户端的 menuItemId 字段。
     public Integer getMenuItemId() {
-        return this.productId != null ? Integer.valueOf(this.productId.toString()) : null;
+        return productId;
     }
 
-    // 设置商品ID的方法
     public void setMenuItemId(Integer productId) {
         this.productId = productId;
     }

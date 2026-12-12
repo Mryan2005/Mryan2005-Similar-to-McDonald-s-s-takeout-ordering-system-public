@@ -1,19 +1,13 @@
 package top.takeoutorderingsystem.backend.pojo.dto;
 
-import lombok.Data;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
+import top.takeoutorderingsystem.backend.pojo.Order;
 
-@Data
-public class OrderDTO {
-    private Integer id;
-    private Integer userId;
-    private BigDecimal totalPrice;
-    private String status;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
-    private Boolean isPaid;
-    private String paymentMethod;
+public record OrderDTO(Integer id, Integer userId, BigDecimal totalPrice, String status,
+                       LocalDateTime createdAt, LocalDateTime updatedAt, Boolean isPaid, String paymentMethod) {
+    public static OrderDTO from(Order order) {
+        return new OrderDTO(order.getId(), order.getUserId(), order.getTotalPrice(), order.getStatus(),
+                order.getCreatedAt(), order.getUpdatedAt(), order.getIsPaid(), order.getPaymentMethod());
+    }
 }

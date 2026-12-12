@@ -1,78 +1,71 @@
 package top.takeoutorderingsystem.backend.pojo;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-import lombok.ToString;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+import top.takeoutorderingsystem.backend.exception.OrderConflict;
 
 @Entity
-@Table(name = "`order`") // 使用反引号避免与 MySQL 保留关键字冲突
+@Table(name = "`order`")
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
-@ToString(exclude = "orderItems") // 排除 orderItems 防止递归
 public class Order {
+    private static final Map<String, String> NEXT_STATUS = Map.of(
+            "pending", "confirmed",
+            "confirmed", "preparing",
+            "preparing", "delivering",
+            "delivering", "completed");
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
-
     private Integer userId;
-
-    /*
-    @ElementCollection
-    @CollectionTable(name = "order_items")
-    private List<String> items;
-     */
-
     private BigDecimal totalPrice;
-
     private String status;
-
     private LocalDateTime createdAt;
-
     private LocalDateTime updatedAt;
-
     private Boolean isPaid;
-
     private String paymentMethod;
 
-    /*
-    // 构造方法、getter 和 setter
-    public Order() {}
-
-    public Order(Integer id, Integer userId, List<String> items, BigDecimal totalPrice, String status,
-                 LocalDateTime createdAt, LocalDateTime updatedAt, Boolean isPaid, String paymentMethod) {
-        this.id = id;
-        this.userId = userId;
-        this.items = items;
-        this.totalPrice = totalPrice;
-        this.status = status;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-        this.isPaid = isPaid;
-        this.paymentMethod = paymentMethod;
-    }
-
-    @Data
-    @Embeddable
-    public static class Item {
-        private Integer productId;
-        private Integer quantity;
-
-        public Item() {}
-
-        public Item(Integer productId, Integer quantity) {
-            this.productId = productId;
-            this.quantity = quantity;
-        }
-    }
-     */
-
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private List<OrderItem> orderItems;
+
+    public static Order pending(int customerId, List<OrderItem> lines) {
+        if (lines == null || lines.isEmpty()) throw new IllegalArgumentException("订单不能为空");
+        Order order = new Order();
+        order.userId = customerId;
+        order.createdAt = LocalDateTime.now();
+        order.status = "pending";
+        order.isPaid = false;
+        lines.forEach(line -> line.setOrder(order));
+        order.orderItems = lines;
+        order.totalPrice = lines.stream().map(OrderItem::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return order;
+    }
+
+    public void markPaid(String method) {
+        if (!"pending".equals(status) || Boolean.TRUE.equals(isPaid)) {
+            throw new OrderConflict("订单已支付或已关闭");
+        }
+        isPaid = true;
+        paymentMethod = method;
+        updatedAt = LocalDateTime.now();
+    }
+
+    public void transitionTo(String next) {
+        String allowed = status == null ? null : NEXT_STATUS.get(status);
+        // 未完成的订单可以取消。其余状态只能在付款后逐步推进。
+        boolean advance = Boolean.TRUE.equals(isPaid) && next != null && next.equals(allowed);
+        if (allowed == null || (!advance && !"cancelled".equals(next))) {
+            throw new OrderConflict("订单状态已变化或尚未支付，请刷新");
+        }
+        status = next;
+        updatedAt = LocalDateTime.now();
+    }
 }

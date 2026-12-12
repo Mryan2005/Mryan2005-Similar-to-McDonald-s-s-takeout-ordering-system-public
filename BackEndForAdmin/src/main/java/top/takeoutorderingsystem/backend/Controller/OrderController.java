@@ -1,68 +1,54 @@
 package top.takeoutorderingsystem.backend.Controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
+import lombok.RequiredArgsConstructor;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import top.takeoutorderingsystem.backend.pojo.Order;
 import top.takeoutorderingsystem.backend.pojo.OrderAndItsItem;
 import top.takeoutorderingsystem.backend.service.OrderService;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderDTO;
-import top.takeoutorderingsystem.backend.pojo.dto.OrderCreateRequest;
 
 import jakarta.validation.Valid;
 import java.util.List;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/orders")
 public class OrderController {
 
-    @Autowired
-    private OrderService orderService;
+    private final OrderService orderService;
 
     @GetMapping("getAll")
-    public ResponseEntity<List<OrderAndItsItem>> getAllOrders() {
-        List<OrderAndItsItem> orders = orderService.getAllOrderAndItsItems();
-        return ResponseEntity.ok(orders);
+    public List<OrderAndItsItem> getAllOrders() {
+        return orderService.getAllOrderAndItsItems();
     }
 
     @GetMapping("getTop5")
-    public ResponseEntity<List<OrderDTO>> getTop5Orders() {
-        List<OrderDTO> orders = orderService.getTop5Orders();
-        return ResponseEntity.ok(orders);
+    public List<OrderDTO> getTop5Orders() {
+        return orderService.getTop5Orders();
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<OrderDTO> getOrderById(@PathVariable Integer id) {
-        return orderService.getOrderById(id)
-                .map(order -> ResponseEntity.ok(order))
-                .orElse(ResponseEntity.notFound().build());
+        return ResponseEntity.of(orderService.getOrderById(id));
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<OrderDTO>> getOrdersByUserId(@PathVariable Integer userId) {
-        List<OrderDTO> orders = orderService.getOrdersByUserId(userId);
-        return ResponseEntity.ok(orders);
+    public List<OrderDTO> getOrdersByUserId(@PathVariable Integer userId) {
+        return orderService.getOrdersByUserId(userId);
     }
-
-//    @PostMapping("/create")
-//    public ResponseEntity<OrderDTO> createOrder(@Valid @RequestBody OrderCreateRequest request) {
-//        OrderDTO createdOrder = orderService.createOrder(request);
-//        return ResponseEntity.status(HttpStatus.CREATED).body(createdOrder);
-//    }
 
     @PutMapping("/{id}/status")
     public ResponseEntity<OrderDTO> updateOrderStatus(@PathVariable Integer id, @RequestBody String status) {
-        return orderService.updateOrderStatus(id, status.trim().replaceAll("^\"|\"$", ""))
-                .map(order -> ResponseEntity.ok(order))
-                .orElse(ResponseEntity.notFound().build());
+        String next = status.trim().replaceAll("^\"|\"$", "");
+        return ResponseEntity.ok(OrderDTO.from(orderService.updateOrderStatus(id, next)));
     }
 
     @PutMapping("/{id}/payment")
-    public ResponseEntity<OrderDTO> updatePaymentStatus(@PathVariable Integer id, @RequestBody Boolean isPaid) {
-        return orderService.updatePaymentStatus(id, isPaid)
-                .map(order -> ResponseEntity.ok(order))
-                .orElse(ResponseEntity.notFound().build());
+    public OrderDTO updatePaymentStatus(@PathVariable Integer id, @RequestBody boolean isPaid) {
+        return orderService.updatePaymentStatus(id, isPaid);
     }
 
     @DeleteMapping("/{id}")
@@ -75,19 +61,17 @@ public class OrderController {
 
     @PutMapping("/order/edit")
     public ResponseEntity<Order> updateOrder(@Valid @RequestBody Order request) {
-        Order updatedOrder = orderService.updateOrder(request);
-        return ResponseEntity.ok(updatedOrder);
+        return ResponseEntity.ok(orderService.updateOrderStatus(request.getId(), request.getStatus()));
     }
 
+    // 旧版客户端依赖这两个路径的拼写。
     @GetMapping("/countFinshed")
-    public ResponseEntity<Long> countFinshedOrders() {
-        Long count = orderService.countFinshedOrders();
-        return ResponseEntity.ok(count);
+    public long completedCount() {
+        return orderService.completedCount();
     }
 
     @GetMapping("/countTodayFinshed")
-    public ResponseEntity<Double> countTodayFinshedOrders() {
-        Double res = orderService.countTodayFinshedOrders();
-        return ResponseEntity.ok(res);
+    public BigDecimal todaySales() {
+        return orderService.salesOn(LocalDate.now());
     }
 }

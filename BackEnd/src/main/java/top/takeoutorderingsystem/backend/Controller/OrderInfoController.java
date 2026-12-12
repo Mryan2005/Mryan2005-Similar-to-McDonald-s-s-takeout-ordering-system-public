@@ -1,6 +1,6 @@
 package top.takeoutorderingsystem.backend.Controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import top.takeoutorderingsystem.backend.pojo.*;
 import top.takeoutorderingsystem.backend.pojo.dto.OrderForPay;
@@ -9,16 +9,15 @@ import top.takeoutorderingsystem.backend.service.*;
 import java.util.List;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/order")
 public class OrderInfoController {
-    @Autowired
-    OrderService orderService; // 假设有一个 UserService 用于处理用户数据
+    private final OrderService orderService;
 
     @GetMapping("/watch")
     public ResponseMessage<List<OrderItem>> getOrderItemsInfo(@RequestParam Integer id,
             @RequestAttribute("customerId") int customerId) {
-        orderService.requireOwner(id, customerId);
-        return new ResponseMessage<>(200, "成功", orderService.getOrderItemsByOrderId(id));
+        return new ResponseMessage<>(200, "成功", orderService.items(id, customerId));
     }
 
     @PutMapping("/pay")

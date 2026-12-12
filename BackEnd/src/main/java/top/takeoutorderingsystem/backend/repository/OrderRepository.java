@@ -1,28 +1,20 @@
 package top.takeoutorderingsystem.backend.repository;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-import top.takeoutorderingsystem.backend.pojo.Order;
-import top.takeoutorderingsystem.backend.pojo.OrderItem;
-
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import top.takeoutorderingsystem.backend.pojo.Order;
 
-@Repository
 public interface OrderRepository extends JpaRepository<Order, Integer> {
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    Optional<Order> findLockedById(Integer id);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Order> findLockedByIdAndUserId(Integer id, Integer userId);
 
-    boolean existsByIdAndUserId(Integer id, Integer userId);
+    @EntityGraph(attributePaths = "orderItems")
+    Optional<Order> findByIdAndUserId(Integer id, Integer userId);
+
+    @EntityGraph(attributePaths = "orderItems")
     List<Order> findByUserIdOrderByCreatedAtDescIdDesc(Integer uid);
-
-    // 正确的主键查询（返回单个实体）
-    @Query("SELECT oi FROM OrderItem oi WHERE oi.id = :itemId")
-    Optional<OrderItem> findByOrderId(@Param("itemId") Long itemId);
-
-    // 查询某个订单的所有商品项（更清晰的方法名）
-    @Query("SELECT oi FROM OrderItem oi WHERE oi.order.id = :orderId")
-    List<OrderItem> findByItemId(@Param("orderId") Long orderId);
 }

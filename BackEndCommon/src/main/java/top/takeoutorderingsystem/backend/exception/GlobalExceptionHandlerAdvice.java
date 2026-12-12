@@ -22,6 +22,11 @@ public class GlobalExceptionHandlerAdvice {
         return ResponseEntity.status(409).body(new ResponseMessage<>(409, "数据冲突，请检查账号或联系方式是否已登记", null));
     }
 
+    @ExceptionHandler(OrderConflict.class)
+    public ResponseEntity<ResponseMessage<Void>> orderConflict(OrderConflict error) {
+        return ResponseEntity.status(409).body(new ResponseMessage<>(409, error.getMessage(), null));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ResponseMessage<Void>> invalid() {
         return ResponseEntity.badRequest().body(new ResponseMessage<>(400, "请检查输入格式", null));
