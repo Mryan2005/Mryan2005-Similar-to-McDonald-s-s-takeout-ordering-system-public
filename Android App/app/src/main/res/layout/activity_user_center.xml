@@ -60,74 +60,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginHorizontal="20dp"
-                android:paddingVertical="10dp"
-                android:background="@drawable/order_card">
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical"
-                    android:layout_weight="1">
-                    <TextView
-                        android:id="@+id/points_num"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textColor="@color/primary_text"
-                        android:textSize="24sp"/>
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="积分"
-                        android:textColor="@color/primary_text"
-                        android:textSize="20sp"/>
-                </LinearLayout>
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical"
-                    android:layout_weight="1">
-                    <TextView
-                        android:id="@+id/coupon"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textColor="@color/primary_text"
-                        android:textSize="24sp"/>
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="卡券"
-                        android:textColor="@color/primary_text"
-                        android:textSize="20sp"/>
-                </LinearLayout>
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical"
-                    android:layout_weight="1">
-                    <TextView
-                        android:id="@+id/gift_card"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0"
-                        android:textColor="@color/primary_text"
-                        android:textSize="24sp"/>
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="礼品卡"
-                        android:textColor="@color/primary_text"
-                        android:textSize="20sp"/>
-                </LinearLayout>
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
                 android:layout_margin="20dp"
                 android:paddingVertical="10dp"
                 android:background="@drawable/order_card">
@@ -169,7 +101,7 @@
                     android:layout_height="match_parent"
                     android:background="#d0d0d0" />
                 <LinearLayout
-                    android:id="@+id/favorites_layout"
+                    android:id="@+id/help_layout"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -185,13 +117,13 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="我的收藏"
+                            android:text="点餐帮助"
                             android:textColor="@color/primary_text"
                             android:textSize="18sp"/>
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="收藏餐厅打卡"
+                            android:text="查看常见问题"
                             android:textColor="@color/primary_text"
                             android:textSize="12sp"/>
                     </LinearLayout>
@@ -199,59 +131,15 @@
                         android:layout_width="50dp"
                         android:layout_height="50dp"
                         android:contentDescription="@string/app_logo"
-                        android:src="@drawable/mine_likes"/>
+                        android:src="@drawable/ic_robot"/>
                 </LinearLayout>
             </LinearLayout>
-            <TextView
+            <Button
+                android:id="@+id/signOut"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginVertical="10dp"
-                android:text="发票管理"
-                android:textColor="@color/primary_text"
-                android:textSize="24sp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true" />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginVertical="10dp"
-                android:text="我的地址"
-                android:textColor="@color/primary_text"
-                android:textSize="24sp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true" />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginVertical="10dp"
-                android:text="投诉与建议"
-                android:textColor="@color/primary_text"
-                android:textSize="24sp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true" />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginVertical="10dp"
-                android:text="条款与规则"
-                android:textColor="@color/primary_text"
-                android:textSize="24sp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true" />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginVertical="10dp"
-                android:text="设置"
-                android:textColor="@color/primary_text"
-                android:textSize="24sp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true" />
+                android:layout_margin="20dp"
+                android:text="退出登录" />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

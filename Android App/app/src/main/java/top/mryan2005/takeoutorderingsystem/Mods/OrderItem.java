@@ -10,9 +10,15 @@ import java.util.Objects;
  * 订单商品项数据模型
  */
 public class OrderItem {
+    @com.google.gson.annotations.SerializedName(value="productId", alternate={"itemId"})
     private String itemId;      // 商品ID
     private String imageUrl;    // 商品图片URL
+    private String productType;
+    public String getProductType() { return productType; }
+
+    @com.google.gson.annotations.SerializedName(value="productName", alternate={"name"})
     private String name;        // 商品名称
+    @com.google.gson.annotations.SerializedName(value="purchasePrice", alternate={"price"})
     private double price;      // 商品单价（单位：元）
     private int quantity;      // 购买数量
     private String spec;       // 商品规格
@@ -40,7 +46,7 @@ public class OrderItem {
     }
 
     public String getImageUrl() {
-        return imageUrl;
+        return ApiClient.imageUrl(imageUrl);
     }
 
     public void setImageUrl(String imageUrl) {

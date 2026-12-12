@@ -1,51 +1,23 @@
 package top.mryan2005.takeoutorderingsystem;
 
-import android.Manifest;
-import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
-import android.provider.Settings;
-import android.util.Log;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
-
-import java.util.ArrayList;
-import java.util.List;
 
 import top.mryan2005.takeoutorderingsystem.Mods.JWT;
 
 public class MainActivity extends AppCompatActivity {
 
-    private ActivityResultLauncher<String[]> multiplePermissionLauncher;
     private int currentFragmentId = R.id.nav_home;
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 1) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                Log.d("Permission", "READ_EXTERNAL_STORAGE 权限已授予");
-            } else {
-                Log.d("Permission", "READ_EXTERNAL_STORAGE 权限被拒绝");
-            }
-        }
-    }
 
     private void loadFragment(Fragment fragment) {
         FragmentManager fragmentManager = getSupportFragmentManager();
@@ -57,118 +29,55 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        loadFragment(new RobotFragment());
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         JWT.context = getApplicationContext();
-        multiplePermissionLauncher = registerForActivityResult(
-                new ActivityResultContracts.RequestMultiplePermissions(),
-                permissions -> {
-                    boolean allGranted = true;
-                    for (String permission : permissions.keySet()) {
-                        boolean isGranted = permissions.get(permission);
-                        allGranted = allGranted && isGranted;
-                        Log.d("PermissionResult", "权限: " + permission + " 授予状态: " + isGranted);
-                        if (!isGranted) {
-                            Toast.makeText(this, "权限被拒绝: " + permission, Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                    if (allGranted) {
-                        Toast.makeText(this, "所有权限已授予", Toast.LENGTH_SHORT).show();
-                    } else {
-                        Toast.makeText(this, "应用需要存储权限才能正常工作", Toast.LENGTH_SHORT).show();
-                    }
-                }
-        );
-
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
 
-        // 检查并请求权限
-        checkAndRequestPermissions();
-
-        BottomNavigationView bottomNavigationView = findViewById(R.id.nav_rent_view);
-        // 设置项目选中监听器
-        if (bottomNavigationView != null) {
-            // 设置默认选中项
-            bottomNavigationView.setSelectedItemId(R.id.nav_home);
+        BottomNavigationView nav = findViewById(R.id.nav_rent_view);
+        if (savedInstanceState == null) {
+            nav.setSelectedItemId(R.id.nav_home);
             loadFragment(new Index());
-            String userId = JWT.getUserId();
-            if (userId != null) {
-                Log.d("MainActivity", userId);
-            } else {
-                Log.d("MainActivity", "用户ID为空");
-            }
-            bottomNavigationView.setOnItemSelectedListener(item -> {
-                int itemId = item.getItemId();
-                if (itemId == currentFragmentId) {
-                    // 如果选中的项与当前项相同，直接返回 true，避免重复调用
-                    return true;
-                }
-
-                if (itemId == R.id.nav_home) {
-                    currentFragmentId = itemId;
-                    loadFragment(new Index());
-                    return true;
-                } else if (itemId == R.id.nav_order) {
-                    currentFragmentId = itemId;
-                    loadFragment(new OrderformFragment());
-                    return true;
-                } else if (itemId == R.id.nav_menu) {
-                    currentFragmentId = itemId;
-                    loadFragment(new MenuFragment());
-                    return true;
-                } else if (itemId == R.id.nav_robot) {
-                    currentFragmentId = itemId;
-                    loadFragment(new RobotFragment());
-                    return true;
-                } else if (itemId == R.id.nav_profile) {
-                    currentFragmentId = itemId;
-                    if (JWT.hasValidToken()) {
-                        loadFragment(new UserCenter());
-                    } else {
-                        loadFragment(new LoginFragment());
-                    }
-                    return true;
-                }
-                return false;
-            });
-        }
-    }
-
-    private void checkAndRequestPermissions() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
-            new AlertDialog.Builder(this)
-                    .setTitle("权限请求")
-                    .setMessage("应用需要访问您的存储空间以保存和读取文件。请授予权限以继续使用。")
-                    .setPositiveButton("授予权限", (dialog, which) -> {
-                        Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                        intent.setData(Uri.parse("package:" + getPackageName()));
-                        try {
-                            startActivity(intent);
-                        } catch (Exception e) {
-                            Log.e("PermissionCheck", "无法打开权限设置页面", e);
-                            Toast.makeText(this, "请手动授予存储权限", Toast.LENGTH_LONG).show();
-                        }
-                    })
-                    .setNegativeButton("拒绝", (dialog, which) -> {
-                        Toast.makeText(this, "权限被拒绝，某些功能可能无法正常使用。", Toast.LENGTH_LONG).show();
-                    })
-                    .setCancelable(false)
-                    .show();
         } else {
-            Log.d("PermissionCheck", "所有权限已授予");
+            currentFragmentId = savedInstanceState.getInt("tab", R.id.nav_home);
         }
+        nav.setOnItemSelectedListener(item -> {
+            if (currentFragmentId != item.getItemId()) openTab(item.getItemId());
+            return true;
+        });
     }
 
-    protected void onResume() {
-        super.onResume();
-        BottomNavigationView bottomNavigationView = findViewById(R.id.nav_rent_view);
-        if (bottomNavigationView != null) {
-            bottomNavigationView.setSelectedItemId(currentFragmentId);
-        }
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putInt("tab", currentFragmentId);
+        super.onSaveInstanceState(outState);
+    }
+
+    private void openTab(int tab) {
+        currentFragmentId = tab;
+        if (tab == R.id.nav_home) loadFragment(new Index());
+        else if (tab == R.id.nav_menu) loadFragment(new MenuFragment());
+        else if (tab == R.id.nav_robot) loadFragment(new RobotFragment());
+        else if (!JWT.hasValidToken()) loadFragment(new LoginFragment());
+        else if (tab == R.id.nav_order) loadFragment(new OrderformFragment());
+        else loadFragment(new UserCenter());
+    }
+
+    void showLogin() {
+        loadFragment(new LoginFragment());
+    }
+
+    void resumeAfterLogin() {
+        openTab(currentFragmentId);
+    }
+
+    void signOut() {
+        JWT.logout();
+        top.mryan2005.takeoutorderingsystem.util.CartManager.getInstance().clearCart();
+        showLogin();
     }
 }

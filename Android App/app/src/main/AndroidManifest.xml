@@ -3,7 +3,6 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
     <application
         android:allowBackup="true"
@@ -22,20 +21,7 @@
         <activity
             android:name=".Register"
             android:exported="false" />
-        <activity
-            android:name=".Index"
-            android:exported="false" />
-        <activity
-            android:name=".RobotFragment"
-            android:exported="false" />
-        <activity
-            android:name=".LoginFragment"
-            android:exported="false" />
         <activity android:name=".MineActivity"
-            android:exported="false"/>
-        <activity android:name=".OrderformFragment"
-            android:exported="false"/>
-        <activity android:name=".UserCenter"
             android:exported="false"/>
         <activity
             android:name=".MainActivity"

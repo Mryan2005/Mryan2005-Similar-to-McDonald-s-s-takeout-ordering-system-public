@@ -72,7 +72,7 @@ public class OrderformFragment extends Fragment implements OrderAdapter.OnOrderI
 
     private void loadUserOrders() {
         String uid = JWT.getUserId();
-        if (uid == null || uid.isEmpty()) {
+        if (!JWT.hasValidToken() || uid == null || uid.isEmpty()) {
             showErrorState("用户未登录"); // Use the new state method
             return;
         }
@@ -82,7 +82,11 @@ public class OrderformFragment extends Fragment implements OrderAdapter.OnOrderI
         apiService.getUserOrders("Bearer " + top.mryan2005.takeoutorderingsystem.Mods.JWT.getToken(), uid).enqueue(new Callback<ResponseMessage<List<Order>>>() {
             @Override
             public void onResponse(Call<ResponseMessage<List<Order>>> call, Response<ResponseMessage<List<Order>>> response) {
-                if (!isAdded()) return;
+                if (!isAdded() || getView() == null) return;
+                if (response.code() == 401) {
+                    ((MainActivity) requireActivity()).signOut();
+                    return;
+                }
                 showLoadingState(false);
 
                 if (response.isSuccessful() && response.body() != null) {
@@ -106,18 +110,13 @@ public class OrderformFragment extends Fragment implements OrderAdapter.OnOrderI
 
             @Override
             public void onFailure(Call<ResponseMessage<List<Order>>> call, Throwable t) {
-                if (!isAdded()) return;
+                if (!isAdded() || getView() == null) return;
                 showLoadingState(false);
                 orderAdapter.setOrders(new ArrayList<>());
                 showErrorState("网络错误：" + t.getMessage());
             }
         });
     }
-
-
-    // Methods like loadOrderItems, updateOrderInfo, displayOrderItems are no longer needed directly in fragment
-    // for the list display, as their logic is now in OrderAdapter.
-    // showItemDetail can be called from onOrderItemCardClick if you want to navigate.
 
     private void showLoadingState(boolean isLoading) {
         if (progressBar != null) progressBar.setVisibility(isLoading ? View.VISIBLE : View.GONE);
@@ -151,34 +150,66 @@ public class OrderformFragment extends Fragment implements OrderAdapter.OnOrderI
         Toast.makeText(requireContext(), error, Toast.LENGTH_LONG).show();
     }
 
-    // --- OrderAdapter.OnOrderItemClickListener Implementation ---
     @Override
     public void onInvoiceButtonClick(Order order) {
-        Toast.makeText(requireContext(), "开发票 for order: " + order.getOrderId(), Toast.LENGTH_SHORT).show();
-        // Intent intent = new Intent(requireActivity(), InvoiceActivity.class);
-        // intent.putExtra("ORDER_ID", order.getOrderId());
-        // startActivity(intent);
-    }
-
-    @Override
-    public void onReorderButtonClick(Order order) {
-        Toast.makeText(requireContext(), "再来一单 for order: " + order.getOrderId(), Toast.LENGTH_SHORT).show();
-        // Implement reorder logic
+        onOrderItemCardClick(order);
     }
 
     @Override
     public void onOrderItemCardClick(Order order) {
-        Toast.makeText(requireContext(), "Clicked order: " + order.getOrderId(), Toast.LENGTH_SHORT).show();
-        // Navigate to OrderDetailFragment, passing order.getOrderId() or the whole Order object
-        // Example:
-        // OrderDetailFragment detailFragment = OrderDetailFragment.newInstance(order.getOrderId());
-        // requireActivity().getSupportFragmentManager().beginTransaction()
-        //        .replace(R.id.fragment_container, detailFragment) //  R.id.fragment_container is your main container
-        //        .addToBackStack(null)
-        //        .commit();
+        StringBuilder lines = new StringBuilder();
+        for (var line : order.getOrderItems()) {
+            lines.append(line.getName() == null ? "商品 #" + line.getItemId() : line.getName())
+                    .append(" × ").append(line.getQuantity())
+                    .append(String.format(java.util.Locale.CHINA, "   ￥%.2f%n", line.getPrice() * line.getQuantity()));
+        }
+        lines.append(String.format(java.util.Locale.CHINA, "%n合计 ￥%.2f · %s", order.getTotalAmount(), order.getStatusLabel()));
+        var dialog = new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle("订单 #" + order.getOrderId()).setMessage(lines).setNegativeButton("关闭", null);
+        if (order.canPay()) dialog.setPositiveButton("模拟支付", (d, w) -> submit(apiService.pay(
+                "Bearer " + JWT.getToken(), java.util.Collections.singletonMap("orderId", Integer.valueOf(order.getOrderId())))));
+        dialog.show();
     }
 
-    // The old showItemDetail is for OrderItem, which is different from an Order.
-    // If clicking an order card goes to an OrderDetailFragment, that fragment would then
-    // potentially call apiService.getOrderItems(orderId) to get all items for that specific order.
+    @Override
+    public void onReorderButtonClick(Order order) {
+        var items = new ArrayList<top.mryan2005.takeoutorderingsystem.Mods.OrderItemDto>();
+        for (var line : order.getOrderItems()) {
+            if (line.getItemId() == null || line.getProductType() == null) {
+                showErrorState("该订单缺少商品信息，请从菜单重新选择");
+                return;
+            }
+            items.add(new top.mryan2005.takeoutorderingsystem.Mods.OrderItemDto(
+                    Integer.valueOf(line.getItemId()), line.getProductType(), line.getQuantity(), null, null));
+        }
+        if (items.isEmpty()) return;
+        var request = new top.mryan2005.takeoutorderingsystem.Mods.OrderRequestDto(null, null, items);
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle("再来一单").setMessage("按当前菜单价格创建新的待付款订单？")
+                .setNegativeButton("取消", null).setPositiveButton("确认", (d, w) ->
+                        submit(apiService.createOrder("Bearer " + JWT.getToken(), request))).show();
+    }
+
+    private boolean submitting;
+
+    private <T> void submit(Call<ResponseMessage<T>> call) {
+        if (submitting) return;
+        submitting = true;
+        call.enqueue(new Callback<ResponseMessage<T>>() {
+            @Override
+            public void onResponse(Call<ResponseMessage<T>> request, Response<ResponseMessage<T>> response) {
+                submitting = false;
+                if (!isAdded() || getView() == null) return;
+                boolean ok = response.isSuccessful() && response.body() != null && response.body().getCode() == 200;
+                Toast.makeText(requireContext(), ok ? "操作成功" : "操作未完成，请核对订单或商品状态", Toast.LENGTH_SHORT).show();
+                loadUserOrders();
+            }
+
+            @Override
+            public void onFailure(Call<ResponseMessage<T>> request, Throwable error) {
+                submitting = false;
+                if (isAdded()) Toast.makeText(requireContext(), "网络异常，请核对订单状态", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
 }

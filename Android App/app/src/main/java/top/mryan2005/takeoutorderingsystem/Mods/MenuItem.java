@@ -35,7 +35,7 @@ public class MenuItem implements Serializable{
     public Double getPrice() { return price; }
     public String getCategory() { return category; }
     public Boolean getAvailable() { return isAvailable; }
-    public String getImageUrl() { return imageUrl; }
+    public String getImageUrl() { return ApiClient.imageUrl(imageUrl); }
     public String getCreatedAt() { return createdAt; }
     public String getIngredients() { return ingredients; }
 

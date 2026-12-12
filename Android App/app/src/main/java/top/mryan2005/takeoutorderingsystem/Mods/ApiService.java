@@ -33,6 +33,10 @@ public interface ApiService {
     @GET("user/order/select")
     Call<ResponseMessage<List<Order>>> getUserOrders(@retrofit2.http.Header("Authorization") String authorization, @Query("uid") String uid);
 
+    @retrofit2.http.PUT("order/pay")
+    Call<ResponseMessage<Void>> pay(@retrofit2.http.Header("Authorization") String authorization,
+                                    @Body java.util.Map<String, Integer> payment);
+
     @GET("order/watch")
     Call<ResponseMessage<List<OrderItem>>> getOrderItems(@retrofit2.http.Header("Authorization") String authorization, @Query("id") String id);
 }

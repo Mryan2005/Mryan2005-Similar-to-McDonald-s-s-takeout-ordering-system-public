@@ -17,4 +17,5 @@
     <string name="order_success">已完成</string>
     <string name="order_doing">制作中</string>
     <string name="head_portrait">头像</string>
+    <string name="order_help">点餐帮助\n\n如何下单？\n在菜单中添加单品或套餐，登录后点击结算。下单后请前往订单页确认。\n\n如何付款？\n在订单页选择待付款的订单。本项目仅模拟付款，不会实际扣款。\n\n提交后网络中断怎么办？\n先到订单页核对是否生成订单或已付款，避免重复提交。\n\n忘记密码怎么办？\n在登录页选择忘记密码，输入注册时填写的邮箱。验证码在 5 分钟内有效。</string>
 </resources>

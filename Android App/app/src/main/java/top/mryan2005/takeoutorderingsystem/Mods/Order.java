@@ -11,6 +11,8 @@ public class Order {
     private Integer userId;
     private String status;         // 订单状态：1待付款 2待发货 3待收货 4已完成 5已取消
     private double totalPrice; // 总金额（单位：元）
+    private boolean isPaid;
+    private java.util.List<OrderItem> orderItems;
     private int itemCount;      // 商品总数
     private String createdAt;  // 订单创建时间
     private String updatedAt;  // 订单更新时间
@@ -22,6 +24,28 @@ public class Order {
 
     public void setOrderId(String orderId) {
         this.id = orderId;
+    }
+
+    public java.util.List<OrderItem> getOrderItems() {
+        return orderItems == null ? java.util.Collections.emptyList() : orderItems;
+    }
+
+    public boolean canPay() {
+        return !isPaid && "pending".equals(status);
+    }
+
+    public String getStatusLabel() {
+        if (canPay()) return "待付款";
+        if (status == null) return "未知状态";
+        return switch (status) {
+            case "pending" -> "待接单";
+            case "confirmed" -> "已接单";
+            case "preparing" -> "制作中";
+            case "delivering" -> "配送中";
+            case "completed" -> "已完成";
+            case "cancelled" -> "已取消";
+            default -> status;
+        };
     }
 
     public String getStatus() {
@@ -41,7 +65,10 @@ public class Order {
     }
 
     public int getItemCount() {
-        return itemCount;
+        if (orderItems == null) return itemCount;
+        int count = 0;
+        for (OrderItem item : orderItems) count += item.getQuantity();
+        return count;
     }
 
     public void setItemCount(int itemCount) {

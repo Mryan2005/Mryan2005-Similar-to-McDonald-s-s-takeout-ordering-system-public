@@ -13,5 +13,5 @@ public class Combo implements Serializable{
     public String getName() { return name; }
     public String getDescription() { return description; }
     public Double getPrice() { return price; }
-    public String getImageUrl() { return imageUrl; }
+    public String getImageUrl() { return ApiClient.imageUrl(imageUrl); }
 }

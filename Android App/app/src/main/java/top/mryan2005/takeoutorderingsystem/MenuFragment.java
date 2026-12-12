@@ -124,6 +124,7 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
 
     // 处理结算按钮点击
     private void handleCheckout() {
+        if (!buttonCheckout.isEnabled()) return;
         if (cartManager.getCartItems().isEmpty()) {
             Toast.makeText(getContext(), "购物车是空的哦~", Toast.LENGTH_SHORT).show();
             return;
@@ -131,15 +132,10 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
 
         progressBarOrdering.setVisibility(View.VISIBLE); // 显示加载动画
 
-        // 1. 获取当前用户ID (这里需要你自己实现获取登录用户ID的逻辑)
-        // 假设你有一个方法可以获取当前登录用户的ID，例如从SharedPreferences或某个UserManager
-        Integer currentUserId = getCurrentLoggedInUserId(); // 你需要实现这个方法
+        Integer currentUserId = getCurrentLoggedInUserId();
         if (currentUserId == null) {
-            Toast.makeText(getContext(), "请先登录", Toast.LENGTH_SHORT).show();
             progressBarOrdering.setVisibility(View.GONE);
-            // 可以跳转到登录页面
-            // Intent intent = new Intent(getActivity(), LoginActivity.class);
-            // startActivity(intent);
+            ((MainActivity) requireActivity()).showLogin();
             return;
         }
 
@@ -162,38 +158,35 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
         OrderRequestDto orderRequest = new OrderRequestDto(currentUserId, totalPrice, orderItemDtos);
 
         // 3. 发送创建订单请求
+        buttonCheckout.setEnabled(false);
         apiService.createOrder("Bearer " + top.mryan2005.takeoutorderingsystem.Mods.JWT.getToken(), orderRequest).enqueue(new Callback<ResponseMessage<Order>>() {
             @Override
             public void onResponse(Call<ResponseMessage<Order>> call, Response<ResponseMessage<Order>> response) {
+                if (!isAdded() || getView() == null) return;
+                buttonCheckout.setEnabled(true);
                 progressBarOrdering.setVisibility(View.GONE);
-                if (response.isSuccessful() && response.body() != null && response.body().getCode() == 200) { // 假设后端成功是200
+                if (response.isSuccessful() && response.body() != null && response.body().getCode() == 200 && response.body().getData() != null) {
                     Order createdOrder = response.body().getData();
                     Toast.makeText(getContext(), "订单创建成功！订单ID: " + createdOrder.getOrderId(), Toast.LENGTH_LONG).show();
-                    Log.d(TAG, "Order created successfully. Order ID: " + createdOrder.getOrderId());
                     // 清空购物车
                     cartManager.clearCart();
-                    // 可以跳转到订单成功页面或订单列表页面
-                    // ...
+                    com.google.android.material.bottomnavigation.BottomNavigationView nav =
+                            requireActivity().findViewById(R.id.nav_rent_view);
+                    nav.setSelectedItemId(R.id.nav_order);
                 } else {
-                    String errorMsg = "创建订单失败";
-                    if (response.body() != null && response.body().getMessage() != null) {
-                        errorMsg += ": " + response.body().getMessage();
-                    } else if (response.errorBody() != null) {
-                        try {
-                            errorMsg += " (" + response.code() + "): " + response.errorBody().string();
-                        } catch (IOException e) {
-                            Log.e(TAG, "Error reading error body", e);
-                        }
+                    if (response.code() == 401) {
+                        JWT.logout();
+                        ((MainActivity) requireActivity()).showLogin();
                     } else {
-                        errorMsg += " (" + response.code() + ")";
+                        Toast.makeText(requireContext(), "订单未创建，请检查商品是否已下架或核对订单列表", Toast.LENGTH_LONG).show();
                     }
-                    Toast.makeText(getContext(), errorMsg, Toast.LENGTH_LONG).show();
-                    Log.e(TAG, "Failed to create order: " + errorMsg);
                 }
             }
 
             @Override
             public void onFailure(Call<ResponseMessage<Order>> call, Throwable t) {
+                if (!isAdded() || getView() == null) return;
+                buttonCheckout.setEnabled(true);
                 progressBarOrdering.setVisibility(View.GONE);
                 Toast.makeText(getContext(), "网络错误，订单创建失败: " + t.getMessage(), Toast.LENGTH_LONG).show();
                 Log.e(TAG, "Network failure creating order", t);
@@ -201,16 +194,14 @@ public class MenuFragment extends Fragment implements ProductAdapter.ProductItem
         });
     }
 
-    // 这是一个示例方法，你需要根据你的登录逻辑来实现
     private Integer getCurrentLoggedInUserId() {
-        // 示例：从SharedPreferences获取
-        // SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getContext());
-        // int userId = prefs.getInt("LOGGED_IN_USER_ID", -1); // -1 表示未登录或未找到
-        // return (userId != -1) ? userId : null;
-
-        // 暂时返回一个固定的ID用于测试，你需要替换它
-        Log.w(TAG, "Using placeholder User ID for order creation. Implement actual user ID retrieval.");
-        return Integer.valueOf(JWT.getUserId());
+        String uid = JWT.getUserId();
+        if (!JWT.hasValidToken() || uid == null || !uid.matches("[0-9]+")) return null;
+        try {
+            return Integer.valueOf(uid);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     // 实现 CartDetailListener 接口方法
