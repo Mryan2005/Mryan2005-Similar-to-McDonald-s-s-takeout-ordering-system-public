@@ -1,120 +1,70 @@
 <main class="main">
     <app-topbar
         [barTitle]="topWindow"
-        [currentTime]="currentTime"
+        [currentTime]="clock()"
         [style]="{'position': 'fixed', 'top': '0', 'left': '0', 'width': '100%', 'z-index': '9999'}"
     ></app-topbar>
-    <div class="responsive-background" [ngStyle]="{'background-image': 'url(' + currentUser.wallpaperPath + ')'}"></div>
+    <div class="responsive-background" [ngStyle]="{'background-image': 'url(' + wallpaper.imageUrl + ')'}"></div>
     <div class="content-container">
 
-        <app-window *ngIf="showMenuItemManagerWindow"
-                    [type]="'Columns'"
-                    [windowTitle]="'Menu Item Manager' | translate"
-                    (closeClicked)="onWindowClose('MenuItemManager')"
-                    (minimizeClicked)="onWindowMinimize('MenuItemManager')"
-                    (dockVisibilityChange)="onDockVisibilityChange($event)"
-                    [contentArea]="contentArea"
-                    [sidebarMenu]="sidebarMenu"
-                    [style]="{'position': 'fixed', 'top': '10%', 'left': '8%'}">
-            <ng-template #contentArea>
-                <main class="columns-content-area" *ngIf="MenuItemManagerStack.empty() || MenuItemManagerStack.top() === ''">
-                </main>
+        @for (section of sections; track section) {
+            @if (windows.includes(section)) {
+                <app-window type="Columns" [contentArea]="records" [sidebarMenu]="navigation"
+                            (closeClicked)="closeWindow(section)" (minimizeClicked)="closeWindow(section)"
+                            (dockVisibilityChange)="setOverlap(section, $event)" (maximizeClicked)="maximize(section, $event)"
+                            style="position: fixed; top: 12%; left: 12%">
+                    <ng-template #navigation>
+                        <div class="columns-userCard">{{ section === 'Menu' ? '菜品管理' : '员工列表' }}</div>
+                    </ng-template>
+                    <ng-template #records>
+                        <app-management [section]="section" (expired)="logout()" />
+                    </ng-template>
+                </app-window>
+            }
+        }
 
-                <main class="columns-content-area" *ngIf="MenuItemManagerStack.top() === 'Overview'">
-                </main>
-
-                <main class="columns-content-area" *ngIf="MenuItemManagerStack.top() === 'Add Menu Item'">
-                    <app-add-menu-item></app-add-menu-item>
-                </main>
-
-                <main class="columns-content-area" *ngIf="MenuItemManagerStack.top() === 'All Menu Item'">
-                </main>
-            </ng-template>
-
-            <ng-template #sidebarMenu>
-                <div style="height: 4px"></div>
-                <div style="height: 4px"></div>
-                <nav class="columns-sidebar-menu">
-                    <ul>
-                        <li class="columns-sidebar-item"
-                            [class.columns-active]="MenuItemManagerStack.exists('Overview')"
-                            (click)="selectTagOnMenuItemManagerStack('Overview')">
-                            <i class="fa-solid fa-panel"></i>
-                            <span>{{ 'Overview' | translate }}</span>
-                        </li>
-                        <li class="columns-sidebar-item"
-                            [class.columns-active]="MenuItemManagerStack.exists('Add Menu Item')"
-                            (click)="selectTagOnMenuItemManagerStack('Add Menu Item')">
-                            <i class="fa-solid fa-panel"></i>
-                            <span>{{ 'System Manager' | translate }}</span>
-                        </li>
-                        <li class="columns-sidebar-item"
-                            [class.columns-active]="MenuItemManagerStack.exists('All Menu Item')"
-                            (click)="selectTagOnMenuItemManagerStack('All Menu Item')">
-                            <i class="fa-solid fa-users"></i>
-                            <span>{{ 'Avatar Accessory Manager' | translate }}</span>
-                        </li>
-                    </ul>
-                </nav>
-            </ng-template>
-
-        </app-window>
-
-        <app-window *ngIf="showSettingWindow"
+        <app-window *ngIf="windows.includes('Settings')"
                     [type]="'Columns'"
                     [windowTitle]="'Settings'"
-                    (closeClicked)="onWindowClose('Settings')"
-                    (minimizeClicked)="onWindowMinimize('Setting')"
-                    (dockVisibilityChange)="onDockVisibilityChange($event)"
+                    (closeClicked)="closeWindow('Settings', true)"
+                    (minimizeClicked)="closeWindow('Settings')"
+                    (dockVisibilityChange)="setOverlap('Settings', $event)" (maximizeClicked)="maximize('Settings', $event)"
                     [contentArea]="contentArea"
                     [sidebarMenu]="sidebarMenu"
                     [style]="{'position': 'fixed', 'top': '10%', 'left': '8%'}">
             <ng-template #contentArea>
-                <main class="columns-content-area" *ngIf="SettingsWindowStack.empty() || SettingsWindowStack.top() === ''">
-                </main>
-
-                <main class="columns-content-area" *ngIf="SettingsWindowStack.top() === 'General'">
+                <p *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
+                <main class="columns-content-area" *ngIf="page === 'General'">
                     <div class="columns-content-header">
                         <h1 class="columns-content-title">通用</h1>
                     </div>
                     <p class="columns-content-description">
-                        一些通用的设置，如地区与语言、时间与日期的显示格式等。
+                        选择语言和地区。
                     </p>
 
                     <div class="columns-app-list">
-                        <!-- 关于服务器 -->
                         <div class="columns-app-sublist">
-                            <div class="columns-app-sublist-item-top" (click)="openRegionLanguagePart()">
+                            <div class="columns-app-sublist-item-top" (click)="page = '地区与语言'">
                                 <div class="columns-app-icon">
                                     <i class="fa-solid fa-globe"></i>
                                 </div>
                                 <span class="columns-app-name">地区与语言</span>
                                 <i class="fa-solid fa-angle-right columns-language-go" style="margin-right: 3px;"></i>
                             </div>
-                            <div class="columns-app-sublist-item-bottom">
-                                <div class="columns-app-icon"><i class="fa-solid fa-clock"></i></div>
-                                <span class="columns-app-name">时间与日期</span>
-                                <i class="fa-solid fa-angle-right columns-language-go" style="margin-right: 3px;"></i>
-                            </div>
                         </div>
                     </div>
-<!--                    <div class="columns-content-footer">-->
-<!--                        <button class="columns-action-button">+</button>-->
-<!--                        <button class="columns-action-button" disabled>-</button>-->
-<!--                    </div>-->
                 </main>
 
-                <main class="columns-content-area" *ngIf="SettingsWindowStack.top() === '地区与语言'">
+                <main class="columns-content-area" *ngIf="page === '地区与语言'">
                     <div class="columns-content-header">
-                        <button class="columns-back-button" (click)="goBack()">
+                        <button class="columns-back-button" (click)="page = 'General'">
                             &lt;
                         </button>
-                        <h1 class="columns-content-title">{{ SettingsWindowStack.top() }}</h1>
+                        <h1 class="columns-content-title">{{ page }}</h1>
                     </div>
                     <p class="columns-content-description">
                         一些地区与语言的设置，如语言、地区等。
                     </p>
-                    <!-- 这里是地区与语言的设置内容 -->
                     <div class="columns-app-list">
                         <div class="columns-app-sublist">
                             <div class="columns-app-sublist-item-top">
@@ -122,12 +72,11 @@
                                     <i class="fa-solid fa-globe"></i>
                                 </div>
                                 <span class="columns-app-name">语言偏好</span>
-                                <select class="columns-language-select" style="margin-right: 8px; width: 7rem;" [(ngModel)]="currentUser.language"
-                                        (change)="onLanguageChange($event)">
+                                <select class="columns-language-select" style="margin-right: 8px; width: 7rem;" [(ngModel)]="language" [disabled]="saving"
+                                        (change)="savePreferences()">
                                     <option value="zh-CN">简体中文</option>
                                     <option value="zh-TW">繁体中文</option>
                                     <option value="en-US">English</option>
-                                    <!-- 更多语言选项 -->
                                 </select>
                             </div>
                             <div class="columns-app-sublist-item-bottom">
@@ -135,18 +84,17 @@
                                     <i class="fa-solid fa-earth-americas"></i>
                                 </div>
                                 <span class="columns-app-name">地区</span>
-                                <select class="columns-region-select" style="margin-right: 8px; width: 7rem;" [(ngModel)]="currentUser.region"
-                                        (change)="onRegionChange($event)">
+                                <select class="columns-region-select" style="margin-right: 8px; width: 7rem;" [(ngModel)]="region" [disabled]="saving"
+                                        (change)="savePreferences()">
                                     <option value="CN">中国</option>
                                     <option value="US">美国</option>
-                                    <!-- 更多地区选项 -->
                                 </select>
                             </div>
                         </div>
                     </div>
                 </main>
 
-                <main class="columns-content-area" *ngIf="SettingsWindowStack.top() === 'wallpaper'">
+                <main class="columns-content-area" *ngIf="page === 'wallpaper'">
                     <div class="columns-content-header">
                         <h1 class="columns-content-title">墙纸</h1>
                     </div>
@@ -156,55 +104,43 @@
 
                     <div class="wallpapers-container">
                         <div class="wallpapers-grid">
-                            <div class="wallpaper-item" *ngFor="let wallpaper of wallpapers" [class.active-wallpaper]="wallpaper.name === this.currentUser.wallpaper"
-                                 (click)="selectWallpaper(wallpaper)">
-                                <img [src]="wallpaper.imageUrl" alt="{{wallpaper.name}}" class="wallpaper-image">
-                                <span class="wallpaper-name">{{wallpaper.name}}</span>
+                            <div class="wallpaper-item" *ngFor="let option of wallpapers" [class.active-wallpaper]="option === wallpaper"
+                                 (click)="selectWallpaper(option)">
+                                <img [src]="option.imageUrl" alt="{{option.name}}" class="wallpaper-image">
+                                <span class="wallpaper-name">{{option.name}}</span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="columns-content-footer">
-                        <button class="columns-action-button">+</button>
-                        <button class="columns-action-button" disabled>-</button>
-                    </div>
                 </main>
 
-                <main class="columns-content-area" *ngIf="SettingsWindowStack.top() === 'AvatarAndAvatarAccessory'">
+                <main class="columns-content-area" *ngIf="page === 'AvatarAndAvatarAccessory'">
                     <div class="columns-content-header">
-                        <button class="columns-back-button" (click)="goBack()">
+                        <button class="columns-back-button" (click)="page = 'userCenter'">
                             &lt;
                         </button>
                         <h1 class="columns-content-title">头像及其挂件</h1>
                     </div>
                     <p class="columns-content-description">
-                        更换头像和头像挂件的地方。
+                        头像和挂件只在本次会话中预览，退出后清除。
                     </p>
-
-                    <div class="wallpapers-container">
-                        <h2 class="text-base mb-3" style="font-size: 1.1rem">头像</h2>
-                        <div class="mb-4 flex flex-col" style="height: auto;">
-                            <input type="file" (change)="onFileSelected($event)" class="mb-2 text-base" accept=".png, .jpeg, .jpg, .gif" style="font-size: 0.9rem"/>
-                            <span (click)="onUpload()" class="blue-text-hover-underline w-fit text-base" style="font-size: 0.9rem">上传</span>
-                        </div>
-                        <h2 class="text-base mb-3" style="font-size: 1.1rem">头像挂件</h2>
-                        <div class="avatarAccessory-grid">
-                            <div class="avatarAccessory-item" *ngFor="let AvatarAccessory of AvatarAccessories" [class.active-wallpaper]="AvatarAccessory.avatarAccessoryName === this.currentUser.avatarAccessory"
-                                 (click)="selectAvatarAccessory(AvatarAccessory)">
-                                <img [src]="AvatarAccessory.avatarAccessoryPath" alt="{{AvatarAccessory.avatarAccessoryName}}" class="avatarAccessory-image">
-                                <span class="avatarAccessory-name">{{AvatarAccessory.avatarAccessoryName}}</span>
-                            </div>
-                        </div>
+                    <app-avatar [avatarUrl]="avatar" [frameUrl]="frame" />
+                    <input type="file" (change)="previewAvatar($event)" accept=".png,.jpeg,.jpg,.gif" />
+                    <div class="avatarAccessory-grid">
+                        <button type="button" (click)="frame = ''">无挂件</button>
+                        <button type="button" *ngFor="let option of frames; let i = index" (click)="frame = option">
+                            <img [src]="option" [alt]="'挂件 ' + (i + 1)" width="64" height="64">
+                        </button>
                     </div>
                 </main>
 
-                <main class="columns-content-area" *ngIf="SettingsWindowStack.top() === 'userSetting'">
+                <main class="columns-content-area" *ngIf="page === 'userSetting'">
                     <div class="columns-content-header">
                         <h1 class="columns-content-title">用户</h1>
                     </div>
 
                     <div class="login-container">
-                        <div class="login-box" *ngIf="currentUserSettingPage === 'Login'">
+                        <div class="login-box">
                             <h2>登录</h2>
                             <form (ngSubmit)="login()">
                                 <div class="form-group">
@@ -216,8 +152,6 @@
                                     <input type="password" id="password" name="password" [(ngModel)]="password" required>
                                 </div>
                                 <p>请联系管理员开通员工账号或重置密码。</p>
-                                <!-- 显示错误信息 -->
-                                <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
                                 <button type="submit" [disabled]="loggingIn">{{ loggingIn ? '登录中' : '登录' }}</button>
                             </form>
                         </div>
@@ -225,40 +159,27 @@
                     </div>
                 </main>
 
-                <main class="columns-content-area" *ngIf="SettingsWindowStack.top() === 'userCenter'">
+                <main class="columns-content-area" *ngIf="page === 'userCenter'">
                     <div class="columns-content-header">
                         <h1 class="columns-content-title">用户中心</h1>
                     </div>
                     <div class="user-info-container">
                         <div></div>
                         <app-avatar style="width: 4.8rem; height: 4.8rem; margin-top: 8px; margin-bottom: 8px;" class="avatar-img"
-                                    [avatarUrl]="originAvatar"
-                                    [frameUrl]="currentUser.avatarAccessoryPath">
+                                    [avatarUrl]="avatar"
+                                    [frameUrl]="frame">
                         </app-avatar>
                         <div class="user-details">
-                            <div class="user-name">{{ currentUser.username }}</div>
-                            <div class="user-email">{{ currentUser.email }}</div>
+                            <div class="user-name">{{ employee?.name || '未登录' }}</div>
+                            <div class="user-email">{{ employee?.admin ? '系统管理员' : '普通员工' }}</div>
                         </div>
                     </div>
                     <div style="height: 20px"></div>
                     <div class="columns-app-list">
                         <div class="columns-app-sublist">
-                            <div class="columns-app-sublist-item-top">
-                                <div class="columns-app-icon">
-                                    <i class="fa-solid fa-user"></i>
-                                </div>
-                                <span class="columns-app-name">个人信息</span>
-                                <i class="fa-solid fa-angle-right columns-language-go" style="margin-right: 3px;"></i>
-                            </div>
-                            <!-- 头像及其挂件 -->
-                            <div class="columns-app-sublist-item-center" (click)="GoToAvatarPart()">
+                            <div class="columns-app-sublist-item-center" (click)="page = 'AvatarAndAvatarAccessory'">
                                 <div class="columns-app-icon"><i class="fa-solid fa-user-circle"></i></div>
                                 <span class="columns-app-name">头像及其挂件</span>
-                                <i class="fa-solid fa-angle-right columns-language-go" style="margin-right: 3px;"></i>
-                            </div>
-                            <div class="columns-app-sublist-item-bottom">
-                                <div class="columns-app-icon"><i class="fa-solid fa-key"></i></div>
-                                <span class="columns-app-name">修改密码</span>
                                 <i class="fa-solid fa-angle-right columns-language-go" style="margin-right: 3px;"></i>
                             </div>
                         </div>
@@ -271,20 +192,15 @@
                     </div>
                 </main>
             </ng-template>
-            <!-- 在需要的地方渲染模板 -->
-            <!-- 将侧边栏菜单包裹在 ng-template 中 -->
             <ng-template #sidebarMenu>
-                <div class="columns-sidebar-search">
-                    <input type="text" placeholder="搜索">
-                </div>
-                <div class="columns-userCard" (click)="selectTag('userSetting')" >
+                <div class="columns-userCard" (click)="openAccount()" >
                     <div class="flex items-center">
                         <app-avatar style="width: 4rem; height: 4rem; margin-top: 8px; margin-bottom: 8px;" class="avatar-img"
-                            [avatarUrl]="originAvatar"
-                            [frameUrl]="currentUser.avatarAccessoryPath">
+                            [avatarUrl]="avatar"
+                            [frameUrl]="frame">
                         </app-avatar>
                         <div class="flex flex-col ml-2">
-                            <span class="text-base font-bold">{{ currentUser.username }}</span>
+                            <span class="text-base font-bold">{{ employee?.name || '未登录' }}</span>
                             <span class="text-xs">点餐系统后台账号等</span>
                         </div>
                     </div>
@@ -292,20 +208,14 @@
                 <nav class="columns-sidebar-menu">
                     <ul>
                         <li class="columns-sidebar-item"
-                            [class.columns-active]="selectedTag === 'General'"
-                            (click)="selectTag('General')">
+                            [class.columns-active]="page === 'General'"
+                            (click)="page = 'General'">
                             <i class="fa-solid fa-gear"></i>
                             <span>通用</span>
                         </li>
                         <li class="columns-sidebar-item"
-                            [class.columns-active]="selectedTag === 'desktopAndDock'"
-                            (click)="selectTag('desktopAndDock')">
-                            <i class="fa-solid fa-desktop"></i>
-                            <span>桌面与程序坞</span>
-                        </li>
-                        <li class="columns-sidebar-item"
-                            [class.columns-active]="selectedTag === 'wallpaper'"
-                            (click)="selectTag('wallpaper')">
+                            [class.columns-active]="page === 'wallpaper'"
+                            (click)="page = 'wallpaper'">
                             <i class="fa-solid fa-image"></i>
                             <span>墙纸</span>
                         </li>
@@ -314,23 +224,20 @@
             </ng-template>
         </app-window>
 
-        <app-window *ngIf="showSourceCodeWindow" [type]="'normal'"
-                    [windowTitle]="'源代码及项目介绍'" (closeClicked)="onWindowClose('SourceCode')"
-                    (minimizeClicked)="onWindowMinimize('SourceCode')"
-                    [isSidebarVisible]="false"
-                    [canControlSiderbar]="false"
-                    (dockVisibilityChange)="onDockVisibilityChange($event)"
-                    (maximizeClicked)="onDictWindowMaximize($event)"
-                    (refreshClicked)="refreshSourceCodeiFrame()"
-                    [contentArea]="contentArea!" [style]="{'position': 'fixed', 'top': '10%', 'left': '8%'}">
-
-            <!-- 将内容区域包裹在 ng-template 中 -->
-            <ng-template #contentArea>
-                <main class="columns-content-area" style="padding: 0 !important;">
-                    <iframe #sourceCodeFrame src='https://stackblitz.com/edit/stackblitz-starters-m12qc5se?embed=1&file=readme.md' class="w-full h-full"></iframe>
+        <app-window *ngIf="windows.includes('SourceCode')" type="Columns"
+                    (closeClicked)="closeWindow('SourceCode')" (minimizeClicked)="closeWindow('SourceCode')"
+                    (dockVisibilityChange)="setOverlap('SourceCode', $event)" (maximizeClicked)="maximize('SourceCode', $event)"
+                    [contentArea]="project" style="position: fixed; top: 10%; left: 8%">
+            <ng-template #project>
+                <main class="columns-content-area">
+                    <h1 class="columns-content-title">外卖点餐系统</h1>
+                    <p>项目采用 GNU GPL 第 3 版许可证。</p>
+                    <a href="https://github.com/Mryan2005/Mryan2005-Similar-to-McDonald-s-s-takeout-ordering-system-public"
+                       target="_blank" rel="noopener noreferrer">查看源代码和使用说明</a>
                 </main>
             </ng-template>
         </app-window>
     </div>
-    <app-dockbar [isDockDisable]="isDockDisable" [Role]="currentUser.role"></app-dockbar>
+    <app-dockbar [isDockDisable]="isDockDisable" [signedIn]="!!employee" [admin]="!!employee?.admin"
+                 (onItemClicked)="toggleWindow($event)" />
 </main>

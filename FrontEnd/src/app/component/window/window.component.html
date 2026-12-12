@@ -1,5 +1,5 @@
 <div class="columns-body" *ngIf="type === 'Columns'">
-    <div class="columns-settings-window" (mousedown)="onMouseDown($event)" #columnsBody>
+    <div class="columns-settings-window" #columnsBody>
         <ng-content></ng-content>
         <aside class="columns-sidebar">
             <!-- 窗口关闭、最小化、最大化按钮 -->

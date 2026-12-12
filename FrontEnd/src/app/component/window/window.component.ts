@@ -1,4 +1,4 @@
-import { Component, Input, TemplateRef, Output, EventEmitter, HostListener, ElementRef, OnInit, AfterViewInit, Renderer2, ViewChild } from '@angular/core';
+import { Component, Input, TemplateRef, Output, EventEmitter, HostListener, ElementRef, afterNextRender, Renderer2, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -8,7 +8,7 @@ import { CommonModule } from '@angular/common';
     templateUrl: './window.component.html',
     styleUrl: './window.component.scss'
 })
-export class WindowComponent implements OnInit, AfterViewInit {
+export class WindowComponent {
 
     @Input() type: 'Browser' | 'normal' | 'Columns' = 'normal';
     @Input() windowTitle!: string;
@@ -38,11 +38,15 @@ export class WindowComponent implements OnInit, AfterViewInit {
     private initialX = 0;
     private initialY = 0;
 
-    private baseZIndex = 100; // 初始 z-index 值
     private static currentZIndex = 100;
     private isMaximized: boolean = false;
 
-    constructor(private el: ElementRef, private renderer: Renderer2) {}
+    constructor(private el: ElementRef, private renderer: Renderer2) {
+        afterNextRender(() => {
+            this.renderer.setStyle(this.el.nativeElement, 'z-index', String(++WindowComponent.currentZIndex));
+            this.updateDockVisibility();
+        });
+    }
 
     maximizedNormalFinderWindow(width: string, height: string, left: string, top: string) {
         const normalFinderWindow = this.el.nativeElement.querySelector('.normal-finder-window');
@@ -66,33 +70,12 @@ export class WindowComponent implements OnInit, AfterViewInit {
         }
     }
 
-    ngOnInit(): void {
-        // 初始化操作，但不操作DOM
-        WindowComponent.currentZIndex++;
-    }
-
-    ngAfterViewInit(): void {
-        // DOM操作放在这里
-        this.renderer.setStyle(this.el.nativeElement, 'zIndex', WindowComponent.currentZIndex.toString());
-        if (this.normalFinderWindowBody) {
-            const rect = this.normalFinderWindowBody.nativeElement.getBoundingClientRect();
-            const windowBottomY = rect.bottom;
-            // 如果底部 y 值在 dock 区域内，隐藏 dock
-            if (windowBottomY >= 680) {
-                this.dockVisibilityChange.emit(true); // 隐藏 dock
-            } else {
-                this.dockVisibilityChange.emit(false); // 显示 dock
-            }
-        } else if(this.columnsBody) {
-            const rect = this.columnsBody.nativeElement.getBoundingClientRect();
-            const windowBottomY = rect.bottom;
-            // 如果底部 y 值在 dock 区域内，隐藏 dock
-            if (windowBottomY >= -20) {
-                this.dockVisibilityChange.emit(true); // 隐藏 dock
-            } else {
-                this.dockVisibilityChange.emit(false); // 显示 dock
-            }
-        }
+    @HostListener('window:resize')
+    updateDockVisibility() {
+        const body = this.normalFinderWindowBody ?? this.columnsBody;
+        if (!body) return;
+        const bottom = body.nativeElement.getBoundingClientRect().bottom;
+        this.dockVisibilityChange.emit(bottom > window.innerHeight - this.dockHeight);
     }
 
     @HostListener('mousedown', ['$event'])
@@ -120,26 +103,7 @@ export class WindowComponent implements OnInit, AfterViewInit {
             this.el.nativeElement.style.left = (this.initialX + offsetX) + 'px';
             this.el.nativeElement.style.top = newTop + 'px';
 
-            // 检查 normal-finder-window-body 的底部 y 值
-            if (this.normalFinderWindowBody) {
-                const rect = this.normalFinderWindowBody.nativeElement.getBoundingClientRect();
-                const windowBottomY = rect.bottom;
-                // 如果底部 y 值在 dock 区域内，隐藏 dock
-                if (windowBottomY >= -20) {
-                    this.dockVisibilityChange.emit(true); // 隐藏 dock
-                } else {
-                    this.dockVisibilityChange.emit(false); // 显示 dock
-                }
-            } else if(this.columnsBody) {
-                const rect = this.columnsBody.nativeElement.getBoundingClientRect();
-                const windowBottomY = rect.bottom;
-                // 如果底部 y 值在 dock 区域内，隐藏 dock
-                if (windowBottomY >= 680) {
-                    this.dockVisibilityChange.emit(true); // 隐藏 dock
-                } else {
-                    this.dockVisibilityChange.emit(false); // 显示 dock
-                }
-            }
+            this.updateDockVisibility();
         }
     }
 

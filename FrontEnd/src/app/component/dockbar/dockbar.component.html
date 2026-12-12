@@ -1,50 +1,25 @@
 <div class="container" [class.DockDisabled]="isDockDisable">
-  <div class="item">
-    <div class="menu" (click)="onItemClick('dictionary')">
-      <img src="/assets/icons/dict.png" alt="icon" id="Dict" class="noSelect" draggable="false">
+  <div class="item" *ngIf="signedIn">
+    <div class="menu" (click)="onItemClicked.emit('Menu')">
+      <img src="/assets/icons/dict.png" alt="菜品管理" title="菜品管理" id="Dict" class="noSelect" draggable="false">
     </div>
     <div class="gap"></div>
   </div>
-  <div class="item" *ngIf="Role === '系统管理员' && false">
-    <div class="menu" (click)="onItemClick('dictionaryManage')">
-      <!-- <a href="applications.html"><img src="icons/launchpad.jpg" alt="icon"></a> -->
-      <img src="/assets/icons/EntryManage.png" alt="icon" id="EntryManage" class="noSelect" draggable="false">
-    </div>
-    <div class="gap"></div>
-  </div>
-  <div class="item" *ngIf="Role === '系统管理员'">
-    <div class="menu" (click)="onItemClick('userManage')">
-      <img src="/assets/icons/UserManage.png" alt="icon" id="UserManage" class="noSelect" draggable="false">
-    </div>
-    <div class="gap"></div>
-  </div>
-  <div class="item" *ngIf="Role === '系统管理员' && false">
-    <div class="menu">
-      <img src="/assets/icons/Judging.png" alt="icon" id="Judging" class="noSelect" draggable="false">
-    </div>
-    <div class="gap"></div>
-  </div>
-    <div class="item">
-        <div class="menu" (click)="onItemClick('dataStatus')">
-            <img src="/assets/icons/statistic.png" alt="icon" id="statistic" class="noSelect" draggable="false">
-        </div>
-        <div class="gap"></div>
-    </div>
-  <div class="item" *ngIf="Role === '系统管理员'">
-    <div class="menu" (click)="onItemClick('SystemPanel')">
-      <img src="/assets/icons/control.png" alt="icon" id="SiteMassage" class="noSelect" draggable="false">
+  <div class="item" *ngIf="admin">
+    <div class="menu" (click)="onItemClicked.emit('Employees')">
+      <img src="/assets/icons/UserManage.png" alt="员工列表" title="员工列表" id="UserManage" class="noSelect" draggable="false">
     </div>
     <div class="gap"></div>
   </div>
   <div class="item">
-    <div class="menu" (click)="onItemClick('setting')">
-      <img src="/assets/icons/settings.png" alt="icon" id="settings" class="noSelect" draggable="false">
+    <div class="menu" (click)="onItemClicked.emit('Settings')">
+      <img src="/assets/icons/settings.png" alt="设置" title="设置" id="settings" class="noSelect" draggable="false">
     </div>
     <div class="gap"></div>
   </div>
   <div class="item">
-    <div class="menu" (click)="onItemClick('SourceCode')">
-      <img src="/assets/icons/icon128x128.png" alt="icon" id="about" class="noSelect" draggable="false">
+    <div class="menu" (click)="onItemClicked.emit('SourceCode')">
+      <img src="/assets/icons/icon128x128.png" alt="项目介绍" title="项目介绍" id="about" class="noSelect" draggable="false">
     </div>
   </div>
 </div>

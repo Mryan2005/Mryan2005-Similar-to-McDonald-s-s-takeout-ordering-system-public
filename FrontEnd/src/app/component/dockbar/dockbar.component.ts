@@ -1,24 +1,17 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { DataService } from '../../Service/DataService';
-import { CommonModule } from '@angular/common';
-import {WindowStatusService} from '../../Service/WindowStatusService';
+import {Component, EventEmitter, Input, Output} from '@angular/core';
+import {CommonModule} from '@angular/common';
+
+export type DesktopWindow = 'Settings' | 'Menu' | 'Employees' | 'SourceCode';
 
 @Component({
     imports: [CommonModule],
-    selector: 'app-dockbar', standalone: true,
+    selector: 'app-dockbar',
     templateUrl: './dockbar.component.html',
     styleUrl: './dockbar.component.scss'
 })
 export class DockbarComponent {
-
-    @Input() Role: string = '';
-    @Input() isDockDisable: boolean = false;
-    @Output() onItemClicked: EventEmitter<string> = new EventEmitter<string>();
-
-    constructor(private dataService: DataService) {}
-
-    onItemClick(item: string): void {
-        this.onItemClicked.emit(item);
-        this.dataService.sendMessage(item);
-    }
+    @Input() signedIn = false;
+    @Input() admin = false;
+    @Input() isDockDisable = false;
+    @Output() onItemClicked = new EventEmitter<DesktopWindow>();
 }

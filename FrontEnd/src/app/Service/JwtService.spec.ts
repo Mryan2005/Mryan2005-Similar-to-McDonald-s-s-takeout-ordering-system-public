@@ -39,4 +39,45 @@ describe('员工登录续期', () => {
         expect(await refreshed).toBe(false);
         expect(service.getToken()).toBeNull();
     });
+
+    it('并发读取资料只续期一次，随后使用新的令牌', async () => {
+        service.storeToken('old', 60000, 12);
+        const profile = firstValueFrom(service.profile());
+        const second = firstValueFrom(service.checkAndRefreshToken());
+        const employee = {id: 12, name: 'Test', admin: false};
+        http.expectOne('http://localhost:8083/auth/employee/refreshToken')
+            .flush({data: {token: 'next', expiration: 86400000, employee}});
+        const validation = http.expectOne('http://localhost:8083/auth/employee/validate-token');
+        expect(validation.request.headers.get('Authorization')).toBe('Bearer next');
+        validation.flush({data: {UserClass: employee}});
+        expect(await second).toBe(true);
+        expect((await profile).id).toBe(12);
+    });
+
+    it('切换账号后忽略上个账号的偏好响应和过期通知', () => {
+        service.storeToken('first', 86400000, 7);
+        let applied = false;
+        service.savePreferences('zh-CN', 'CN').subscribe(() => applied = true);
+        service.profile().subscribe(() => applied = true);
+        service.storeToken('second', 86400000, 8);
+        const update = http.expectOne('http://localhost:8083/auth/employee/preferences');
+        expect(update.request.method).toBe('PUT');
+        expect(update.request.body).toEqual({language: 'zh-CN', region: 'CN'});
+        update.flush({data: {id: 7}});
+        http.expectOne('http://localhost:8083/auth/employee/validate-token')
+            .flush({}, {status: 401, statusText: 'Unauthorized'});
+        expect(applied).toBe(false);
+        expect(service.getToken()).toBe('second');
+    });
+
+    it('退出后迟到的登录响应不会恢复会话', () => {
+        const pending = service.login(12, 'example').subscribe();
+        const req = http.expectOne('http://localhost:8083/auth/employee/login');
+        expect(req.request.body.id).toBe(12);
+        expect(req.request.body.password).not.toBe('example');
+        service.logout();
+        req.flush({data: {token: 'late', expiration: 60000, employee: {id: 12}}});
+        expect(pending.closed).toBe(true);
+        expect(service.getToken()).toBeNull();
+    });
 });

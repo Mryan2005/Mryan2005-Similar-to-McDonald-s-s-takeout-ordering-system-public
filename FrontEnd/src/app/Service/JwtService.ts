@@ -1,69 +1,128 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import {Injectable} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import {EMPTY, Observable, catchError, filter, finalize, map, of, shareReplay, switchMap, throwError} from 'rxjs';
+import {md5} from 'js-md5';
 
-@Injectable({
-    providedIn: 'root'
-})
+export const ADMIN_URL = 'http://localhost:8083';
+const AUTH_URL = ADMIN_URL + '/auth/employee/';
+const REFRESH_WINDOW = 30 * 60 * 1000;
+
+export interface EmployeeProfile {
+    id: number;
+    name: string;
+    admin: boolean;
+    deleted: boolean;
+    language: string;
+    region: string;
+}
+
+interface Session {
+    employee: EmployeeProfile;
+    token: string;
+    expiration: number;
+}
+
+@Injectable({providedIn: 'root'})
 export class JwtService {
-    private readonly TOKEN_KEY = 'jwt_token';
-    private readonly EXPIRY_KEY = 'jwt_token_expiry';
-    private readonly USER_ID_KEY = 'jwt_user_id';
-    private readonly REFRESH_URL = 'http://localhost:8083/auth/employee/refreshToken';
+    private pending?: {token: string, result: Observable<boolean>};
+    private generation = 0;
 
     constructor(private http: HttpClient) {}
 
-    // 存储JWT和过期时间
     storeToken(token: string, durationMs: number, uid: number) {
-        localStorage.setItem(this.TOKEN_KEY, token);
-        localStorage.setItem(this.EXPIRY_KEY, String(Date.now() + Number(durationMs)));
-        localStorage.setItem(this.USER_ID_KEY, uid.toString());
+        localStorage.setItem('jwt_token', token);
+        localStorage.setItem('jwt_token_expiry', String(Date.now() + Number(durationMs)));
+        localStorage.setItem('jwt_user_id', String(uid));
     }
 
-    // 读取JWT
-    getToken(): string | null {
-        return localStorage.getItem(this.TOKEN_KEY);
+    getToken() { return localStorage.getItem('jwt_token'); }
+
+    private remaining() {
+        return Number(localStorage.getItem('jwt_token_expiry')) - Date.now();
     }
 
-    // 读取过期时间
-    getTokenExpiry(): string | null {
-        return localStorage.getItem(this.EXPIRY_KEY);
+    isTokenValid() {
+        return !!this.getToken() && this.remaining() > 0;
     }
 
-    // 读取用户ID
-    getUserId(): number | null {
-        const userId = localStorage.getItem(this.USER_ID_KEY);
-        return userId ? parseInt(userId, 10) : null;
+    private save(data: Session) {
+        if (!data?.token || !data.employee?.id || !Number.isFinite(Number(data.expiration)) || data.expiration <= 0) {
+            throw new Error('登录响应不完整');
+        }
+        this.storeToken(data.token, data.expiration, data.employee.id);
+        return data.employee;
     }
 
-    isTokenValid(): boolean {
-        return !!this.getToken() && Number(this.getTokenExpiry()) > Date.now();
+    login(id: number, password: string) {
+        const generation = ++this.generation;
+        return this.http.post<{data: Session}>(AUTH_URL + 'login', {id, password: md5(password)}).pipe(
+            filter(() => this.generation === generation),
+            map(({data}) => this.save(data))
+        );
     }
 
     checkAndRefreshToken(): Observable<boolean> {
         const token = this.getToken();
         if (!token || !this.isTokenValid()) return of(false);
-        if (Number(this.getTokenExpiry()) - Date.now() > 30 * 60 * 1000) return of(true);
-        return this.http.post<{data: {token: string, expiration: number, employee: {id: number}}}>(
-            this.REFRESH_URL, {}, { headers: {Authorization: 'Bearer ' + token} }
-        ).pipe(
+        if (this.remaining() > REFRESH_WINDOW) return of(true);
+        if (this.pending?.token === token) return this.pending.result;
+
+        // 同一会话并发读取资料和列表时，只续期一次。
+        const result = this.http.post<{data: Session}>(AUTH_URL + 'refreshToken', {},
+            {headers: {Authorization: 'Bearer ' + token}}).pipe(
             map(({data}) => {
-                if (this.getToken() !== token || !data?.token || !data.employee || !(data.expiration > 0)) return false;
-                this.storeToken(data.token, data.expiration, data.employee.id);
+                if (this.getToken() !== token) return false;
+                this.save(data);
                 return true;
             }),
             catchError(error => {
                 if (error.status === 401 && this.getToken() === token) this.logout();
                 return of(false);
-            })
+            }),
+            finalize(() => {
+                if (this.pending?.token === token) this.pending = undefined;
+            }),
+            shareReplay({bufferSize: 1, refCount: true})
         );
+        this.pending = {token, result};
+        return result;
     }
 
-    // 清除JWT
-    logout(): void {
-        localStorage.removeItem(this.TOKEN_KEY);
-        localStorage.removeItem(this.EXPIRY_KEY);
-        localStorage.removeItem(this.USER_ID_KEY);
+    authorized<T>(send: (headers: {Authorization: string}) => Observable<T>): Observable<T> {
+        const previous = this.getToken();
+        return this.checkAndRefreshToken().pipe(switchMap(valid => {
+            const token = this.getToken();
+            if (!valid || !token) {
+                if (token && token !== previous) return EMPTY;
+                return throwError(() => new Error('无法验证登录，请稍后重试'));
+            }
+            // 登录已切换时，旧响应连同权限错误一起丢弃。
+            return send({Authorization: 'Bearer ' + token}).pipe(
+                filter(() => this.getToken() === token),
+                catchError(error => {
+                    if (this.getToken() !== token) return EMPTY;
+                    if (error.status === 401) this.logout();
+                    return throwError(() => error);
+                })
+            );
+        }));
+    }
+
+    profile() {
+        return this.authorized(headers => this.http.post<{data: {UserClass: EmployeeProfile}}>(
+            AUTH_URL + 'validate-token', {}, {headers}
+        )).pipe(map(response => response.data.UserClass));
+    }
+
+    savePreferences(language: string, region: string) {
+        return this.authorized(headers => this.http.put<{data: EmployeeProfile}>(
+            AUTH_URL + 'preferences', {language, region}, {headers}
+        )).pipe(map(response => response.data));
+    }
+
+    logout() {
+        this.generation++;
+        this.pending = undefined;
+        for (const key of ['jwt_token', 'jwt_token_expiry', 'jwt_user_id']) localStorage.removeItem(key);
     }
 }

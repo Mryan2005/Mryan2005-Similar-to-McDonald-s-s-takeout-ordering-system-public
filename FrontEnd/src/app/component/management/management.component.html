@@ -1,0 +1,43 @@
+<header>
+    <h2>{{ section === 'Employees' ? '员工列表' : adding ? '添加菜品' : '菜品管理' }}</h2>
+    @if (section === 'Menu') {
+        <button type="button" [disabled]="busy()" (click)="adding = !adding; error.set('')">
+            {{ adding ? '返回列表' : '添加菜品' }}
+        </button>
+    }
+    @if (!adding) {
+        <button type="button" [disabled]="busy()" (click)="reload()">刷新</button>
+    }
+</header>
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (adding) {
+    <app-add-menu-item [saving]="busy()" (menuItemAdded)="add($event)" />
+} @else if (busy()) {
+    <p>加载中…</p>
+} @else if (section === 'Employees') {
+    <table>
+        <thead><tr><th>工号</th><th>姓名</th><th>角色</th><th>在职状态</th></tr></thead>
+        <tbody>
+            @for (employee of employees; track employee.id) {
+                <tr>
+                    <td>{{ employee.id }}</td><td>{{ employee.name }}</td>
+                    <td>{{ employee.admin ? '管理员' : '员工' }}</td>
+                    <td>{{ employee.deleted ? '已离职' : '在职' }}</td>
+                </tr>
+            } @empty { <tr><td colspan="4">暂无员工</td></tr> }
+        </tbody>
+    </table>
+} @else {
+    <table>
+        <thead><tr><th>菜品</th><th>分类</th><th>价格</th><th>状态</th></tr></thead>
+        <tbody>
+            @for (dish of dishes; track dish.id) {
+                <tr>
+                    <td>{{ dish.name }}</td><td>{{ dish.category }}</td>
+                    <td>¥{{ dish.price | number:'1.2-2' }}</td>
+                    <td>{{ dish.isAvailable ? '已上架' : '已下架' }}</td>
+                </tr>
+            } @empty { <tr><td colspan="4">暂无菜品</td></tr> }
+        </tbody>
+    </table>
+}
